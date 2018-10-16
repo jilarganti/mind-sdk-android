@@ -1,0 +1,88 @@
+apply plugin: 'com.android.library'
+
+buildscript {
+    repositories {
+        mavenCentral()
+//        google()
+//        jcenter()
+    }
+}
+
+android {
+    compileSdkVersion 27
+    buildToolsVersion '27.0.3'
+//    sourceSets {
+//        release {
+//            java.srcDir file('src/main/java')
+//        }
+//    }
+//    sourceSets.main {
+//        jniLibs.srcDir 'libs'
+//        jni.srcDirs = [] //disable automatic ndk-build call
+//    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    dataBinding {
+        enabled true
+    }
+    defaultConfig {
+//        vectorDrawables.useSupportLibrary = true
+        minSdkVersion 19
+        targetSdkVersion 27
+        versionCode 3
+        versionName "1.1"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    splits {
+        abi {
+            enable false
+            reset()
+            include 'x86_64', 'x86', 'arm64-v8a', 'armeabi-v7a'
+            universalApk true
+        }
+    }
+}
+
+dependencies {
+    implementation 'io.reactivex.rxjava2:rxjava:2.0.5'
+    compile 'io.reactivex.rxjava2:rxjava:2.0.5'
+    implementation 'io.reactivex.rxjava2:rxandroid:2.0.1'
+    compile 'io.reactivex.rxjava2:rxandroid:2.0.1'
+    implementation 'com.squareup.okhttp3:logging-interceptor:3.9.0'
+    compile 'com.squareup.okhttp3:logging-interceptor:3.9.0'
+    implementation 'org.webrtc:google-webrtc:1.0.24783'
+    compile 'org.webrtc:google-webrtc:1.0.24783'
+    implementation 'com.google.code.gson:gson:2.8.0'
+    compile 'com.google.code.gson:gson:2.8.0'
+}
+
+task javadoc(type: Javadoc) {
+    failOnError false
+    source = android.sourceSets.main.java.sourceFiles
+    classpath += project.files(android.getBootClasspath().join(File.pathSeparator))
+    classpath += configurations.compile
+    destinationDir = file("build/var/www/mind/api/sdk/android/")
+    exclude 'com/mind/api/sdk/Connection.java'
+    exclude 'com/mind/api/sdk/HttpHepler.java'
+    exclude 'com/mind/api/sdk/WebRtcPublication.java'
+    exclude 'com/mind/api/sdk/WebRtcSubscription.java'
+    exclude 'com/mind/api/sdk/Message.java'
+}
+
+task javadocJar(type: Jar, dependsOn: javadoc) {
+    classifier = 'javadoc'
+    from javadoc.destinationDir
+}
+
+artifacts {
+    archives javadocJar
+}
+
+
