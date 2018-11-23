@@ -5,6 +5,8 @@ import android.util.Log;
 
 import org.webrtc.VideoTrack;
 
+import java.util.concurrent.TimeUnit;
+
 import io.reactivex.Observable;
 import io.reactivex.Observer;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -18,6 +20,8 @@ class WebRtcSubscription
 
     private String url;
     private String token;
+
+    private Observer<? super VideoTrack> videoTrackObserver;
 
     WebRtcSubscription(String url, String token)
     {
@@ -43,6 +47,22 @@ class WebRtcSubscription
             @Override
             protected void subscribeActual(Observer<? super VideoTrack> observer)
             {
+                videoTrackObserver = observer;
+                openInternal(0, context, token, mode, layout).subscribe(videoTrack -> videoTrackObserver.onNext(videoTrack));
+
+            }
+        }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+    }
+
+    private Observable<VideoTrack> openInternal(int initialRecoverDelay, Context context, String token, StreamingMode mode, ConferenceLayout layout)
+    {
+        return new Observable<VideoTrack>()
+        {
+            private transient int recoverDelay = initialRecoverDelay;
+
+            @Override
+            protected void subscribeActual(Observer<? super VideoTrack> observer)
+            {
                 connection = new Connection(context);
                 connection.setStateChangeCallback((id, state, error) ->
                 {
@@ -51,10 +71,14 @@ class WebRtcSubscription
                     {
                         case RUNNING:
                             observer.onNext(connection.getRemoteVideoTrack());
+                            recoverDelay = 0;
                             break;
                         case CONNECTING_FAILED:
                         case RUNNING_FAILED:
-                            observer.onError(new Exception("Connecting failed: " + error));
+                            recoverDelay = Math.min(recoverDelay + 1, 10);
+                            Log.w(TAG, "WebRTC subscription to `" + url + "` failed, but it will be recovered in " + recoverDelay + " seconds");
+                            close();
+                            openInternal(recoverDelay, context, token, mode, layout).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe(videoTrack -> videoTrackObserver.onNext(videoTrack));
                             break;
                     }
                 });
@@ -80,9 +104,9 @@ class WebRtcSubscription
         return connection.getRemoteVideoTrack();
     }
 
-    void stop()
+    void close()
     {
-        if(connection != null && connection.getState() != Connection.State.IDLE)
+        if (connection != null && connection.getState() != Connection.State.IDLE)
         {
             connection.stop();
         }

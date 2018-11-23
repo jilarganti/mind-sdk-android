@@ -5,6 +5,8 @@ import android.util.Log;
 
 import org.webrtc.VideoCapturer;
 
+import java.util.concurrent.TimeUnit;
+
 import io.reactivex.Observable;
 import io.reactivex.Observer;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -17,7 +19,6 @@ class WebRtcPublication
     private Connection connection;
     private String url;
     private String token;
-    private VideoCapturer videoCapturer;
 
     WebRtcPublication(String url, String token)
     {
@@ -27,8 +28,15 @@ class WebRtcPublication
 
     Observable<Void> open(Context context, StreamingMode mode, VideoCapturer videoCapturer)
     {
+        return openInternal(0, context, mode, videoCapturer);
+    }
+
+    Observable<Void> openInternal(int initialRecoverDelay, Context context, StreamingMode mode, VideoCapturer videoCapturer)
+    {
         return new Observable<Void>()
         {
+            private transient int recoverDelay = initialRecoverDelay;
+
             @Override
             protected void subscribeActual(Observer<? super Void> observer)
             {
@@ -47,10 +55,14 @@ class WebRtcPublication
                     {
                         case RUNNING:
                             observer.onNext(null);
+                            recoverDelay = 0;
                             break;
                         case CONNECTING_FAILED:
                         case RUNNING_FAILED:
-                            observer.onError(new Exception("Connecting failed: " + error));
+                            recoverDelay = Math.min(recoverDelay + 1, 10);
+                            Log.w(TAG, "WebRTC publication to `" + url + "` failed, but it will be recovered in " + recoverDelay + " seconds");
+                            close();
+                            openInternal(recoverDelay, context, mode, videoCapturer).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe();
                             break;
                     }
                 });
@@ -61,7 +73,7 @@ class WebRtcPublication
         }.subscribeOn(Schedulers.newThread()).observeOn(AndroidSchedulers.mainThread());
     }
 
-    void stop()
+    void close()
     {
         if (connection != null && connection.getState() != Connection.State.IDLE)
         {

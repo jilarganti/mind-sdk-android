@@ -228,8 +228,8 @@ public class Participant implements Serializable
 
     void stop()
     {
-        publication.stop();
-        subscription.stop();
+        publication.close();
+        subscription.close();
     }
 
 
@@ -254,7 +254,7 @@ public class Participant implements Serializable
         }
         if (this.subscription.isClosed() || !subscription.getMode().equals(mode))
         {
-            this.subscription.stop();
+            this.subscription.close();
             return this.subscription.open(context, mode);
         }
         return Observable.just(subscription.getVideoTrack());

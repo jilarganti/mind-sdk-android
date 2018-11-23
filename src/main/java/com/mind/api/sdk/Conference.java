@@ -7,7 +7,6 @@ import com.google.gson.Gson;
 
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.VideoTrack;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -19,7 +18,6 @@ import io.reactivex.Observable;
 import io.reactivex.ObservableEmitter;
 import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.Observer;
-import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 import okhttp3.OkHttpClient;
@@ -27,15 +25,20 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
+import okhttp3.internal.ws.RealWebSocket;
 import okhttp3.logging.HttpLoggingInterceptor;
 import okio.ByteString;
+import io.reactivex.android.schedulers.AndroidSchedulers;
+
+import org.webrtc.VideoTrack;
+
 
 import static com.mind.api.sdk.HttpHepler.doPatch;
 
 /**
  * Conference class is a database which {@link Participant local participant} can use to get up to date information
  * about the conference and remote participants, and to send messages to other participants. If local participant plays
- * a role of {@link ParticipantRole#MODERATOR MODERATOR}, he also might rename the conference, start and stop recording, create
+ * a role of {@link ParticipantRole#MODERATOR MODERATOR}, he also might rename the conference, start and close recording, create
  * new and expelling existent participants, etc.
  * <br>
  * Conference object is always tied to the local participant, and can't be used before he {@link
@@ -64,7 +67,6 @@ import static com.mind.api.sdk.HttpHepler.doPatch;
 public class Conference
 {
     private static final String TAG = "ConferenceListener";
-    private static final int RECOVER_DELAY = 1;
 
     private String id;
     private String url;
@@ -79,7 +81,6 @@ public class Conference
     private String participantToken;
 
     private transient OkHttpClient httpClient;
-    private transient Date lastPongTime;
     private transient ObservableEmitter<Participant> joinEmitter;
     private transient Disposable pingSubscription;
     private transient WebRtcSubscription subscription;
@@ -139,18 +140,26 @@ public class Conference
     {
         this.participantId = participantId;
         this.participantToken = participantToken;
-
         this.subscription = new WebRtcSubscription(url + "media", participantToken);
+        return joinInternal(0, participantId, participantToken);
+    }
 
+    private Observable<Participant> joinInternal(final int initialRecoverDelay, String participantId, String participantToken)
+    {
         return Observable.create((ObservableOnSubscribe<Participant>) e ->
         {
             joinEmitter = e;
             Request request = new Request.Builder().url(url.replace("http", "ws")).build();
             ws = httpClient.newWebSocket(request, new WebSocketListener()
             {
+                private transient int recoverDelay = initialRecoverDelay;
+                private transient Date lastPongTime;
+                private transient boolean closed = false;
+
                 @Override
                 public void onOpen(WebSocket webSocket, Response response)
                 {
+                    Log.d(TAG, "WebSocket connection opened");
                     getConference(true).subscribe(conference ->
                     {
                         updateEntireModel(conference);
@@ -160,16 +169,18 @@ public class Conference
                     pingSubscription = Observable.interval(1000, TimeUnit.MILLISECONDS, Schedulers.io()).subscribe(iteration ->
                     {
                         lastPongTime = lastPongTime == null ? new Date() : lastPongTime;
-                        int missedPongCount = (int) ((new Date().getTime() - Conference.this.lastPongTime.getTime()) / 1000);
+                        int missedPongCount = (int) ((new Date().getTime() - lastPongTime.getTime()) / 1000);
                         if (missedPongCount <= 3)
                         {
                             webSocket.send("ping");
                         }
                         else
                         {
-                            webSocket.close(1000, "Timeout");
+                            Log.e(TAG, "WebSocket failed: missed pong");
+                            onFailure(webSocket, null, null);
                         }
                     });
+                    recoverDelay = 0;
                 }
 
                 @Override
@@ -177,7 +188,7 @@ public class Conference
                 {
                     if ("pong".equals(text))
                     {
-                        Conference.this.lastPongTime = new Date();
+                        lastPongTime = new Date();
                     }
                     else
                     {
@@ -214,6 +225,12 @@ public class Conference
                 @Override
                 public void onClosing(WebSocket webSocket, int code, String reason)
                 {
+                    if (closed)
+                    {
+                        return;
+                    }
+
+                    Log.d(TAG, "WebSocket connection close with code: " + code + " reason: " + reason);
                     switch (code)
                     {
                         case 4000:
@@ -222,21 +239,28 @@ public class Conference
                         case 4001:
                             Conference.this.listener.onParticipantExpelled(Conference.this.me);
                             break;
-                        case 1000:
-                            Log.w(TAG, "WebSocket connection failed, but it will be recovered in " + RECOVER_DELAY + " seconds");
-                            pingSubscription.dispose();
-                            Observable.timer(RECOVER_DELAY, TimeUnit.SECONDS).subscribe(aLong -> join(participantId, participantToken));
-                            break;
                         default:
-                            Log.e(TAG, "Unhandled code from web socket: " + code);
+                            onFailure(webSocket, null, null);
                     }
                 }
 
                 @Override
                 public void onFailure(WebSocket webSocket, Throwable t, Response response)
                 {
-                    //TODO
-                    throw new RuntimeException("This method not implemented!");
+                    if (closed)
+                    {
+                        return;
+                    }
+                    recoverDelay = Math.min(recoverDelay + 1, 10);
+                    Log.w(TAG, "WebSocket connection failed, but it will be recovered in " + recoverDelay + " seconds");
+                    close();
+                    joinInternal(recoverDelay, participantId, participantToken).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe();
+                }
+
+                private void close()
+                {
+                    closed = true;
+                    exit();
                 }
             });
         }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
@@ -582,7 +606,7 @@ public class Conference
 
     /**
      * Stops recording of the conference into a media file on the server. Only a participant who plays a role of
-     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can stop the recording. The method is asynchronous
+     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can close the recording. The method is asynchronous
      * and returns a Observable<Void> that resolves when operation is completed.
      *
      * @return The Observable<Void> that resolves when the operation is completed
@@ -603,13 +627,15 @@ public class Conference
     {
         if (this.ws != null)
         {
-            this.ws.close(4000, null);
-            this.ws = null;
-            subscription.stop();
-            me.stop();
-            for (Participant participant : getParticipants())
+            if (pingSubscription != null)
             {
-                participant.stop();
+                pingSubscription.dispose();
+                pingSubscription = null;
+            }
+            if (ws != null)
+            {
+                ws.close(1000, null);
+                ws = null;
             }
         }
     }
