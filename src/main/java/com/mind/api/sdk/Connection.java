@@ -168,7 +168,12 @@ public class Connection
         return id;
     }
 
-    public synchronized void setVideoCapture(VideoCapturer videoCapturer)
+    VideoCapturer getVideoCapturer()
+    {
+        return videoCapturer;
+    }
+
+    synchronized void setVideoCapture(VideoCapturer videoCapturer)
     {
         this.videoCapturer = videoCapturer;
     }
