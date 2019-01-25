@@ -250,7 +250,7 @@ public class Conference
                             Conference.this.listener.onParticipantExpelled(Conference.this.me);
                             break;
                         case 1000:
-                            // This is expected stop. No retry
+                            //Expected stop. Nothing to do
                             close();
                             break;
                         default:
@@ -642,10 +642,8 @@ public class Conference
     }
 
     /**
-     * Exits conference on behalf of the local participant. The exiting is quite simple synchronous operation which
-     * assumes only closing the connection with the server. After exiting, all the objects related to the conference
-     * (including the {@link Conference} itself and any {@link Participant} object for the local participant) should be
-     * considered to be in `undefined` state and shouldn't be reused.
+     * Exits conference on behalf of the local participant. The exiting is quite synchronous operation which
+     * assumes closing the connection with the server, stopping publications and subscriptions.
      */
     public void exit()
     {
@@ -656,36 +654,16 @@ public class Conference
 
         if (this.ws != null)
         {
-            ws.close(1000, null);
-            ws = null;
-            if (me != null)
-            {
-                me.stop();
-            }
-            for (Participant participant : getParticipants())
+            for(Participant participant : participants)
             {
                 participant.stop();
             }
-            if (subscription != null)
-            {
-                subscription.close();
-            }
+            subscription.close();
+            me.stop();
+
+            ws.close(1000, null);
+            ws = null;
         }
         this.ended = true;
-    }
-
-    /**
-     * Ends the conference. All participants (except the local one) will be notified about conference ending through
-     * their conference listeners, i.e. through a call of {@link ConferenceListener#onConferenceEnded} method. Only
-     * the participant who plays a role of MODERATOR or an application who has created the conference can end it. The
-     * method is asynchronous and returns a Observable<Void> that resolves when the conference is ended.
-     *
-     * @return The Observable<Void> that resolves when the the conference is ended.
-     */
-
-    public Observable<Void> end()
-    {
-        //TODO
-        throw new IllegalArgumentException("Not implemented yet");
     }
 }

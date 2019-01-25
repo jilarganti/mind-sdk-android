@@ -45,6 +45,10 @@ class WebRtcPublication
                 {
                     connection = new Connection(context);
                 }
+                else if(mode.isVideo() && videoCapturer != null && videoCapturer.equals(connection.getVideoCapturer()))
+                {
+                    throw new RuntimeException("Please pass a new instance of VideoCapturer every time you call a method Participant.setMediaStream");
+                }
                 else
                 {
                     connection.stop();
