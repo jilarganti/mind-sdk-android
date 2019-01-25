@@ -85,6 +85,7 @@ public class Conference
     private transient Disposable pingSubscription;
     private transient WebRtcSubscription subscription;
     private transient WebSocket ws;
+    private transient boolean ended = false;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -149,6 +150,10 @@ public class Conference
         return Observable.create((ObservableOnSubscribe<Participant>) e ->
         {
             joinEmitter = e;
+            if (ended)
+            {
+                joinEmitter.onError(new Exception("Conference ended"));
+            }
             Request request = new Request.Builder().url(url.replace("http", "ws")).build();
             ws = httpClient.newWebSocket(request, new WebSocketListener()
             {
@@ -164,6 +169,11 @@ public class Conference
                     {
                         updateEntireModel(conference);
                         joinEmitter.onNext(me);
+                    }, e ->
+                    {
+                        Log.e(TAG, "Getting conference error", e);
+                        close();
+                        joinEmitter.onError(e);
                     });
 
                     pingSubscription = Observable.interval(1000, TimeUnit.MILLISECONDS, Schedulers.io()).subscribe(iteration ->
@@ -239,6 +249,10 @@ public class Conference
                         case 4001:
                             Conference.this.listener.onParticipantExpelled(Conference.this.me);
                             break;
+                        case 1000:
+                            // This is expected stop. No retry
+                            close();
+                            break;
                         default:
                             onFailure(webSocket, null, null);
                     }
@@ -254,13 +268,23 @@ public class Conference
                     recoverDelay = Math.min(recoverDelay + 1, 10);
                     Log.w(TAG, "WebSocket connection failed, but it will be recovered in " + recoverDelay + " seconds");
                     close();
-                    joinInternal(recoverDelay, participantId, participantToken).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe();
+                    joinInternal(recoverDelay, participantId, participantToken).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe(participant ->
+                    {
+                        Log.d(TAG, "WebSocket retry success");
+                    }, throwable ->
+                    {
+                        Log.d(TAG, "WebSocket retry failed:" + throwable.getMessage());
+                    });
                 }
 
                 private void close()
                 {
                     closed = true;
-                    exit();
+                    if (pingSubscription != null)
+                    {
+                        pingSubscription.dispose();
+                        pingSubscription = null;
+                    }
                 }
             });
         }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
@@ -625,19 +649,29 @@ public class Conference
      */
     public void exit()
     {
+        if (ended)
+        {
+            return;
+        }
+
         if (this.ws != null)
         {
-            if (pingSubscription != null)
+            ws.close(1000, null);
+            ws = null;
+            if (me != null)
             {
-                pingSubscription.dispose();
-                pingSubscription = null;
+                me.stop();
             }
-            if (ws != null)
+            for (Participant participant : getParticipants())
             {
-                ws.close(1000, null);
-                ws = null;
+                participant.stop();
+            }
+            if (subscription != null)
+            {
+                subscription.close();
             }
         }
+        this.ended = true;
     }
 
     /**

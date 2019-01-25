@@ -37,6 +37,7 @@ class WebRtcSubscription
 
     Observable<VideoTrack> open(Context context, StreamingMode mode)
     {
+        Log.d(TAG, "Subscribe to `" + url + "`");
         return this.open(context, token, mode, null);
     }
 
@@ -49,7 +50,6 @@ class WebRtcSubscription
             {
                 videoTrackObserver = observer;
                 openInternal(0, context, token, mode, layout).subscribe(videoTrack -> videoTrackObserver.onNext(videoTrack));
-
             }
         }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }

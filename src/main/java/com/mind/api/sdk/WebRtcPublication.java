@@ -26,19 +26,20 @@ class WebRtcPublication
         this.token = token;
     }
 
-    Observable<Void> open(Context context, StreamingMode mode, VideoCapturer videoCapturer)
+    Observable<Boolean> open(Context context, StreamingMode mode, VideoCapturer videoCapturer)
     {
+        Log.d(TAG, "Open publication to `" + url + "`");
         return openInternal(0, context, mode, videoCapturer);
     }
 
-    Observable<Void> openInternal(int initialRecoverDelay, Context context, StreamingMode mode, VideoCapturer videoCapturer)
+    Observable<Boolean> openInternal(int initialRecoverDelay, Context context, StreamingMode mode, VideoCapturer videoCapturer)
     {
-        return new Observable<Void>()
+        return new Observable<Boolean>()
         {
             private transient int recoverDelay = initialRecoverDelay;
 
             @Override
-            protected void subscribeActual(Observer<? super Void> observer)
+            protected void subscribeActual(Observer<? super Boolean> observer)
             {
                 if (connection == null)
                 {
@@ -54,7 +55,7 @@ class WebRtcPublication
                     switch (state)
                     {
                         case RUNNING:
-                            observer.onNext(null);
+                            observer.onNext(true);
                             recoverDelay = 0;
                             break;
                         case CONNECTING_FAILED:

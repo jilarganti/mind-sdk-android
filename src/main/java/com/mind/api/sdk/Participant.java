@@ -217,7 +217,7 @@ public class Participant implements Serializable
      * @param videoCapturer The new primary stream for the local participant.
      */
 
-    public Observable<Void> setMediaStream(Context context, StreamingMode mode, VideoCapturer videoCapturer)
+    public Observable<Boolean> setMediaStream(Context context, StreamingMode mode, VideoCapturer videoCapturer)
     {
         if (!this.equals(this.conference.getMe()))
         {
