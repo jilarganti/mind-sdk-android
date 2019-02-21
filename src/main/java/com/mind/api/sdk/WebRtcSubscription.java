@@ -37,12 +37,12 @@ class WebRtcSubscription
 
     Observable<VideoTrack> open(Context context, StreamingMode mode)
     {
-        Log.d(TAG, "Subscribe to `" + url + "`");
         return this.open(context, token, mode, null);
     }
 
     Observable<VideoTrack> open(Context context, String token, StreamingMode mode, ConferenceLayout layout)
     {
+        Log.d(TAG, "Subscribe to: " + url);
         return new Observable<VideoTrack>()
         {
             @Override
@@ -56,6 +56,7 @@ class WebRtcSubscription
 
     private Observable<VideoTrack> openInternal(int initialRecoverDelay, Context context, String token, StreamingMode mode, ConferenceLayout layout)
     {
+        Log.d(TAG, "Subscribe internal to: " + url);
         return new Observable<VideoTrack>()
         {
             private transient int recoverDelay = initialRecoverDelay;
@@ -106,6 +107,7 @@ class WebRtcSubscription
 
     void close()
     {
+        Log.d(TAG, "Close subscription for connection: " + connection.getId());
         if (connection != null && connection.getState() != Connection.State.IDLE)
         {
             connection.stop();

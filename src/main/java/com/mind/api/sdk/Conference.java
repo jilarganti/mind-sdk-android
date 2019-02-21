@@ -67,6 +67,7 @@ import static com.mind.api.sdk.HttpHepler.doPatch;
 public class Conference
 {
     private static final String TAG = "ConferenceListener";
+    private static final String VERSION = "v1.1";
 
     private String id;
     private String url;
@@ -116,6 +117,9 @@ public class Conference
 
     public Conference(String url, ConferenceListener listener)
     {
+        Log.d(TAG, "Initialize Mind API " + VERSION);
+        Log.d(TAG, "New conference with url:  `" + url + "`");
+
         this.url = url.endsWith("/") ? url : url + "/";
         this.listener = listener;
         this.profile = null;
@@ -139,6 +143,7 @@ public class Conference
 
     public Observable<Participant> join(String participantId, String participantToken)
     {
+        Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
         this.participantId = participantId;
         this.participantToken = participantToken;
         this.subscription = new WebRtcSubscription(url + "media", participantToken);
@@ -147,6 +152,8 @@ public class Conference
 
     private Observable<Participant> joinInternal(final int initialRecoverDelay, String participantId, String participantToken)
     {
+        Log.d(TAG, "Join conference internal participantId:  `" + participantId + "`");
+
         return Observable.create((ObservableOnSubscribe<Participant>) e ->
         {
             joinEmitter = e;
@@ -647,6 +654,8 @@ public class Conference
      */
     public void exit()
     {
+        Log.d(TAG, "Exit conference:  " + id);
+
         if (ended)
         {
             return;

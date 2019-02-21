@@ -34,6 +34,7 @@ class WebRtcPublication
 
     Observable<Boolean> openInternal(int initialRecoverDelay, Context context, StreamingMode mode, VideoCapturer videoCapturer)
     {
+        Log.d(TAG, "Open publication internal to: " + url);
         return new Observable<Boolean>()
         {
             private transient int recoverDelay = initialRecoverDelay;
@@ -80,6 +81,7 @@ class WebRtcPublication
 
     void close()
     {
+        Log.d(TAG, "Close publication for connection: " + connection.getId());
         if (connection != null && connection.getState() != Connection.State.IDLE)
         {
             connection.stop();
