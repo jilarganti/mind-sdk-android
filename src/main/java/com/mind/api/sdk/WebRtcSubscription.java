@@ -107,9 +107,10 @@ class WebRtcSubscription
 
     void close()
     {
-        Log.d(TAG, "Close subscription for connection: " + connection.getId());
+        Log.d(TAG, "Close subscription");
         if (connection != null && connection.getState() != Connection.State.IDLE)
         {
+            Log.d(TAG, "Close subscription for connection: " + connection.getId());
             connection.stop();
         }
     }

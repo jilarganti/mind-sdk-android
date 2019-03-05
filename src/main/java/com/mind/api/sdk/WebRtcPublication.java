@@ -81,9 +81,10 @@ class WebRtcPublication
 
     void close()
     {
-        Log.d(TAG, "Close publication for connection: " + connection.getId());
+        Log.d(TAG, "Close publication");
         if (connection != null && connection.getState() != Connection.State.IDLE)
         {
+            Log.d(TAG, "Close publication for connection: " + connection.getId());
             connection.stop();
         }
     }
