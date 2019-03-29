@@ -14,7 +14,7 @@ import java.util.logging.Logger;
  */
 public class ConferenceListener
 {
-    private static final String TAG = "ConferenceListener";
+    private static final String TAG = "mind.ConferenceListener";
 
     /**
      * Notifies the local participant about changing the name of the conference. The name of the conference could be

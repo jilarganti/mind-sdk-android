@@ -66,8 +66,8 @@ import static com.mind.api.sdk.HttpHepler.doPatch;
 
 public class Conference
 {
-    private static final String TAG = "ConferenceListener";
-    private static final String VERSION = "v1.1";
+    private static final String TAG = "mind.Conference";
+    private static final String VERSION = "v1.3";
 
     private String id;
     private String url;
@@ -86,7 +86,7 @@ public class Conference
     private transient Disposable pingSubscription;
     private transient WebRtcSubscription subscription;
     private transient WebSocket ws;
-    private transient boolean ended = false;
+    private volatile transient boolean ended = false;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -180,7 +180,10 @@ public class Conference
                     {
                         Log.e(TAG, "Getting conference error", e);
                         close();
-                        joinEmitter.onError(e);
+                        if(!joinEmitter.isDisposed())
+                        {
+                            joinEmitter.onError(e);
+                        }
                     });
 
                     pingSubscription = Observable.interval(1000, TimeUnit.MILLISECONDS, Schedulers.io()).subscribe(iteration ->
@@ -252,9 +255,13 @@ public class Conference
                     {
                         case 4000:
                             Conference.this.listener.onConferenceEnded();
+                            exit();
+                            close();
                             break;
                         case 4001:
                             Conference.this.listener.onParticipantExpelled(Conference.this.me);
+                            exit();
+                            close();
                             break;
                         case 1000:
                             //Expected stop. Nothing to do
@@ -658,11 +665,13 @@ public class Conference
 
         if (ended)
         {
+            Log.w(TAG, "Exit conference. Already ended.");
             return;
         }
 
         if (this.ws != null)
         {
+            this.ended = true;
             for(Participant participant : participants)
             {
                 participant.stop();
@@ -670,9 +679,9 @@ public class Conference
             subscription.close();
             me.stop();
 
+            Log.d(TAG, "Close websocket with code 1000");
             ws.close(1000, null);
             ws = null;
         }
-        this.ended = true;
     }
 }

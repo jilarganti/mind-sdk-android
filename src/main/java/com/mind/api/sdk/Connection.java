@@ -694,13 +694,14 @@ public class Connection
         {
             try
             {
+                Log.d(INSTANCE_TAG, "stopInternal: stopping capture");
                 videoCapturer.stopCapture();
+                videoCapturer.dispose();
             }
             catch (InterruptedException e)
             {
                 Log.w(INSTANCE_TAG, "stopInternal: the stop of video capturer failure: " + e.getMessage());
             }
-            videoCapturer.dispose();
             videoCapturer = null;
         }
         if (videoSource != null)

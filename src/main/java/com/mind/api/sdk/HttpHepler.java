@@ -22,7 +22,7 @@ public class HttpHepler
 {
     private static final int READ_TIMEOUT = 15000;
     private static final int CONNECT_TIMEOUT = 15000;
-    private static final String TAG = "HttpHelper";
+    private static final String TAG = "mind.HttpHelper";
 
     static JSONObject doPost(String url, String token, JSONObject request) throws Exception
     {
