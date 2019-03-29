@@ -72,9 +72,16 @@ class WebRtcPublication
                             break;
                     }
                 });
-                connection.enableAudioVideo(mode);
-                connection.setVideoCapture(videoCapturer);
-                connection.start(url, token, Connection.PubSubPattern.PUBLISH);
+                if(mode.isAudio() || mode.isVideo())
+                {
+                    connection.enableAudioVideo(mode);
+                    connection.setVideoCapture(videoCapturer);
+                    connection.start(url, token, Connection.PubSubPattern.PUBLISH);
+                }
+                else
+                {
+                    observer.onNext(true);
+                }
             }
         }.subscribeOn(Schedulers.newThread()).observeOn(AndroidSchedulers.mainThread());
     }
