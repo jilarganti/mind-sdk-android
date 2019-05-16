@@ -57,6 +57,10 @@ public class HttpHepler
             Log.d(TAG, "response code " + responseCode + ": " + responseString);
             return new JSONObject(responseString);
         }
+        else if(responseCode == HttpsURLConnection.HTTP_NO_CONTENT)
+        {
+            return null;
+        }
         else
         {
             Log.e(TAG, "response code " + responseCode);

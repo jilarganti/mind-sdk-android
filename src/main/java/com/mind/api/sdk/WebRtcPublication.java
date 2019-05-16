@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import android.content.Context;
 import android.util.Log;
 
+import org.json.JSONObject;
 import org.webrtc.VideoCapturer;
 
 import java.util.concurrent.TimeUnit;
@@ -11,6 +12,8 @@ import io.reactivex.Observable;
 import io.reactivex.Observer;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
+
+import static com.mind.api.sdk.HttpHepler.doPost;
 
 class WebRtcPublication
 {
@@ -80,10 +83,25 @@ class WebRtcPublication
                 }
                 else
                 {
+                    sendUnpublish();
                     observer.onNext(true);
                 }
             }
         }.subscribeOn(Schedulers.newThread()).observeOn(AndroidSchedulers.mainThread());
+    }
+
+
+    private void sendUnpublish()
+    {
+        Log.d(TAG, "Send unpublish");
+        try
+        {
+            doPost(url + "/unpublish", token, new JSONObject());
+        }
+        catch (Exception e)
+        {
+            Log.d(TAG, "Unpublish error", e);
+        }
     }
 
     void close()
