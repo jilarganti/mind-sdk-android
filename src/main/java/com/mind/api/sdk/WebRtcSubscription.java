@@ -85,7 +85,7 @@ class WebRtcSubscription
                 });
                 connection.enableAudioVideo(mode);
                 connection.setLayout(layout);
-                connection.start(url, token, Connection.PubSubPattern.SUBSCRIBE);
+                connection.start(url + "/subscribe", token, Connection.PubSubPattern.SUBSCRIBE);
             }
         }.subscribeOn(Schedulers.newThread()).observeOn(AndroidSchedulers.mainThread());
     }

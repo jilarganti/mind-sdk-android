@@ -79,7 +79,7 @@ class WebRtcPublication
                 {
                     connection.enableAudioVideo(mode);
                     connection.setVideoCapture(videoCapturer);
-                    connection.start(url, token, Connection.PubSubPattern.PUBLISH);
+                    connection.start(url + "/publish", token, Connection.PubSubPattern.PUBLISH);
                 }
                 else
                 {
