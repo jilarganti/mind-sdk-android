@@ -20,42 +20,13 @@ apply plugin: 'com.android.library'
 android {
     compileSdkVersion 27
     buildToolsVersion '28.0.3'
-//    sourceSets {
-//        release {
-//            java.srcDir file('src/main/java')
-//        }
-//    }
-//    sourceSets.main {
-//        jniLibs.srcDir 'libs'
-//        jni.srcDirs = [] //disable automatic ndk-build call
-//    }
+    defaultConfig {
+        minSdkVersion 19
+        targetSdkVersion 27
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
-    }
-    dataBinding {
-        enabled true
-    }
-    defaultConfig {
-//        vectorDrawables.useSupportLibrary = true
-        minSdkVersion 19
-        targetSdkVersion 27
-        versionCode 3
-        versionName "1.1"
-    }
-    buildTypes {
-        release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-        }
-    }
-    splits {
-        abi {
-            enable false
-            reset()
-            include 'x86_64', 'x86', 'arm64-v8a', 'armeabi-v7a'
-            universalApk true
-        }
     }
 }
 
