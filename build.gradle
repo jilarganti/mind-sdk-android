@@ -16,6 +16,10 @@ allprojects {
 }
 
 apply plugin: 'com.android.library'
+apply plugin: 'maven-publish'
+
+group 'com.mind.api'
+version '1.0-SNAPSHOT'
 
 android {
     compileSdkVersion 27
@@ -60,4 +64,31 @@ artifacts {
     archives javadocJar
 }
 
+task sourcesJar(type: Jar) {
+    archiveClassifier = 'sources'
+    from android.sourceSets.main.java.srcDirs
+}
 
+publishing {
+    publications {
+        maven(MavenPublication) {
+            artifact "$buildDir/outputs/aar/mind-android-sdk-release.aar"
+            artifact sourcesJar
+            // POM file generated for Android Library does not include the dependencies, that's why we add them manually.
+            pom.withXml {
+                def dependenciesNode = asNode().appendNode('dependencies')
+                configurations.implementation.allDependencies.each {
+                    if (it.name != 'unspecified') {
+                        def dependencyNode = dependenciesNode.appendNode('dependency')
+                        dependencyNode.appendNode('groupId', it.group)
+                        dependencyNode.appendNode('artifactId', it.name)
+                        dependencyNode.appendNode('version', it.version)
+                    }
+                }
+            }
+
+        }
+    }
+}
+
+build.finalizedBy publishToMavenLocal
