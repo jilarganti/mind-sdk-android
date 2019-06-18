@@ -6,6 +6,7 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:3.4.1'
         classpath 'net.researchgate:gradle-release:2.8.0'
+        classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.4'
     }
 }
 
@@ -19,6 +20,7 @@ allprojects {
 apply plugin: 'com.android.library'
 apply plugin: 'maven-publish'
 apply plugin: 'net.researchgate.release'
+apply plugin: 'com.jfrog.bintray'
 
 android {
     compileSdkVersion 27
@@ -74,4 +76,18 @@ publishing {
     }
 }
 
+bintray {
+    user = System.getenv('BINTRAY_USER')
+    key = System.getenv('BINTRAY_API_KEY')
+    publications = [ 'maven' ]
+    publish = true
+    override = true
+    pkg {
+        userOrg = 'mindlabs'
+        repo = 'api'
+        name = 'mind-android-sdk'
+    }
+}
+
 build.finalizedBy publishToMavenLocal
+afterReleaseBuild.dependsOn bintrayUpload
