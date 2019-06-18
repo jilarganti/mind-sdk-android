@@ -5,6 +5,7 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:3.4.1'
+        classpath 'net.researchgate:gradle-release:2.8.0'
     }
 }
 
@@ -17,9 +18,7 @@ allprojects {
 
 apply plugin: 'com.android.library'
 apply plugin: 'maven-publish'
-
-group 'com.mind.api'
-version '1.0-SNAPSHOT'
+apply plugin: 'net.researchgate.release'
 
 android {
     compileSdkVersion 27
@@ -45,6 +44,12 @@ dependencies {
 task sourcesJar(type: Jar) {
     archiveClassifier = 'sources'
     from android.sourceSets.main.java.srcDirs
+}
+
+release {
+    preTagCommitMessage = '[Gradle Release Plugin] Prepare release'
+    tagCommitMessage = '[Gradle Release Plugin] Creating tag'
+    newVersionCommitMessage = '[Gradle Release Plugin] Prepare for next development iteration'
 }
 
 publishing {
