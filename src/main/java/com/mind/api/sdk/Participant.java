@@ -3,6 +3,8 @@ package com.mind.api.sdk;
 
 import android.content.Context;
 
+import android.os.Handler;
+import android.os.Looper;
 import org.webrtc.VideoCapturer;
 import org.webrtc.VideoTrack;
 
@@ -177,7 +179,7 @@ public class Participant implements Serializable
             name = participant.getName();
             if (listener != null)
             {
-                listener.onParticipantNameChanged(this, name);
+                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantNameChanged(this, name));
             }
         }
         if (!Objects.equals(role, participant.getRole()))
@@ -185,7 +187,7 @@ public class Participant implements Serializable
             role = participant.getRole();
             if (listener != null)
             {
-                listener.onParticipantRoleChanged(this, role);
+                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantRoleChanged(this, role));
             }
         }
         if (!Objects.equals(media, participant.getMedia()))
@@ -193,7 +195,7 @@ public class Participant implements Serializable
             media = participant.getMedia();
             if (listener != null)
             {
-                listener.onParticipantMediaChanged(this, media.isVideo(), media.isAudio());
+                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantMediaChanged(this, media.isVideo(), media.isAudio()));
             }
         }
         if (!Objects.equals(secondaryMedia, participant.getSecondaryMedia()))
@@ -201,7 +203,7 @@ public class Participant implements Serializable
             secondaryMedia = participant.getSecondaryMedia();
             if (listener != null)
             {
-                listener.onParticipantSecondaryMediaChanged(this, secondaryMedia.isVideo(), secondaryMedia.isAudio());
+                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantSecondaryMediaChanged(this, secondaryMedia.isVideo(), secondaryMedia.isAudio()));
             }
         }
     }

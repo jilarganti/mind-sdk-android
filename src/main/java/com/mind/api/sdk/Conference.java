@@ -1,36 +1,32 @@
 package com.mind.api.sdk;
 
-import android.content.Context;
-import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.google.gson.Gson;
 
-import okhttp3.CipherSuite;
-import okhttp3.ConnectionSpec;
+import java9.util.concurrent.CompletableFuture;
+import java9.util.function.Function;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.Observable;
-import io.reactivex.ObservableEmitter;
-import io.reactivex.ObservableOnSubscribe;
 import io.reactivex.Observer;
-import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
-import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
-import okhttp3.WebSocket;
-import okhttp3.WebSocketListener;
-import okhttp3.logging.HttpLoggingInterceptor;
-import okio.ByteString;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 
 import org.webrtc.VideoTrack;
@@ -84,12 +80,14 @@ public class Conference
     private String participantId;
     private String participantToken;
 
-    private transient OkHttpClient httpClient;
-    private transient ObservableEmitter<Participant> joinEmitter;
-    private transient Disposable pingSubscription;
     private transient WebRtcSubscription subscription;
-    private transient WebSocket ws;
+    private transient ConferenceWebSocket ws;
     private volatile transient boolean ended = false;
+
+    private transient Context context;
+    private transient int recoveryDelay;
+    private transient Future<?> recoveryFuture;
+    private transient Looper listenerLooper;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -129,18 +127,7 @@ public class Conference
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
-        HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
-        OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + participantToken).build())).addInterceptor(logging);
-        // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-        // key exchange algorithm (https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
-        // gate of Mind API doesn't support it, that's why for Android Nougat we use TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
-        // key exchange algorithm which is slower but not less secure. Otherwise any HTTP connection would end up with
-        // `SSLHandshakeException: Handshake failed`.
-        if (Build.VERSION.SDK_INT == 24)
-        {
-            httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
-        }
-        httpClient = httpClientBuilder.build();
+        this.listenerLooper = Looper.getMainLooper();
     }
 
     /**
@@ -152,170 +139,129 @@ public class Conference
      * @param participantToken The token of the participant who is joining the conference
      * @return The Observable of a {@link Participant} for the local participant
      */
-
-    public Observable<Participant> join(String participantId, String participantToken)
-    {
+    public Observable<Participant> join(String participantId, String participantToken) {
         Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
         this.participantId = participantId;
         this.participantToken = participantToken;
         this.subscription = new WebRtcSubscription(url + "media", participantToken);
-        return joinInternal(0, participantId, participantToken);
-    }
 
-    private Observable<Participant> joinInternal(final int initialRecoverDelay, String participantId, String participantToken)
-    {
-        Log.d(TAG, "Join conference internal participantId:  `" + participantId + "`");
-
-        return Observable.create((ObservableOnSubscribe<Participant>) e ->
-        {
-            joinEmitter = e;
-            if (ended)
-            {
-                joinEmitter.onError(new Exception("Conference ended"));
-            }
-            Request request = new Request.Builder().url(url.replace("http", "ws")).build();
-            ws = httpClient.newWebSocket(request, new WebSocketListener()
-            {
-                private transient int recoverDelay = initialRecoverDelay;
-                private transient Date lastPongTime;
-                private transient boolean closed = false;
+        final CompletableFuture<Participant> resultFuture = new CompletableFuture<>();
+        context = Context.create(participantToken);
+        context.prepare();
+        context.execute(() -> {
+            final AtomicBoolean joined = new AtomicBoolean();
+            Function<Exception, Void> recover = (exception) -> {
+                if (joined.get()) {
+                    Log.w(TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
+                    recoveryFuture = context.schedule(() -> { ws.open(); }, recoveryDelay, TimeUnit.SECONDS);
+                    recoveryDelay = Math.min(recoveryDelay + 1, 10);
+                } else {
+                    resultFuture.completeExceptionally(exception);
+                }
+                return null;
+            };
+            ws = new ConferenceWebSocket(context, url.replace("^http", "ws") + "?access_token=" + participantToken) {
 
                 @Override
-                public void onOpen(WebSocket webSocket, Response response)
-                {
-                    Log.d(TAG, "WebSocket connection opened");
-                    getConference(true).subscribe(conference ->
-                    {
-                        updateEntireModel(conference);
-                        joinEmitter.onNext(me);
-                    }, e ->
-                    {
-                        Log.e(TAG, "Getting conference error", e);
-                        close();
-                        if(!joinEmitter.isDisposed())
-                        {
-                            joinEmitter.onError(e);
-                        }
-                    });
+                public void onOpened() {
+                    context.execute(() -> {
+                        Log.d(TAG, "Participant session opened");
+                        context.newHttpCall(new Request.Builder().url(url + "?detailed=true").build()).enqueue(new Callback() {
 
-                    pingSubscription = Observable.interval(1000, TimeUnit.MILLISECONDS, Schedulers.io()).subscribe(iteration ->
-                    {
-                        lastPongTime = lastPongTime == null ? new Date() : lastPongTime;
-                        int missedPongCount = (int) ((new Date().getTime() - lastPongTime.getTime()) / 1000);
-                        if (missedPongCount <= 3)
-                        {
-                            webSocket.send("ping");
-                        }
-                        else
-                        {
-                            Log.e(TAG, "WebSocket failed: missed pong");
-                            onFailure(webSocket, null, null);
-                        }
+                            @Override
+                            public void onResponse(Call call, Response response) {
+                                context.execute(() -> {
+                                    try (ResponseBody body = response.body()) {
+                                        if (response.isSuccessful()) {
+                                            Conference conference = new Gson().fromJson(body.string(), Conference.class);
+                                            updateEntireModel(conference);
+                                            recoveryDelay = 0;
+                                            if (!joined.get()) {
+                                                joined.set(true);
+                                                resultFuture.complete(me);
+                                            }
+                                        } else {
+                                            throw new IOException("Can't GET conference: " + response.code());
+                                        }
+                                    }
+                                    catch (IOException exception) {
+                                        recover.apply(exception);
+                                    }
+                                });
+                            }
+
+                            @Override
+                            public void onFailure(Call call, IOException exception) {
+                                context.execute(() -> {
+                                    recover.apply(exception);
+                                });
+                            }
+
+                        });
                     });
-                    recoverDelay = 0;
                 }
 
                 @Override
-                public void onMessage(WebSocket webSocket, String text)
-                {
-                    if ("pong".equals(text))
-                    {
-                        lastPongTime = new Date();
-                    }
-                    else
-                    {
-                        Log.d(TAG, "onMessage: " + text);
-                        try
-                        {
-                            JSONObject notification = new JSONObject(text);
-                            switch (notification.getString("type"))
-                            {
+                public void onMessageReceived(String message) {
+                    context.execute(() -> {
+                        Log.d(TAG, "onMessage: " + message);
+                        try {
+                            JSONObject notification = new JSONObject(message);
+                            switch (notification.getString("type")) {
                                 case "created":
-                                    Conference.this.createModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
+                                    createModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
                                     break;
                                 case "updated":
-                                    Conference.this.updateModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
+                                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
                                     break;
                                 case "deleted":
-                                    Conference.this.deleteModelItem(notification.getString("location"), true);
+                                    deleteModelItem(notification.getString("location"), true);
                                     break;
                             }
                         }
-                        catch (JSONException e)
-                        {
-                            Log.e(TAG, "Corrupted message from server: " + text);
+                        catch (JSONException exception) {
+                            Log.e(TAG, "Corrupted message from server: " + message);
                         }
-                    }
-                }
-
-                @Override
-                public void onMessage(WebSocket webSocket, ByteString bytes)
-                {
-                    throw new RuntimeException("This method not implemented!");
-                }
-
-                @Override
-                public void onClosing(WebSocket webSocket, int code, String reason)
-                {
-                    if (closed)
-                    {
-                        return;
-                    }
-
-                    Log.d(TAG, "WebSocket connection close with code: " + code + " reason: " + reason);
-                    switch (code)
-                    {
-                        case 4000:
-                            Conference.this.listener.onConferenceEnded();
-                            exit();
-                            close();
-                            break;
-                        case 4001:
-                            Conference.this.listener.onParticipantExpelled(Conference.this.me);
-                            exit();
-                            close();
-                            break;
-                        case 1000:
-                            //Expected stop. Nothing to do
-                            close();
-                            break;
-                        default:
-                            onFailure(webSocket, null, null);
-                    }
-                }
-
-                @Override
-                public void onFailure(WebSocket webSocket, Throwable t, Response response)
-                {
-                    if (closed)
-                    {
-                        return;
-                    }
-                    recoverDelay = Math.min(recoverDelay + 1, 10);
-                    Log.w(TAG, "WebSocket connection failed, but it will be recovered in " + recoverDelay + " seconds");
-                    close();
-                    joinInternal(recoverDelay, participantId, participantToken).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe(participant ->
-                    {
-                        Log.d(TAG, "WebSocket retry success");
-                    }, throwable ->
-                    {
-                        Log.d(TAG, "WebSocket retry failed:" + throwable.getMessage());
                     });
                 }
 
-                private void close()
-                {
-                    closed = true;
-                    if (pingSubscription != null)
-                    {
-                        pingSubscription.dispose();
-                        pingSubscription = null;
-                    }
+                @Override
+                public void onStagnated() {
+                    context.execute(() -> {
+                        Log.w(TAG, "Participant session stagnated");
+                    });
                 }
-            });
-        }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
-    }
 
+                @Override
+                public void onRecovered() {
+                    context.execute(() -> {
+                        Log.w(TAG, "Participant session recovered");
+                    });
+                }
+
+                @Override
+                public void onClosed(int code) {
+                    context.execute(() -> {
+                        switch (code) {
+                            case 4000:
+                                new Handler(listenerLooper).post(() -> listener.onConferenceEnded());
+                                exit();
+                                break;
+                            case 4001:
+                                new Handler(listenerLooper).post(() -> listener.onParticipantExpelled(me));
+                                exit();
+                                break;
+                            default:
+                                recover.apply(new IOException("WebSocket closed: " + code));
+                        }
+                    });
+                }
+
+            };
+            ws.open();
+        });
+        return Observable.fromFuture(resultFuture, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+    }
 
     /**
      * Return the ID of the conference. The ID is unique  and it never changes.
@@ -421,7 +367,7 @@ public class Conference
      *                participant
      * @return The Observable<VideoTrack> of the conference.
      */
-    public Observable<VideoTrack> getMediaStream(Context context, StreamingMode mode, ConferenceLayout layout)
+    public Observable<VideoTrack> getMediaStream(android.content.Context context, StreamingMode mode, ConferenceLayout layout)
     {
         return subscription.open(context, getToken(), mode, layout);
     }
@@ -478,7 +424,7 @@ public class Conference
             }
             if (fire)
             {
-                this.listener.onConferenceMessageReceived(message);
+                new Handler(listenerLooper).post(() -> listener.onConferenceMessageReceived(message));
             }
         }
     }
@@ -491,7 +437,7 @@ public class Conference
             this.participants.add(newParticipant);
             if (fire)
             {
-                this.listener.onParticipantJoined(participant);
+                new Handler(listenerLooper).post(() -> listener.onParticipantJoined(participant));
             }
         }
     }
@@ -519,7 +465,7 @@ public class Conference
             this.name = conference.getName();
             if (fire)
             {
-                this.listener.onConferenceNameChanged(this.name);
+                new Handler(listenerLooper).post(() -> listener.onConferenceNameChanged(this.name));
             }
         }
         if (!Objects.equals(this.recording, conference.recording))
@@ -529,11 +475,11 @@ public class Conference
             {
                 if (this.recording.isStarted())
                 {
-                    this.listener.onConferenceRecordingStarted();
+                    new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStarted());
                 }
                 else
                 {
-                    this.listener.onConferenceRecordingStopped();
+                    new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStopped());
                 }
             }
         }
@@ -572,7 +518,7 @@ public class Conference
                 participants.remove(participant);
                 if (fire)
                 {
-                    this.listener.onParticipantExited(participant);
+                    new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
                 }
             }
         }
@@ -586,7 +532,7 @@ public class Conference
             participants.remove(participant);
             if (fire)
             {
-                this.listener.onParticipantExited(participant);
+                new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
             }
         }
     }
@@ -675,6 +621,10 @@ public class Conference
     {
         Log.d(TAG, "Exit conference:  " + id);
 
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+        }
+
         if (ended)
         {
             Log.w(TAG, "Exit conference. Already ended.");
@@ -692,8 +642,12 @@ public class Conference
             me.stop();
 
             Log.d(TAG, "Close websocket with code 1000");
-            ws.close(1000, null);
+            ws.close();
             ws = null;
+        }
+        if (context != null) {
+            context.destroy();
+            context = null;
         }
     }
 }
