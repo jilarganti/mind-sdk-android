@@ -5,6 +5,8 @@ import android.content.Context;
 
 import android.os.Handler;
 import android.os.Looper;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.webrtc.VideoCapturer;
 import org.webrtc.VideoTrack;
 
@@ -40,8 +42,12 @@ import io.reactivex.Observable;
  * }</pre>
  */
 
-public class Participant implements Serializable
-{
+public class Participant implements Serializable {
+
+    static Participant fromJSON(Conference conference, JSONObject json) throws JSONException {
+        return new Participant(conference, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
+    }
+
     private Conference conference;
     private String id;
     private String url;
@@ -49,20 +55,15 @@ public class Participant implements Serializable
     private ParticipantRole role;
     private boolean online;
 
-    private StreamingMode media;
+    private ParticipantMedia media;
     private transient WebRtcPublication publication;
     private transient WebRtcSubscription subscription;
 
-    private StreamingMode secondaryMedia;
+    private ParticipantMedia secondaryMedia;
     private transient WebRtcPublication secondaryPublication;
     private transient WebRtcSubscription secondarySubscription;
 
-    Participant(Conference conference, String id)
-    {
-        this(conference, id, null, null, null, null);
-    }
-
-    Participant(Conference conference, String id, String name, ParticipantRole role, StreamingMode media, StreamingMode secondaryMedia)
+    private Participant(Conference conference, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
         this.conference = conference;
         this.id = id;
@@ -125,6 +126,15 @@ public class Participant implements Serializable
         throw new IllegalArgumentException("Not implemented yet");
     }
 
+    boolean updateName(String name) {
+        if (!Objects.equals(this.name, name)) {
+            this.name = name;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     /**
      * Returns the current role of the participant. The role defines a set of operations which the participant can do.
      *
@@ -150,15 +160,33 @@ public class Participant implements Serializable
         throw new IllegalArgumentException("Not implemented yet");
     }
 
+    boolean updateRole(ParticipantRole role) {
+        if (this.role != role) {
+            this.role = role;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     /**
      * Checks whether the participant is at the moment streaming primary video and audio.
      *
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming primary media stream
      * with video and audio or not.
      */
-    public StreamingMode getMedia()
+    public ParticipantMedia getMedia()
     {
         return media;
+    }
+
+    boolean updateMedia(ParticipantMedia media) {
+        if (!Objects.equals(this.media, media)) {
+            this.media = media;
+            return true;
+        } else {
+            return false;
+        }
     }
 
     /**
@@ -167,44 +195,17 @@ public class Participant implements Serializable
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming secondary media stream
      * with video and audio or not.
      */
-    public StreamingMode getSecondaryMedia()
+    public ParticipantMedia getSecondaryMedia()
     {
         return secondaryMedia;
     }
 
-    void updateEntireModel(Participant participant, ConferenceListener listener)
-    {
-        if (!Objects.equals(name, participant.getName()))
-        {
-            name = participant.getName();
-            if (listener != null)
-            {
-                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantNameChanged(this, name));
-            }
-        }
-        if (!Objects.equals(role, participant.getRole()))
-        {
-            role = participant.getRole();
-            if (listener != null)
-            {
-                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantRoleChanged(this, role));
-            }
-        }
-        if (!Objects.equals(media, participant.getMedia()))
-        {
-            media = participant.getMedia();
-            if (listener != null)
-            {
-                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantMediaChanged(this, media.isVideo(), media.isAudio()));
-            }
-        }
-        if (!Objects.equals(secondaryMedia, participant.getSecondaryMedia()))
-        {
-            secondaryMedia = participant.getSecondaryMedia();
-            if (listener != null)
-            {
-                new Handler(Looper.getMainLooper()).post(() -> listener.onParticipantSecondaryMediaChanged(this, secondaryMedia.isVideo(), secondaryMedia.isAudio()));
-            }
+    boolean updateSecondaryMedia(ParticipantMedia secondaryMedia) {
+        if (!Objects.equals(this.secondaryMedia, secondaryMedia)) {
+            this.secondaryMedia = secondaryMedia;
+            return true;
+        } else {
+            return false;
         }
     }
 

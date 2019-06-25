@@ -4,20 +4,25 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import com.google.gson.Gson;
-
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Function;
 import okhttp3.Call;
 import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -61,33 +66,30 @@ import static com.mind.api.sdk.HttpHepler.doPatch;
  * });
  * }</pre>
  */
+public class Conference {
 
-
-public class Conference
-{
     private static final String TAG = "mind.Conference";
-    private static final String VERSION = "v1.3";
 
     private String id;
     private String url;
     private ConferenceListener listener;
     private ConferenceProfile profile;
     private String name;
-    private List<Participant> participants;
-    private List<Message> messages;
-    private Recording recording;
+    private final List<Participant> participants;
+    private final List<Message> messages;
+    private final Map<String, Object> index;
+
+    private boolean recordingStarted;
     private Participant me;
-    private String participantId;
-    private String participantToken;
+    private String token;
 
-    private transient WebRtcSubscription subscription;
-    private transient ConferenceWebSocket ws;
-    private volatile transient boolean ended = false;
+    private WebRtcSubscription subscription;
+    private ConferenceWebSocket ws;
 
-    private transient Context context;
-    private transient int recoveryDelay;
-    private transient Future<?> recoveryFuture;
-    private transient Looper listenerLooper;
+    private Context context;
+    private int recoveryDelay;
+    private Future<?> recoveryFuture;
+    private Looper listenerLooper;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -100,9 +102,7 @@ public class Conference
      * @param conferenceId  The ID of the conference
      * @param listener      The conference listener to get notifications about the actions of remote participants
      */
-
-    public Conference(String serverUrl, String applicationId, String conferenceId, ConferenceListener listener)
-    {
+    public Conference(String serverUrl, String applicationId, String conferenceId, ConferenceListener listener) {
         this((serverUrl.endsWith("/") ? serverUrl : serverUrl + "/") + applicationId + "/" + conferenceId + "/", listener);
     }
 
@@ -115,19 +115,25 @@ public class Conference
      * @param url      The URL of the conference
      * @param listener The conference listener to get notifications about the actions of remote participants
      */
-
-    public Conference(String url, ConferenceListener listener)
-    {
-        Log.d(TAG, "Initialize Mind API " + VERSION);
-        Log.d(TAG, "New conference with url:  `" + url + "`");
-
+    public Conference(String url, ConferenceListener listener) {
         this.url = url.endsWith("/") ? url : url + "/";
         this.listener = listener;
+        this.id = url.replaceFirst("/+$", "").replaceFirst("^.+/", "");
         this.profile = null;
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
+        this.index = new HashMap<>();
         this.listenerLooper = Looper.getMainLooper();
+    }
+
+    /**
+     * Returns the ID of the conference. The ID is unique and never changes.
+     *
+     * @return The ID of the conference.
+     */
+    public String getId() {
+        return id;
     }
 
     /**
@@ -136,31 +142,29 @@ public class Conference
      * returns a Observable<{@link Participant}> that resolves to a {@link Participant} object which represents the local participant.
      *
      * @param participantId    The ID of the participant who is joining the conference
-     * @param participantToken The token of the participant who is joining the conference
+     * @param token The token of the participant who is joining the conference
      * @return The Observable of a {@link Participant} for the local participant
      */
-    public Observable<Participant> join(String participantId, String participantToken) {
+    public Observable<Participant> join(String participantId, String token) {
         Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
-        this.participantId = participantId;
-        this.participantToken = participantToken;
-        this.subscription = new WebRtcSubscription(url + "media", participantToken);
-
+        this.token = token;
+        this.subscription = new WebRtcSubscription(url + "media", token);
         final CompletableFuture<Participant> resultFuture = new CompletableFuture<>();
-        context = Context.create(participantToken);
+        context = Context.create(token);
         context.prepare();
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
             Function<Exception, Void> recover = (exception) -> {
                 if (joined.get()) {
                     Log.w(TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
-                    recoveryFuture = context.schedule(() -> { ws.open(); }, recoveryDelay, TimeUnit.SECONDS);
+                    recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                     recoveryDelay = Math.min(recoveryDelay + 1, 10);
                 } else {
                     resultFuture.completeExceptionally(exception);
                 }
                 return null;
             };
-            ws = new ConferenceWebSocket(context, url.replace("^http", "ws") + "?access_token=" + participantToken) {
+            ws = new ConferenceWebSocket(context, url.replace("^http", "ws") + "?access_token=" + token) {
 
                 @Override
                 public void onOpened() {
@@ -173,8 +177,14 @@ public class Conference
                                 context.execute(() -> {
                                     try (ResponseBody body = response.body()) {
                                         if (response.isSuccessful()) {
-                                            Conference conference = new Gson().fromJson(body.string(), Conference.class);
-                                            updateEntireModel(conference);
+                                            JSONObject json = new JSONObject(body.string());
+                                            if (me == null) {
+                                                me = Participant.fromJSON(Conference.this, json.getJSONArray("participants").getJSONObject(0));
+                                                index.put("/participants/" + me.getId(), me);
+                                                updateEntireModel(json, false);
+                                            } else {
+                                                updateEntireModel(json, true);
+                                            }
                                             recoveryDelay = 0;
                                             if (!joined.get()) {
                                                 joined.set(true);
@@ -184,7 +194,7 @@ public class Conference
                                             throw new IOException("Can't GET conference: " + response.code());
                                         }
                                     }
-                                    catch (IOException exception) {
+                                    catch (Exception exception) {
                                         recover.apply(exception);
                                     }
                                 });
@@ -209,10 +219,10 @@ public class Conference
                             JSONObject notification = new JSONObject(message);
                             switch (notification.getString("type")) {
                                 case "created":
-                                    createModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
+                                    createModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
                                     break;
                                 case "updated":
-                                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource").toString(), true);
+                                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
                                     break;
                                 case "deleted":
                                     deleteModelItem(notification.getString("location"), true);
@@ -264,24 +274,27 @@ public class Conference
     }
 
     /**
-     * Return the ID of the conference. The ID is unique  and it never changes.
-     *
-     * @returns The ID of the conference.
+     * Exits conference on behalf of the local participant. The exiting is quite synchronous operation which
+     * assumes closing the connection with the server, stopping publications and subscriptions.
      */
-
-    public String getId()
-    {
-        return id;
-    }
-
-    String getUrl()
-    {
-        return url;
-    }
-
-    String getToken()
-    {
-        return participantToken;
+    public void exit() {
+        Log.d(TAG, "Exit conference:  " + id);
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+        }
+        me.stop();
+        for (Participant participant : participants) {
+            participant.stop();
+        }
+        subscription.close();
+        if (this.ws != null) {
+            ws.close();
+            ws = null;
+        }
+        if (context != null) {
+            context.destroy();
+            context = null;
+        }
     }
 
     /**
@@ -289,9 +302,7 @@ public class Conference
      *
      * @retur The current name of the conference
      */
-
-    public String getName()
-    {
+    public String getName() {
         return name;
     }
 
@@ -303,31 +314,45 @@ public class Conference
      * @param name The new name for the conference
      * @return The Observable that resolves when the renaming is completed
      */
+    public Observable<Void> setName(String name) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject json = new JSONObject();
+                json.put("name", name);
+                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
 
-    public Observable<Void> setName(String name)
-    {
-        this.name = name;
-        return new Observable<Void>()
-        {
-            @Override
-            protected void subscribeActual(Observer<? super Void> observer)
-            {
-                try
-                {
-                    JSONObject request = new JSONObject();
-                    request.put("name", name);
-                    JSONObject conferenceJson = doPatch(url, getToken(), request);
-                    Conference conference = new Gson().fromJson(conferenceJson.toString(), Conference.class);
-                    updateEntireModel(conference);
-                    observer.onNext(Void.TYPE.newInstance());
-                }
-                catch (Exception e)
-                {
-                    observer.onError(e);
-                }
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.execute(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    JSONObject json = new JSONObject(body.string());
+                                    updateModelItem("/", json, false);
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't GET conference: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
 
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
             }
-        }.subscribeOn(Schedulers.io());
+        });
+        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     /**
@@ -369,172 +394,7 @@ public class Conference
      */
     public Observable<VideoTrack> getMediaStream(android.content.Context context, StreamingMode mode, ConferenceLayout layout)
     {
-        return subscription.open(context, getToken(), mode, layout);
-    }
-
-    private Observable<Conference> getConference(boolean detailed)
-    {
-        return new Observable<Conference>()
-        {
-            @Override
-            protected void subscribeActual(Observer<? super Conference> observer)
-            {
-                try
-                {
-                    JSONObject conferenceJson = HttpHepler.doGet(url + "?detailed=" + detailed, getToken());
-                    Conference conference = new Gson().fromJson(conferenceJson.toString(), Conference.class);
-                    observer.onNext(conference);
-                }
-                catch (Exception e)
-                {
-                    observer.onError(e);
-                }
-            }
-        }.subscribeOn(Schedulers.io());
-    }
-
-    private void updateEntireModel(Conference conference)
-    {
-        updateConferenceModelItem(conference, false);
-
-        for (Participant participant : conference.getParticipants())
-        {
-            updateParticipantModelItem(participant, false);
-            if (participant.getId().equals(participantId))
-            {
-                me = getParticipantById(participantId);
-            }
-        }
-    }
-
-    private void createModelItem(String id, String dto, boolean fire)
-    {
-        if (id.startsWith("/participants/"))
-        {
-            Participant participant = new Gson().fromJson(dto, Participant.class);
-            createParticipantModelItem(participant, fire);
-        }
-        else if (id.startsWith("/messages/"))
-        {
-            Message message = new Gson().fromJson(dto, Message.class);
-            if (message.isPersistent())
-            {
-                this.messages.add(message);
-                //                this.index.set(id, message); // FIXME: Do we really need to index messages, since they are never deleted?
-            }
-            if (fire)
-            {
-                new Handler(listenerLooper).post(() -> listener.onConferenceMessageReceived(message));
-            }
-        }
-    }
-
-    private void createParticipantModelItem(Participant participant, boolean fire)
-    {
-        if (participant.isOnline())
-        {
-            Participant newParticipant = new Participant(this, participant.getId(), participant.getName(), participant.getRole(), participant.getMedia(), participant.getSecondaryMedia());
-            this.participants.add(newParticipant);
-            if (fire)
-            {
-                new Handler(listenerLooper).post(() -> listener.onParticipantJoined(participant));
-            }
-        }
-    }
-
-    private void updateModelItem(String location, String dto, boolean fire)
-    {
-        if ("/".equals(location))
-        {
-            Conference conference = new Gson().fromJson(dto, Conference.class);
-            updateConferenceModelItem(conference, fire);
-        }
-        else if (location.startsWith("/participants/"))
-        {
-            Participant participant = new Gson().fromJson(dto, Participant.class);
-            updateParticipantModelItem(participant, fire);
-        }
-    }
-
-    private void updateConferenceModelItem(Conference conference, boolean fire)
-    {
-        this.id = conference.getId();
-        this.profile = conference.getProfile();
-        if (!Objects.equals(this.name, conference.getName()))
-        {
-            this.name = conference.getName();
-            if (fire)
-            {
-                new Handler(listenerLooper).post(() -> listener.onConferenceNameChanged(this.name));
-            }
-        }
-        if (!Objects.equals(this.recording, conference.recording))
-        {
-            this.recording = conference.recording;
-            if (fire)
-            {
-                if (this.recording.isStarted())
-                {
-                    new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStarted());
-                }
-                else
-                {
-                    new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStopped());
-                }
-            }
-        }
-    }
-
-    private void updateParticipantModelItem(Participant participant, boolean fire)
-    {
-        if (participant.isOnline())
-        {
-            Participant savedParticipant = getParticipantById(participant.getId());
-            if (savedParticipant != null)
-            {
-                savedParticipant.updateEntireModel(participant, listener);
-            }
-            else
-            {
-                this.createParticipantModelItem(participant, fire);
-            }
-        }
-        else
-        {
-            this.deleteParticipantModelItem(participant.getId(), fire);
-        }
-
-    }
-
-
-    private void deleteModelItem(String location, boolean fire)
-    {
-        if (location.startsWith("/participants/"))
-        {
-            String id = location.replace("/participants/", "");
-            Participant participant = getParticipantById(id);
-            if (participant != null)
-            {
-                participants.remove(participant);
-                if (fire)
-                {
-                    new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
-                }
-            }
-        }
-    }
-
-    private void deleteParticipantModelItem(String participantId, boolean fire)
-    {
-        Participant participant = getParticipantById(id);
-        if (participant != null)
-        {
-            participants.remove(participant);
-            if (fire)
-            {
-                new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
-            }
-        }
+        return subscription.open(context, token, mode, layout);
     }
 
     /**
@@ -574,7 +434,7 @@ public class Conference
      */
     public String getRecordingURL()
     {
-        return this.url + "recording?access_token=" + this.participantToken;
+        return this.url + "recording?access_token=" + this.token;
     }
 
     /**
@@ -584,7 +444,7 @@ public class Conference
      */
     public boolean isRecording()
     {
-        return recording.isStarted();
+        return recordingStarted;
     }
 
     /**
@@ -613,41 +473,136 @@ public class Conference
         throw new IllegalArgumentException("Not implemented yet");
     }
 
-    /**
-     * Exits conference on behalf of the local participant. The exiting is quite synchronous operation which
-     * assumes closing the connection with the server, stopping publications and subscriptions.
-     */
-    public void exit()
+    String getUrl()
     {
-        Log.d(TAG, "Exit conference:  " + id);
+        return url;
+    }
 
-        if (recoveryFuture != null) {
-            recoveryFuture.cancel(false);
-        }
+    String getToken()
+    {
+        return token;
+    }
 
-        if (ended)
-        {
-            Log.w(TAG, "Exit conference. Already ended.");
-            return;
-        }
-
-        if (this.ws != null)
-        {
-            this.ended = true;
-            for(Participant participant : participants)
-            {
-                participant.stop();
+    private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {
+        updateModelItem("/", json, fire);
+        JSONArray participants = json.getJSONArray("participants");
+        // Remove missing and offline participants
+        Set<String> participantIds = new HashSet<>();
+        for (int i = 0; i < participants.length(); i++) {
+            if (participants.getJSONObject(0).getBoolean("online")) {
+                participantIds.add(participants.getJSONObject(0).getString("id"));
             }
-            subscription.close();
-            me.stop();
-
-            Log.d(TAG, "Close websocket with code 1000");
-            ws.close();
-            ws = null;
         }
-        if (context != null) {
-            context.destroy();
-            context = null;
+        for (int i = this.participants.size() - 1; i >= 0 ; i--) {
+            if(!participantIds.contains(this.participants.get(i).getId())) {
+                this.deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
+            }
+        }
+        // Update existent participants and add new participants
+        for (int i = 0; i < participants.length(); i++) {
+            JSONObject participantDTO = participants.getJSONObject(i);
+            if (participantDTO.getBoolean("online")) {
+                if (index.containsKey("/participants/" + participantDTO.getString("id"))) {
+                    this.updateModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
+                } else {
+                    this.createModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
+                }
+            }
+        }
+        // Add new messages
+        JSONArray messages = json.getJSONArray("messages");
+        for (int i = 0; i < messages.length(); i++) {
+            JSONObject messageDTO = participants.getJSONObject(i);
+            this.createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
         }
     }
+
+    private void createModelItem(String location, JSONObject json, boolean fire) throws JSONException {
+        if (location.startsWith("/participants/")) {
+            if (json.getBoolean("online")) {
+                Participant participant = Participant.fromJSON(this, json);
+                this.participants.add(participant);
+                index.put(location, participant);
+                if (fire) {
+                    new Handler(listenerLooper).post(() -> listener.onParticipantJoined(participant));
+                }
+            }
+        } else if (location.startsWith("/messages/")) {
+            Message message = Message.fromJSON(json);
+            if (message.isPersistent()) {
+                this.messages.add(message);
+                index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
+            }
+            if (fire) {
+                new Handler(listenerLooper).post(() -> listener.onConferenceMessageReceived(message));
+            }
+        }
+    }
+
+    private void updateModelItem(String location, JSONObject json, boolean fire) throws JSONException {
+        if (location.equals("/")) {
+            this.profile = ConferenceProfile.fromString(json.getString("profile"));
+            if (!Objects.equals(this.name, json.getString("name"))) {
+                this.name = json.getString("name");
+                if (fire) {
+                    new Handler(listenerLooper).post(() -> listener.onConferenceNameChanged(this.name));
+                }
+            }
+            if (this.recordingStarted != json.getJSONObject("recording").getBoolean("started")) {
+                this.recordingStarted = json.getJSONObject("recording").getBoolean("started");
+                if (fire) {
+                    if (this.recordingStarted) {
+                        new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStarted());
+                    } else {
+                        new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStopped());
+                    }
+                }
+            }
+        } else if (location.startsWith("/participants/")) {
+            if (json.getBoolean("online")) {
+                if (index.containsKey(location)) {
+                    Participant participant = (Participant) index.get(location);
+                    if (participant.updateName(json.getString("name"))) {
+                        if (fire) {
+                            new Handler(listenerLooper).post(() -> listener.onParticipantNameChanged(participant, participant.getName()));
+                        }
+                    }
+                    if (participant.updateRole(ParticipantRole.fromString(json.getString("role")))) {
+                        if (fire) {
+                            new Handler(listenerLooper).post(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
+                        }
+                    }
+                    if (participant.updateMedia(ParticipantMedia.fromJSON(json.getJSONObject("media")))) {
+                        if (fire) {
+                            new Handler(listenerLooper).post(() -> listener.onParticipantMediaChanged(participant, participant.getMedia().isVideo(), participant.getMedia().isAudio()));
+                        }
+                    }
+                    if (participant.updateSecondaryMedia(ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")))) {
+                        if (fire) {
+                            new Handler(listenerLooper).post(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.getSecondaryMedia().isVideo(), participant.getSecondaryMedia().isAudio()));
+                        }
+                    }
+                } else {
+                    this.createModelItem(location, json, fire);
+                }
+            } else {
+                this.deleteModelItem(location, fire);
+            }
+        }
+    }
+
+    private void deleteModelItem(String location, boolean fire) {
+        if (location.startsWith("/participants/")) {
+            Participant participant = (Participant) index.get(location);
+            int participantIndex = this.participants.indexOf(participant);
+            if (participantIndex >= 0) {
+                this.participants.remove(participantIndex);
+                index.remove(location);
+                if (fire) {
+                    new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
+                }
+            }
+        }
+    }
+
 }
