@@ -10,6 +10,7 @@ import java.util.LinkedList;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
 
+import android.app.Application;
 import android.content.Context;
 import android.util.Log;
 import android.webkit.URLUtil;
@@ -27,26 +28,16 @@ import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.IceCandidate;
-import org.webrtc.SoftwareVideoDecoderFactory;
-import org.webrtc.SoftwareVideoEncoderFactory;
-import org.webrtc.StatsReport;
 import org.webrtc.SessionDescription;
 import org.webrtc.SessionDescription.Type;
-import org.webrtc.StatsObserver;
 import org.webrtc.AudioSource;
 import org.webrtc.AudioTrack;
-import org.webrtc.Camera1Enumerator;
 import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
 import org.webrtc.VideoTrack;
 import org.webrtc.VideoCapturer;
-import org.webrtc.RendererCommon;
 import org.webrtc.EglBase;
 import org.webrtc.RtpSender;
-
-import javax.net.ssl.HttpsURLConnection;
-
-import io.reactivex.Observable;
 
 import static com.mind.api.sdk.HttpHepler.doPost;
 
@@ -140,12 +131,9 @@ public class Connection
         Log.d(CLASS_TAG, "API initializeAndroidContext: " + context);
         if (!androidContextInitialized.getAndSet(true))
         {
-            rootEglBase = EglBase.create();
-            PeerConnectionFactory.InitializationOptions options = PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions();
-            PeerConnectionFactory.initialize(options);
-            PeerConnectionFactory.Options peerConnectionOptions = new PeerConnectionFactory.Options();
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions());
-            peerConnectionFactory = PeerConnectionFactory.builder().setOptions(peerConnectionOptions).setVideoEncoderFactory(new SoftwareVideoEncoderFactory()).setVideoDecoderFactory(new SoftwareVideoDecoderFactory()).createPeerConnectionFactory();
+            MindSDK.prepare((Application) context.getApplicationContext());
+            rootEglBase = MindSDK.getEglBase();
+            peerConnectionFactory = MindSDK.getPeerConnectionFactory();
             Log.d(CLASS_TAG, "API initializeAndroidContextInternal: PeerConnection factory created");
         }
     }
