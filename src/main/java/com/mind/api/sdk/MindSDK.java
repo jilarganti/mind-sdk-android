@@ -2,12 +2,12 @@ package com.mind.api.sdk;
 
 import android.app.Application;
 import android.content.Context;
+import org.webrtc.DefaultVideoDecoderFactory;
+import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
-import org.webrtc.SoftwareVideoDecoderFactory;
-import org.webrtc.SoftwareVideoEncoderFactory;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.Collections;
@@ -27,8 +27,8 @@ public class MindSDK {
             eglBase = EglBase.create();
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
-                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
-                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory()).createPeerConnectionFactory();
+                                                                   .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
+                                                                   .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext())).createPeerConnectionFactory();
         }
     }
 
