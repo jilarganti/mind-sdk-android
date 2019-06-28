@@ -85,7 +85,7 @@ public class Connection
     private static final ScheduledExecutorService stateAndStatisticsCallbacksExecutor = Executors.newSingleThreadScheduledExecutor();
     private static final AtomicBoolean androidContextInitialized = new AtomicBoolean(false);
 
-    private static EglBase rootEglBase;
+    private static EglBase.Context rootEglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
 
     private Context context;
@@ -132,7 +132,7 @@ public class Connection
         if (!androidContextInitialized.getAndSet(true))
         {
             MindSDK.prepare((Application) context.getApplicationContext());
-            rootEglBase = MindSDK.getEglBase();
+            rootEglBaseContext = MindSDK.getEglBaseContext();
             peerConnectionFactory = MindSDK.getPeerConnectionFactory();
             Log.d(CLASS_TAG, "API initializeAndroidContextInternal: PeerConnection factory created");
         }
@@ -563,7 +563,7 @@ public class Connection
                     }
                     else
                     {
-                        SurfaceTextureHelper surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", rootEglBase.getEglBaseContext());
+                        SurfaceTextureHelper surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", rootEglBaseContext);
                         videoSource = peerConnectionFactory.createVideoSource(false);
                         videoCapturer.initialize(surfaceTextureHelper, context, videoSource.getCapturerObserver());
 

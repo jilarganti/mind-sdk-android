@@ -17,6 +17,7 @@ public class MindSDK {
 
     private static Context application;
     private static EglBase eglBase;
+    private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
 
     private MindSDK() {}
@@ -25,10 +26,11 @@ public class MindSDK {
         if (eglBase == null || peerConnectionFactory == null) {
             MindSDK.application = application;
             eglBase = EglBase.create();
+            eglBaseContext = eglBase.getEglBaseContext();
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
-                                                                   .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
-                                                                   .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext())).createPeerConnectionFactory();
+                                                                   .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
+                                                                   .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
         }
     }
 
@@ -41,14 +43,13 @@ public class MindSDK {
         return peerConnectionFactory.createPeerConnection(Collections.emptyList(), observer);
     }
 
-    @Deprecated
-    static synchronized PeerConnectionFactory getPeerConnectionFactory() {
-        return peerConnectionFactory;
+    static synchronized EglBase.Context getEglBaseContext() {
+        return eglBaseContext;
     }
 
     @Deprecated
-    static synchronized EglBase getEglBase() {
-        return eglBase;
+    static synchronized PeerConnectionFactory getPeerConnectionFactory() {
+        return peerConnectionFactory;
     }
 
 }
