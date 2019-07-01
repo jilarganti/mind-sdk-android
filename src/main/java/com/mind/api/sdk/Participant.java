@@ -3,12 +3,9 @@ package com.mind.api.sdk;
 
 import android.content.Context;
 
-import android.os.Handler;
-import android.os.Looper;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.VideoCapturer;
-import org.webrtc.VideoTrack;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -49,34 +46,32 @@ public class Participant implements Serializable {
     }
 
     private Conference conference;
-    private String id;
     private String url;
+    private String id;
     private String name;
     private ParticipantRole role;
-
     private ParticipantMedia media;
-    private transient WebRtcPublication publication;
     private transient WebRtcSubscription subscription;
-
     private ParticipantMedia secondaryMedia;
-    private transient WebRtcPublication secondaryPublication;
     private transient WebRtcSubscription secondarySubscription;
+
+    private transient WebRtcPublication publication;
+    private transient WebRtcPublication secondaryPublication;
 
     private Participant(Conference conference, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
+        this.url = conference.getUrl() + "participants/" + id;
         this.conference = conference;
         this.id = id;
         this.name = name;
         this.role = role;
-        this.url = conference.getUrl() + "participants/" + id;
-
         this.media = media;
-        this.subscription = new WebRtcSubscription(this.url + "/media", conference.getToken());
-        this.publication = new WebRtcPublication(this.url + "/media", conference.getToken());
-
+        this.subscription = new WebRtcSubscription(this.url + "/media/", conference.getContext());
         this.secondaryMedia = secondaryMedia;
+        this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia/", conference.getContext());
+
+        this.publication = new WebRtcPublication(this.url + "/media", conference.getToken());
         this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia", conference.getToken());
-        this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia", conference.getToken());
     }
 
     /**
@@ -87,11 +82,6 @@ public class Participant implements Serializable {
     public String getId()
     {
         return id;
-    }
-
-    Conference getConference()
-    {
-        return conference;
     }
 
     /**
@@ -184,6 +174,28 @@ public class Participant implements Serializable {
     }
 
     /**
+     * Returns primary {@link MediaStream} of the participant. The primary media stream is intended to be used for
+     * streaming participant's video taken from his camera and participant's voice taken from his microphone, thereby
+     * the returned stream could include one video track and one audio track. The set of the tracks depends on the
+     * specified {@link StreamingMode} and the participant himself: whether he is at the moment streaming video and
+     * audio. Note that the set of tracks in the returned `MediaStream` might be changed afterwards: video or audio
+     * tracks can be added or removed if the participant started or stopped streaming primary video or audio,
+     * respectively, but the track would be never added if it was beyond the specified streaming mode.
+     *
+     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
+     *             and video tracks.
+     *
+     * @return The primary {@link MediaStream} which participant is streaming to the conference at the moment.
+     */
+    public MediaStream getMediaStream(StreamingMode mode) {
+        if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) ) {
+            subscription.close();
+            subscription.open(mode, new JSONObject());
+        }
+        return subscription.getMediaStream();
+    }
+
+    /**
      * Checks whether the participant is at the moment streaming secondary video and audio.
      *
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming secondary media stream
@@ -201,6 +213,29 @@ public class Participant implements Serializable {
         } else {
             return false;
         }
+    }
+
+    /**
+     * Returns secondary {@link MediaStream} which the participant is streaming to the conference at the moment. The
+     * secondary media stream is intended be used for streaming an arbitrary audio/video content, e.g. for sharing a
+     * screen of participant's computer, thereby the returned stream could include one video track and one audio track.
+     * The set of the tracks depends on the specified {@link StreamingMode} and the participant himself: whether he is
+     * at the moment streaming video and audio. Note that the set of tracks in the returned {@link MediaStream} might
+     * be changed afterwards: video or audio tracks can be added or removed if the participant started or stopped
+     * streaming secondary video or audio, respectively, but the track would be never added if it was beyond the
+     * specified streaming mode.
+     *
+     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
+     *             and video tracks.
+     *
+     * @return The secondary {@link MediaStream} which participant is streaming to the conference at the moment.
+     */
+    public MediaStream getSecondaryMediaStream(StreamingMode mode) {
+        if (secondarySubscription.isClosed() || !Objects.equals(secondarySubscription.getMode(), mode) ) {
+            secondarySubscription.close();
+            secondarySubscription.open(mode, new JSONObject());
+        }
+        return secondarySubscription.getMediaStream();
     }
 
     /**
@@ -227,33 +262,7 @@ public class Participant implements Serializable {
     {
         publication.close();
         subscription.close();
+        secondarySubscription.close();
     }
 
-
-    /**
-     * Returns primary stream (VideoTrack) of the participant. The primary media stream is intended to be used for streaming
-     * participant's video taken from his camera and participant's voice taken from his microphone, thereby the
-     * returned stream could include one video track and one audio track. The set of the tracks depends on the specified
-     * {@link StreamingMode streaming mode} and the participant himself: whether he is at the moment streaming
-     * video and audio. Note that the set of tracks in the returned `MediaStream` might be changed afterwards: video or
-     * audio tracks can be added or removed if the participant started or stopped streaming primary video or audio,
-     * respectively, but the track would be never added if it was beyond the specified streaming mode.
-     *
-     * @param mode The streaming mode which determines whether the returned stream should include
-     *             audio and video tracks.
-     * @returns The primary stream which participant is streaming to the conference at the moment.
-     */
-    public Observable<VideoTrack> getMediaStream(Context context, StreamingMode mode)
-    {
-        if (this.equals(this.conference.getMe()))
-        {
-            throw new Error("MediaStream can be got for remote participant only");
-        }
-        if (this.subscription.isClosed() || !subscription.getMode().equals(mode))
-        {
-            this.subscription.close();
-            return this.subscription.open(context, mode);
-        }
-        return Observable.just(subscription.getVideoTrack());
-    }
 }

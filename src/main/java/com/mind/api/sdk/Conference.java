@@ -28,16 +28,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.Observable;
-import io.reactivex.Observer;
 import io.reactivex.schedulers.Schedulers;
 import okhttp3.Request;
 import okhttp3.Response;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-
-import org.webrtc.VideoTrack;
-
-
-import static com.mind.api.sdk.HttpHepler.doPatch;
 
 /**
  * Conference class is a database which {@link Participant local participant} can use to get up to date information
@@ -83,10 +77,11 @@ public class Conference {
     private Participant me;
     private String token;
 
-    private WebRtcSubscription subscription;
-    private ConferenceWebSocket ws;
-
     private Context context;
+    private ConferenceWebSocket ws;
+    private WebRtcSubscription subscription;
+    private ConferenceLayout layout;
+
     private int recoveryDelay;
     private Future<?> recoveryFuture;
     private Looper listenerLooper;
@@ -148,10 +143,10 @@ public class Conference {
     public Observable<Participant> join(String participantId, String token) {
         Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
         this.token = token;
-        this.subscription = new WebRtcSubscription(url + "media", token);
         final CompletableFuture<Participant> resultFuture = new CompletableFuture<>();
         context = Context.create(token);
         context.prepare();
+        subscription = new WebRtcSubscription(url + "media/", context);
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
             Function<Exception, Void> recover = (exception) -> {
@@ -377,24 +372,33 @@ public class Conference {
         return participants;
     }
 
-
     /**
-     * This method returns Observable<VideoTrack> of the conference. The returned stream is a mix of all audios and videos
+     * This method returns {@link MediaStream} of the conference. The returned stream is a mix of all audios and videos
      * (excluding an audio of the local participant) that participants are at the moment streaming to the conference.
-     * The videos in the VideoTrack are arranged using {@link StreamingMode} specified as the second
+     * The videos in the {@link MediaStream} are arranged using {@link ConferenceLayout} specified as the second
      * argument. The returned stream could include one video track and one audio track. The track set depends on the
-     * {@link StreamingMode streaming mode} given as the first argument.
+     * {@link StreamingMode} given as the first argument.
      *
-     * @param context The Android context
-     * @param mode    The streaming mode which determines whether the returned VideoTrack should
-     *                include audio and video tracks.
-     * @param layout  The new layout for arranging videos in the conference media stream for the
-     *                participant
-     * @return The Observable<VideoTrack> of the conference.
+     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
+     *             and video tracks.
+     *
+     * @param layout The layout for arranging videos in the returned {@link MediaStream}.
+     *
+     * @return The {@link MediaStream} of the conference.
      */
-    public Observable<VideoTrack> getMediaStream(android.content.Context context, StreamingMode mode, ConferenceLayout layout)
-    {
-        return subscription.open(context, token, mode, layout);
+    public MediaStream getMediaStream(StreamingMode mode, ConferenceLayout layout) {
+        try {
+            if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
+                this.layout = layout;
+                subscription.close();
+                JSONObject data = new JSONObject();
+                data.put("layout", layout.toString());
+                subscription.open(mode, data);
+            }
+            return this.subscription.getMediaStream();
+        } catch (JSONException exception) {
+            throw new RuntimeException(exception);
+        }
     }
 
     /**
@@ -481,6 +485,11 @@ public class Conference {
     String getToken()
     {
         return token;
+    }
+
+    Context getContext()
+    {
+        return context;
     }
 
     private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {
