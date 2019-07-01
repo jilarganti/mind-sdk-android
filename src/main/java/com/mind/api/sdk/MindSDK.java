@@ -8,6 +8,8 @@ import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.audio.AudioDeviceModule;
+import org.webrtc.audio.JavaAudioDeviceModule;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.Collections;
@@ -16,6 +18,7 @@ import java.util.Collections;
 public class MindSDK {
 
     private static Context application;
+    private static AudioDeviceModule audioDeviceModule;
     private static EglBase eglBase;
     private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
@@ -25,10 +28,12 @@ public class MindSDK {
     public static synchronized void prepare(Application application) {
         if (eglBase == null || peerConnectionFactory == null) {
             MindSDK.application = application;
+            audioDeviceModule = JavaAudioDeviceModule.builder(application).createAudioDeviceModule();
             eglBase = EglBase.create();
             eglBaseContext = eglBase.getEglBaseContext();
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
+                                                                   .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
         }
@@ -37,6 +42,7 @@ public class MindSDK {
     public static synchronized void release() {
         peerConnectionFactory.dispose();
         eglBase.release();
+        audioDeviceModule.release();
     }
 
     static synchronized PeerConnection createPeerConnection(Observer observer) {
