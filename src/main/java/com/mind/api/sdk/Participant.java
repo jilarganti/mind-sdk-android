@@ -53,7 +53,6 @@ public class Participant implements Serializable {
     private String url;
     private String name;
     private ParticipantRole role;
-    private boolean online;
 
     private ParticipantMedia media;
     private transient WebRtcPublication publication;
@@ -93,11 +92,6 @@ public class Participant implements Serializable {
     Conference getConference()
     {
         return conference;
-    }
-
-    public boolean isOnline()
-    {
-        return online;
     }
 
     /**
