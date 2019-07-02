@@ -62,9 +62,4 @@ public class MindSDK {
         return eglBaseContext;
     }
 
-    @Deprecated
-    static synchronized PeerConnectionFactory getPeerConnectionFactory() {
-        return peerConnectionFactory;
-    }
-
 }
