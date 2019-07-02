@@ -14,7 +14,7 @@ class ParticipantMedia {
     private final boolean audio;
     private final boolean video;
 
-    private ParticipantMedia(boolean audio, boolean video) {
+    ParticipantMedia(boolean audio, boolean video) {
         this.audio = audio;
         this.video = video;
     }

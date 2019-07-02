@@ -1,116 +1,270 @@
 package com.mind.api.sdk;
 
-import android.content.Context;
 import android.util.Log;
-
+import java9.util.function.Function;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.VideoCapturer;
+import org.webrtc.DataChannel;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.PeerConnection;
+import org.webrtc.RtpReceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
 
+import java.io.IOException;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import io.reactivex.Observable;
-import io.reactivex.Observer;
-import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.schedulers.Schedulers;
+class WebRtcPublication {
 
-import static com.mind.api.sdk.HttpHepler.doPost;
+    private final String publishURI;
+    private final String unpublishURI;
+    private final Context context;
 
-class WebRtcPublication
-{
-    private static final String TAG = "mind.WebRtcPublication";
+    private MediaStream mediaStream;
+    private PeerConnection pc;
+    private int recoveryDelay;
+    private Future<?> recoveryFuture;
+    private Call httpCall;
 
-    private Connection connection;
-    private String url;
-    private String token;
-
-    WebRtcPublication(String url, String token)
-    {
-        this.url = url;
-        this.token = token;
+    WebRtcPublication(String mediaURI, Context context) {
+        this.publishURI = mediaURI + "publish";
+        this.unpublishURI = mediaURI + "unpublish";
+        this.context = context;
     }
 
-    Observable<Boolean> open(Context context, StreamingMode mode, VideoCapturer videoCapturer)
-    {
-        Log.d(TAG, "Open publication to `" + url + "`");
-        return openInternal(0, context, mode, videoCapturer);
+    MediaStream getMediaStream() {
+        return mediaStream;
     }
 
-    Observable<Boolean> openInternal(int initialRecoverDelay, Context context, StreamingMode mode, VideoCapturer videoCapturer)
-    {
-        Log.d(TAG, "Open publication internal to: " + url);
-        return new Observable<Boolean>()
-        {
-            private transient int recoverDelay = initialRecoverDelay;
+    void open(MediaStream mediaStream) {
+        context.execute(() -> {
+            this.mediaStream = mediaStream;
+            Function<Exception, Void> recover = (exception) -> {
+                Log.w("MindSDK", "WebRTC publication to `" + publishURI + "` failed, but it will be recovered in " + recoveryDelay +  " seconds");
+                if (pc != null) {
+                    pc.dispose();
+                    pc = null;
+                }
+                if (httpCall != null) {
+                    httpCall.cancel();
+                    httpCall = null;
+                }
+                if (recoveryFuture != null) {
+                    recoveryFuture.cancel(false);
+                    recoveryFuture = null;
+                }
+                recoveryFuture = context.schedule(() -> open(mediaStream), this.recoveryDelay, TimeUnit.SECONDS);
+                this.recoveryDelay = Math.min(this.recoveryDelay + 1, 10);
+                return null;
+            };
+            try {
+                pc = MindSDK.createPeerConnection(new PeerConnection.Observer() {
 
-            @Override
-            protected void subscribeActual(Observer<? super Boolean> observer)
-            {
-                if (connection == null)
-                {
-                    connection = new Connection(context);
-                }
-                else if(mode.isVideo() && videoCapturer != null && videoCapturer.equals(connection.getVideoCapturer()))
-                {
-                    throw new RuntimeException("Please pass a new instance of VideoCapturer every time you call a method Participant.setMediaStream");
-                }
-                else
-                {
-                    connection.stop();
-                }
-                connection.setStateChangeCallback((id, state, error) ->
-                {
-                    Log.d(TAG, "State: " + state);
-                    switch (state)
-                    {
-                        case RUNNING:
-                            observer.onNext(true);
-                            recoverDelay = 0;
-                            break;
-                        case CONNECTING_FAILED:
-                        case RUNNING_FAILED:
-                            recoverDelay = Math.min(recoverDelay + 1, 10);
-                            Log.w(TAG, "WebRTC publication to `" + url + "` failed, but it will be recovered in " + recoverDelay + " seconds");
-                            close();
-                            openInternal(recoverDelay, context, mode, videoCapturer).delaySubscription(recoverDelay, TimeUnit.SECONDS).subscribe();
-                            break;
+                    @Override
+                    public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
+                        if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE) {
+                            context.execute(() -> {
+                                try {
+                                    JSONObject data = new JSONObject();
+                                    data.put("type", "offer");
+                                    data.put("sdp", pc.getLocalDescription().description);
+                                    data.put("candidates", new JSONArray());
+                                    httpCall = context.newHttpCall(new Request.Builder().url(publishURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), data.toString())).build());
+                                    httpCall.enqueue(new Callback() {
+
+                                        @Override
+                                        public void onResponse(Call call, Response response) {
+                                            context.execute(() -> {
+                                                try (ResponseBody body = response.body()) {
+                                                    if (response.isSuccessful()) {
+                                                        final JSONObject json = new JSONObject(body.string());
+                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, json.getString("sdp"));
+                                                        pc.setRemoteDescription(new SdpObserver() {
+
+                                                            @Override
+                                                            public void onCreateSuccess(SessionDescription description) {}
+
+                                                            @Override
+                                                            public void onSetSuccess() {
+                                                                context.execute(() -> {
+                                                                    try {
+                                                                        JSONArray candidates = json.getJSONArray("candidates");
+                                                                        for (int i = 0; i < candidates.length(); i++) {
+                                                                            JSONObject candidate = candidates.getJSONObject(i);
+                                                                            pc.addIceCandidate(new IceCandidate(candidate.getString("sdpMid"), candidate.getInt("sdpMLineIndex"), candidate.getString("candidate")));
+                                                                        }
+                                                                    } catch (Exception exception) {
+                                                                        recover.apply(exception);
+                                                                    }
+                                                                });
+                                                            }
+
+                                                            @Override
+                                                            public void onCreateFailure(String error) {
+                                                                context.execute(() -> {
+                                                                    recover.apply(new RuntimeException("Can't create remote session description: " + error));
+                                                                });
+                                                            }
+
+                                                            @Override
+                                                            public void onSetFailure(String error) {
+                                                                context.execute(() -> {
+                                                                    recover.apply(new RuntimeException("Can't set remote session description: " + error));
+                                                                });
+                                                            }
+
+                                                        }, description);
+                                                    } else {
+                                                        throw new IOException("Can't GET conference: " + response.code());
+                                                    }
+                                                }
+                                                catch (Exception exception) {
+                                                    recover.apply(exception);
+                                                }
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onFailure(Call call, IOException exception) {
+                                            context.execute(() -> {
+                                                recover.apply(exception);
+                                            });
+                                        }
+
+                                    });
+                                } catch (JSONException exception) {
+                                    recover.apply(exception);
+                                }
+                            });
+                        }
                     }
+
+                    @Override
+                    public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {
+                        context.execute(() -> {
+                            switch (iceConnectionState) {
+                                case CONNECTED:
+                                    recoveryDelay = 0;
+                                    break;
+                                case FAILED:
+                                    recover.apply(new RuntimeException("Ice connection failed"));
+                                    break;
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onAddTrack(RtpReceiver rtpReceiver, org.webrtc.MediaStream[] mediaStreams) {}
+
+                    @Override
+                    public void onSignalingChange(PeerConnection.SignalingState signalingState) {}
+
+                    @Override
+                    public void onIceConnectionReceivingChange(boolean b) {}
+
+                    @Override
+                    public void onIceCandidate(IceCandidate candidate) {}
+
+                    @Override
+                    public void onIceCandidatesRemoved(IceCandidate[] iceCandidates) {}
+
+                    @Override
+                    public void onAddStream(org.webrtc.MediaStream mediaStream) {}
+
+                    @Override
+                    public void onRemoveStream(org.webrtc.MediaStream mediaStream) {}
+
+                    @Override
+                    public void onDataChannel(DataChannel dataChannel) {}
+
+                    @Override
+                    public void onRenegotiationNeeded() {}
+
                 });
-                if(mode.isAudio() || mode.isVideo())
-                {
-                    connection.enableAudioVideo(mode);
-                    connection.setVideoCapture(videoCapturer);
-                    connection.start(url + "/publish", token, Connection.PubSubPattern.PUBLISH);
+                MediaConstraints constraints = new MediaConstraints();
+                constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"));
+                constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"));
+                if (mediaStream.getAudioTrack() != null) {
+                    pc.addTrack(mediaStream.getAudioTrack());
                 }
-                else
-                {
-                    sendUnpublish();
-                    observer.onNext(true);
+                if (mediaStream.getVideoTrack() != null) {
+                    pc.addTrack(mediaStream.getVideoTrack());
                 }
+                pc.createOffer(new SdpObserver() {
+
+                    @Override
+                    public void onCreateSuccess(SessionDescription description) {
+                        context.execute(() -> {
+                            pc.setLocalDescription(this, description);
+                        });
+                    }
+
+                    @Override
+                    public void onSetSuccess() {}
+
+                    @Override
+                    public void onCreateFailure(String error) {
+                        context.execute(() -> {
+                            recover.apply(new RuntimeException("Can't create local session description: " + error));
+                        });
+                    }
+
+                    @Override
+                    public void onSetFailure(String error) {
+                        context.execute(() -> {
+                            recover.apply(new RuntimeException("Can't set local session description: " + error));
+                        });
+                    }
+
+                }, constraints);
+            } catch (Exception exception) {
+                recover.apply(exception);
             }
-        }.subscribeOn(Schedulers.newThread()).observeOn(AndroidSchedulers.mainThread());
+
+        });
     }
 
+    void close(boolean explicitly) {
+        context.execute(() -> {
+            if (pc != null) {
+                pc.dispose();
+                pc = null;
+            }
+            if (httpCall != null) {
+                httpCall.cancel();
+                httpCall = null;
+            }
+            mediaStream = null;
+            if (recoveryFuture != null) {
+                recoveryFuture.cancel(false);
+                recoveryFuture = null;
+            }
+            if (explicitly) {
+                httpCall = context.newHttpCall(new Request.Builder().url(unpublishURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build());
+                httpCall.enqueue(new Callback() {
 
-    private void sendUnpublish()
-    {
-        Log.d(TAG, "Send unpublish");
-        try
-        {
-            doPost(url + "/unpublish", token, new JSONObject());
-        }
-        catch (Exception e)
-        {
-            Log.d(TAG, "Unpublish error", e);
-        }
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        response.close();
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {}
+
+                });
+            }
+            this.recoveryDelay = 0;
+        });
     }
 
-    void close()
-    {
-        Log.d(TAG, "Close publication");
-        if (connection != null && connection.getState() != Connection.State.IDLE)
-        {
-            Log.d(TAG, "Close publication for connection: " + connection.getId());
-            connection.stop();
-        }
-    }
 }

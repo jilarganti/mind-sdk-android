@@ -1,11 +1,7 @@
 package com.mind.api.sdk;
 
-
-import android.content.Context;
-
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.VideoCapturer;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -54,7 +50,6 @@ public class Participant implements Serializable {
     private transient WebRtcSubscription subscription;
     private ParticipantMedia secondaryMedia;
     private transient WebRtcSubscription secondarySubscription;
-
     private transient WebRtcPublication publication;
     private transient WebRtcPublication secondaryPublication;
 
@@ -69,9 +64,8 @@ public class Participant implements Serializable {
         this.subscription = new WebRtcSubscription(this.url + "/media/", conference.getContext());
         this.secondaryMedia = secondaryMedia;
         this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia/", conference.getContext());
-
-        this.publication = new WebRtcPublication(this.url + "/media", conference.getToken());
-        this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia", conference.getToken());
+        this.publication = new WebRtcPublication(this.url + "/media/", conference.getContext());
+        this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia/", conference.getContext());
     }
 
     /**
@@ -196,6 +190,28 @@ public class Participant implements Serializable {
     }
 
     /**
+     * Sets primary {@link MediaStream} for streaming on behalf of the participant. The primary media stream is
+     * intended for streaming video and voice taken from camera and microphone, respectively, which participant is
+     * using at the moment. If primary media stream is already set, then it will replaced with the passed one. Setting
+     * `null` stops streaming.
+     *
+     * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
+     */
+    public void setMediaStream(MediaStream stream) {
+        if (this != conference.getMe()) {
+            throw new Error("MediaStream can be set for local participant only");
+        }
+        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
+            this.publication.close(true);
+            this.media = new ParticipantMedia(false, false);
+        } else {
+            this.publication.close(false);
+            this.publication.open(stream);
+            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
+        }
+    }
+
+    /**
      * Checks whether the participant is at the moment streaming secondary video and audio.
      *
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming secondary media stream
@@ -239,28 +255,29 @@ public class Participant implements Serializable {
     }
 
     /**
-     * Sets primary stream for the participant. The primary media stream is intended to be used for streaming
-     * participant's video taken from his camera and participant's voice taken from his microphone. The new
-     * stream fully and immediately replaces the previous one. This method is defined for the local participant
-     * only.
+     * Sets secondary {@link MediaStream} for streaming on behalf of the participant. The secondary media stream is
+     * intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If secondary
+     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
      *
-     * @param context       The Android context
-     * @param mode          The streaming mode which determines what participant should publish
-     * @param videoCapturer The new primary stream for the local participant.
+     * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
      */
-
-    public Observable<Boolean> setMediaStream(Context context, StreamingMode mode, VideoCapturer videoCapturer)
-    {
-        if (!this.equals(this.conference.getMe()))
-        {
+    public void setSecondaryMediaStream(MediaStream stream) {
+        if (this != conference.getMe()) {
             throw new Error("MediaStream can be set for local participant only");
         }
-        return publication.open(context, mode, videoCapturer);
+        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
+            this.secondaryPublication.close(true);
+            this.media = new ParticipantMedia(false, false);
+        } else {
+            this.secondaryPublication.close(false);
+            this.secondaryPublication.open(stream);
+            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
+        }
     }
 
-    void stop()
-    {
-        publication.close();
+    void stop() {
+        publication.close(false);
+        secondaryPublication.close(false);
         subscription.close();
         secondarySubscription.close();
     }
