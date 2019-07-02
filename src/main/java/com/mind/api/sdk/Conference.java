@@ -186,7 +186,7 @@ public class Conference {
                                                 resultFuture.complete(me);
                                             }
                                         } else {
-                                            throw new IOException("Can't GET conference: " + response.code());
+                                            throw new IOException("Can't get conference: " + response.code());
                                         }
                                     }
                                     catch (Exception exception) {
@@ -326,7 +326,7 @@ public class Conference {
                                     updateModelItem("/", json, false);
                                     result.complete(null);
                                 } else {
-                                    throw new IOException("Can't GET conference: " + response.code());
+                                    throw new IOException("Can't set conference name: " + response.code());
                                 }
                             }
                             catch (Exception exception) {
@@ -430,51 +430,106 @@ public class Conference {
     }
 
     /**
-     * Returns personalized URL for downloading recording file. Any participant can get the URL, but only the one who
-     * plays a role of {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can actually used it for downloading
-     * the recording file.
-     * <p>
-     * returns The personal URL of recording
-     */
-    public String getRecordingURL()
-    {
-        return this.url + "recording?access_token=" + this.token;
-    }
-
-    /**
      * Checks whether the conference is at the moment being recorded or not.
      *
-     * @returns The boolean value which indicates if the conference is at the moment being recorded or not
+     * @return The boolean value which indicates if the conference is at the moment being recorded or not.
      */
-    public boolean isRecording()
-    {
+    public boolean isRecording() {
         return recordingStarted;
     }
 
     /**
      * Starts recording of the conference into a media file on the server. Only a participant who plays a role of
-     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can start the recording. The method is asynchronous
-     * and returns a Observable<Void> that resolves when operation is completed.
+     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can start the
+     * recording. The method is asynchronous and returns a Observable<Void> that resolves when operation is completed.
      *
-     * @return The Observable<Void> that resolves when the operation is completed
+     * @return The Observable<Void> that resolves when the operation is completed.
      */
-    public Observable<Void> startRecording()
-    {
-        //TODO
-        throw new IllegalArgumentException("Not implemented yet");
+    public Observable<Void> startRecording() {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            context.newHttpCall(new Request.Builder().url(url + "recording/start").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
+
+                @Override
+                public void onResponse(Call call, Response response) {
+                    context.execute(() -> {
+                        try (ResponseBody body = response.body()) {
+                            if (response.isSuccessful()) {
+                                recordingStarted = true;
+                                result.complete(null);
+                            } else {
+                                throw new IOException("Can't start conference recording: " + response.code());
+                            }
+                        }
+                        catch (Exception exception) {
+                            result.completeExceptionally(exception);
+                        }
+                    });
+                }
+
+                @Override
+                public void onFailure(Call call, IOException exception) {
+                    context.execute(() -> {
+                        result.completeExceptionally(exception);
+                    });
+                }
+
+            });
+        });
+        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     /**
      * Stops recording of the conference into a media file on the server. Only a participant who plays a role of
-     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can close the recording. The method is asynchronous
-     * and returns a Observable<Void> that resolves when operation is completed.
+     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can close the
+     * recording. The method is asynchronous and returns a Observable<Void> that resolves when operation is completed.
      *
-     * @return The Observable<Void> that resolves when the operation is completed
+     * @return The Observable<Void> that resolves when the operation is completed.
      */
     public Observable<Void> stopRecording()
     {
-        //TODO
-        throw new IllegalArgumentException("Not implemented yet");
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            context.newHttpCall(new Request.Builder().url(url + "recording/stop").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
+
+                @Override
+                public void onResponse(Call call, Response response) {
+                    context.execute(() -> {
+                        try (ResponseBody body = response.body()) {
+                            if (response.isSuccessful()) {
+                                recordingStarted = false;
+                                result.complete(null);
+                            } else {
+                                throw new IOException("Can't stop conference recording: " + response.code());
+                            }
+                        }
+                        catch (Exception exception) {
+                            result.completeExceptionally(exception);
+                        }
+                    });
+                }
+
+                @Override
+                public void onFailure(Call call, IOException exception) {
+                    context.execute(() -> {
+                        result.completeExceptionally(exception);
+                    });
+                }
+
+            });
+        });
+        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+    }
+
+    /**
+     * Returns personalized URL for downloading recording file. Any participant can get the URL, but only the one who
+     * plays a role of {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can
+     * actually used it for downloading the recording file.
+     *
+     * @return The personalized URL for downloading recording file.
+     */
+    public String getRecordingURL() {
+        return this.url + "recording?access_token=" + this.token;
     }
 
     String getUrl()
