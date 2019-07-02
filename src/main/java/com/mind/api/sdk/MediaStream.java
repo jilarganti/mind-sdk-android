@@ -10,6 +10,31 @@ import java.util.Set;
 @ThreadSafe
 public class MediaStream {
 
+    public static MediaStream of(Microphone microphone, Camera camera) {
+        if (microphone != null) {
+            microphone.acquire();
+        }
+        if (camera != null) {
+            camera.acquire();
+        }
+        AudioTrack audioTrack = microphone != null ? microphone.getAudioTrack() : null;
+        VideoTrack videoTrack = camera != null ? camera.getVideoTrack() : null;
+        return new MediaStream(audioTrack, videoTrack) {
+
+            @Override
+            public void close() {
+                super.close();
+                if (microphone != null) {
+                    microphone.release();
+                }
+                if (camera != null) {
+                    camera.release();
+                }
+            }
+
+        };
+    }
+
     private Set<MediaStreamListener> listeners = new HashSet<>();
 
     private AudioTrack audioTrack;

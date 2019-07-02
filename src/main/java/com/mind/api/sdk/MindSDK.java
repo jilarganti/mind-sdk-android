@@ -1,7 +1,7 @@
 package com.mind.api.sdk;
 
 import android.app.Application;
-import android.content.Context;
+import android.hardware.camera2.CameraCharacteristics;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
@@ -17,16 +17,17 @@ import java.util.Collections;
 @ThreadSafe
 public class MindSDK {
 
-    private static Context application;
+    private static Application application;
     private static AudioDeviceModule audioDeviceModule;
     private static EglBase eglBase;
     private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
+    private static MediaDeviceRegistry mediaDeviceRegistry;
 
     private MindSDK() {}
 
     public static synchronized void prepare(Application application) {
-        if (eglBase == null || peerConnectionFactory == null) {
+        if (MindSDK.application == null) {
             MindSDK.application = application;
             audioDeviceModule = JavaAudioDeviceModule.builder(application).createAudioDeviceModule();
             eglBase = EglBase.create();
@@ -36,7 +37,15 @@ public class MindSDK {
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
+            mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
+                                                          new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
+                                                          new Microphone(peerConnectionFactory));
+
         }
+    }
+
+    public static synchronized MediaDeviceRegistry getMediaDeviceRegistry() {
+        return mediaDeviceRegistry;
     }
 
     public static synchronized void release() {
