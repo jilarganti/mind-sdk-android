@@ -123,15 +123,6 @@ public class Conference {
     }
 
     /**
-     * Returns the ID of the conference. The ID is unique and never changes.
-     *
-     * @return The ID of the conference.
-     */
-    public String getId() {
-        return id;
-    }
-
-    /**
      * Joins conference on behalf of a local participant with a given ID and token. The joining is asynchronous operation
      * which assumes establishing a connection with the server and loading the current conference state. The method
      * returns a Observable<{@link Participant}> that resolves to a {@link Participant} object which represents the local participant.
@@ -293,9 +284,28 @@ public class Conference {
     }
 
     /**
+     * Returns the ID of the conference. The ID is unique and never changes.
+     *
+     * @return The ID of the conference.
+     */
+    public String getId() {
+        return id;
+    }
+
+    /**
+     * Returns the conference profile which defines the quality of the conference media stream and the quality of the
+     * conference recording.
+     *
+     * @return The profile of the conference.
+     */
+    public ConferenceProfile getProfile() {
+        return profile;
+    }
+
+    /**
      * Returns the current name of the conference.
      *
-     * @retur The current name of the conference
+     * @return The current name of the conference
      */
     public String getName() {
         return name;
@@ -355,9 +365,7 @@ public class Conference {
      *
      * @return The local participant who the conference is tied to
      */
-
-    public Participant getMe()
-    {
+    public Participant getMe() {
         return me;
     }
 
@@ -366,39 +374,8 @@ public class Conference {
      *
      * @return The list of remote participants
      */
-
-    public List<Participant> getParticipants()
-    {
+    public List<Participant> getParticipants() {
         return participants;
-    }
-
-    /**
-     * This method returns {@link MediaStream} of the conference. The returned stream is a mix of all audios and videos
-     * (excluding an audio of the local participant) that participants are at the moment streaming to the conference.
-     * The videos in the {@link MediaStream} are arranged using {@link ConferenceLayout} specified as the second
-     * argument. The returned stream could include one video track and one audio track. The track set depends on the
-     * {@link StreamingMode} given as the first argument.
-     *
-     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
-     *             and video tracks.
-     *
-     * @param layout The layout for arranging videos in the returned {@link MediaStream}.
-     *
-     * @return The {@link MediaStream} of the conference.
-     */
-    public MediaStream getMediaStream(StreamingMode mode, ConferenceLayout layout) {
-        try {
-            if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
-                this.layout = layout;
-                subscription.close();
-                JSONObject data = new JSONObject();
-                data.put("layout", layout.toString());
-                subscription.open(mode, data);
-            }
-            return this.subscription.getMediaStream();
-        } catch (JSONException exception) {
-            throw new RuntimeException(exception);
-        }
     }
 
     /**
@@ -406,8 +383,7 @@ public class Conference {
      *
      * @return The remote participant or null if it wasn't found
      */
-    public Participant getParticipantById(String participantId)
-    {
+    public Participant getParticipantById(String participantId) {
         for (Participant participant : getParticipants())
         {
             if (participant.getId().equals(participantId))
@@ -416,17 +392,6 @@ public class Conference {
             }
         }
         return null;
-    }
-
-    /**
-     * Returns the conference profile which defines the quality of the conference media stream and the quality of the
-     * conference recording.
-     *
-     * @return The conference profile
-     */
-    public ConferenceProfile getProfile()
-    {
-        return profile;
     }
 
     /**
@@ -530,6 +495,35 @@ public class Conference {
      */
     public String getRecordingURL() {
         return this.url + "recording?access_token=" + this.token;
+    }
+
+    /**
+     * This method returns {@link MediaStream} of the conference. The returned stream is a mix of all audios and videos
+     * (excluding an audio of the local participant) that participants are at the moment streaming to the conference.
+     * The videos in the {@link MediaStream} are arranged using {@link ConferenceLayout} specified as the second
+     * argument. The returned stream could include one video track and one audio track. The track set depends on the
+     * {@link StreamingMode} given as the first argument.
+     *
+     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
+     *             and video tracks.
+     *
+     * @param layout The layout for arranging videos in the returned {@link MediaStream}.
+     *
+     * @return The {@link MediaStream} of the conference.
+     */
+    public MediaStream getMediaStream(StreamingMode mode, ConferenceLayout layout) {
+        try {
+            if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
+                this.layout = layout;
+                subscription.close();
+                JSONObject data = new JSONObject();
+                data.put("layout", layout.toString());
+                subscription.open(mode, data);
+            }
+            return this.subscription.getMediaStream();
+        } catch (JSONException exception) {
+            throw new RuntimeException(exception);
+        }
     }
 
     String getUrl()
