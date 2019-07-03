@@ -60,13 +60,13 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
  * </pre>
  *
  * The newly instantiated {@link Conference} object isn't fully operational till we complete {@link
- * Conference#join(String, String) joining} and after we perform {@link Conference#exit() exiting}. Once {@link
- * Conference} is fully operational it can be used for getting and setting parameters of the conference itself and
- * participants, for starting and stopping recording, and for getting conference media stream:
+ * Conference#join(String) joining} and after we perform {@link Conference#exit() exiting}. Once {@link Conference} is
+ * fully operational it can be used for getting and setting parameters of the conference itself and participants, for
+ * starting and stopping recording, and for getting conference media stream:
  *
  * <pre>
  *     // The `conference` isn't fully operational till we join it
- *     conference.join(participantId, participantToken).subscribe(me -> {
+ *     conference.join(participantToken).subscribe(me -> {
  *         Video primaryVideo = findViewById(R.id.primaryVideo);
  *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO, ConferenceLayout.MOSAIC);
  *         primaryVideo.setMediaStream(primaryStream);
@@ -149,12 +149,10 @@ public class Conference {
      * resolved, would be recovered automatically, so that the {@link Me} will stay online till we {@link
      * Conference#exit() exit} the conference.
      *
-     * @param participantId The ID of the participant who is joining the conference
      * @param token The token of the participant on behalf of whom we are joining the conference
      * @return The promise that resolves to {@link Me}
      */
-    public Observable<Me> join(String participantId, String token) {
-        Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
+    public Observable<Me> join(String token) {
         this.token = token;
         final CompletableFuture<Me> resultFuture = new CompletableFuture<>();
         context = Context.create(this, token);
@@ -282,12 +280,11 @@ public class Conference {
     }
 
     /**
-     * Leaves the conference if it has been {@link Conference#join(String, String) joined}. The leaving is a
-     * synchronous operation which assumes closing all connections with the server and freeing all allocated resources.
-     * After leaving all the objects related to the conference should be used.
+     * Leaves the conference if it has been {@link Conference#join(String) joined}. The leaving is a synchronous
+     * operation which assumes closing all connections with the server and freeing all allocated resources. After
+     * leaving all the objects related to the conference should be used.
      */
     public void exit() {
-        Log.d(TAG, "Exit conference:  " + id);
         if (recoveryFuture != null) {
             recoveryFuture.cancel(false);
         }
