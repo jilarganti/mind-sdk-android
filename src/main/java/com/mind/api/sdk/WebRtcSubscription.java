@@ -4,9 +4,6 @@ import android.util.Log;
 import java9.util.function.Function;
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.json.JSONArray;
@@ -50,7 +47,7 @@ class WebRtcSubscription {
     private Call httpCall;
 
     WebRtcSubscription(String mediaURI, ConferenceContext context) {
-        this.subscribeURI = mediaURI + "subscribe";
+        this.subscribeURI = mediaURI + "/subscribe";
         this.context = context;
         this.mode = new StreamingMode(false, false);
     }
@@ -93,7 +90,7 @@ class WebRtcSubscription {
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
                                     data.put("candidates", new JSONArray());
-                                    httpCall = context.newHttpCall(new Request.Builder().url(subscribeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), data.toString())).build());
+                                    httpCall = context.newPostCall(subscribeURI, data);
                                     httpCall.enqueue(new Callback() {
 
                                         @Override

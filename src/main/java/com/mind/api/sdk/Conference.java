@@ -8,8 +8,6 @@ import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Function;
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,7 +26,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import okhttp3.Request;
 import okhttp3.Response;
 
 /**
@@ -81,7 +78,7 @@ public class Conference {
     private static final String LOGGER_TAG = "MindSDK";
 
     private String id;
-    private String url;
+    private String uri;
     private ConferenceListener listener;
     private ConferenceProfile profile;
     private String name;
@@ -108,13 +105,13 @@ public class Conference {
      * actions of the remote participants. The created object isn't operational till local participant {@link
      * Conference#join joined} conference.
      *
-     * @param url      The URL of the conference
+     * @param uri The URI of the conference
      * @param listener The conference listener to get notifications about the actions of remote participants
      */
-    public Conference(String url, ConferenceListener listener) {
-        this.url = url.endsWith("/") ? url : url + "/";
+    public Conference(String uri, ConferenceListener listener) {
+        this.uri = uri.replaceFirst("/+$", "");
         this.listener = listener;
-        this.id = url.replaceFirst("/+$", "").replaceFirst("^.+/", "");
+        this.id = this.uri.replaceFirst("^.+/", "");
         this.profile = null;
         this.name = null;
         this.participants = new ArrayList<>();
@@ -137,9 +134,9 @@ public class Conference {
     public CompletableFuture<Me> join(String token) {
         this.token = token;
         final CompletableFuture<Me> result = new CompletableFuture<>();
-        context = ConferenceContext.create(this, token);
+        context = ConferenceContext.create(this.uri, token);
         context.prepare();
-        subscription = new WebRtcSubscription(url + "media/", context);
+        subscription = new WebRtcSubscription("/media", context);
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
             Function<Exception, Void> recover = (exception) -> {
@@ -152,13 +149,13 @@ public class Conference {
                 }
                 return null;
             };
-            ws = new ConferenceWebSocket(context, url.replace("^http", "ws") + "?access_token=" + token) {
+            ws = new ConferenceWebSocket(context, uri.replace("^http", "ws") + "?access_token=" + token) {
 
                 @Override
                 public void onOpened() {
                     context.execute(() -> {
                         Log.d(LOGGER_TAG, "Participant session opened");
-                        context.newHttpCall(new Request.Builder().url(url + "?detailed=true").build()).enqueue(new Callback() {
+                        context.newGetCall("/?detailed=true").enqueue(new Callback() {
 
                             @Override
                             public void onResponse(Call call, Response response) {
@@ -326,7 +323,7 @@ public class Conference {
             try {
                 JSONObject json = new JSONObject();
                 json.put("name", name);
-                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+                context.newPostCall("/", json).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -408,7 +405,7 @@ public class Conference {
     public CompletableFuture<Void> startRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
-            context.newHttpCall(new Request.Builder().url(url + "recording/start").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
+            context.newPostCall("/recording/start", new JSONObject()).enqueue(new Callback() {
 
                 @Override
                 public void onResponse(Call call, Response response) {
@@ -450,7 +447,7 @@ public class Conference {
     public CompletableFuture<Void> stopRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
-            context.newHttpCall(new Request.Builder().url(url + "recording/stop").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
+            context.newPostCall("/recording/stop", new JSONObject()).enqueue(new Callback() {
 
                 @Override
                 public void onResponse(Call call, Response response) {
@@ -489,7 +486,7 @@ public class Conference {
      * @return The personalized URL for downloading recording file.
      */
     public String getRecordingURL() {
-        return this.url + "recording?access_token=" + this.token;
+        return this.uri + "recording?access_token=" + this.token;
     }
 
     /**
@@ -519,11 +516,6 @@ public class Conference {
         } catch (JSONException exception) {
             throw new RuntimeException(exception);
         }
-    }
-
-    String getUrl()
-    {
-        return url;
     }
 
     private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {

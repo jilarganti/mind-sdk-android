@@ -1,6 +1,5 @@
 package com.mind.api.sdk;
 
-import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
@@ -38,7 +37,7 @@ class ConferenceWebSocket {
     void open() {
         context.execute(() -> {
             close(false);
-            ws = context.newWebSocket(new Request.Builder().url(uri).build(), new WebSocketListener() {
+            ws = context.newWebSocket(new WebSocketListener() {
 
                 @Override
                 public void onOpen(WebSocket ws, Response response) {

@@ -4,11 +4,14 @@ import android.os.Build;
 import okhttp3.Call;
 import okhttp3.CipherSuite;
 import okhttp3.ConnectionSpec;
+import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okhttp3.logging.HttpLoggingInterceptor;
+import org.json.JSONObject;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.Arrays;
@@ -20,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 @ThreadSafe
 class ConferenceContext {
 
-    static ConferenceContext create(Conference conference, String token) {
+    static ConferenceContext create(String conferenceURI, String token) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build())).addInterceptor(logging);
         // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
@@ -32,23 +35,19 @@ class ConferenceContext {
         {
             httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
         }
-        return new ConferenceContext(conference, Executors.newSingleThreadScheduledExecutor(), httpClientBuilder.build());
+        return new ConferenceContext(conferenceURI, Executors.newSingleThreadScheduledExecutor(), httpClientBuilder.build());
     }
 
     private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
 
-    private final Conference conference;
+    private final String conferenceURI;
     private final ScheduledExecutorService executorService;
     private final OkHttpClient httpClient;
 
-    private ConferenceContext(Conference conference, ScheduledExecutorService executorService, OkHttpClient httpClient) {
-        this.conference = conference;
+    private ConferenceContext(String conferenceURI, ScheduledExecutorService executorService, OkHttpClient httpClient) {
+        this.conferenceURI = conferenceURI;
         this.executorService = executorService;
         this.httpClient = httpClient;
-    }
-
-    public Conference getConference() {
-        return conference;
     }
 
     void prepare() {
@@ -77,12 +76,16 @@ class ConferenceContext {
         return executorService.schedule(runnable, delay, unit);
     }
 
-    Call newHttpCall(Request request) {
-        return httpClient.newCall(request);
+    Call newGetCall(String relativeURI) {
+        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
     }
 
-    WebSocket newWebSocket(Request request, WebSocketListener listener) {
-        return httpClient.newWebSocket(request, listener);
+    Call newPostCall(String relativeURI, JSONObject json) {
+        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build());
+    }
+
+    WebSocket newWebSocket(WebSocketListener listener) {
+        return httpClient.newWebSocket(new Request.Builder().url(conferenceURI).build(), listener);
     }
 
 }

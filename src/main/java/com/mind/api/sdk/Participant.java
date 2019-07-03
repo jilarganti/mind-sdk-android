@@ -3,9 +3,6 @@ package com.mind.api.sdk;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.json.JSONException;
@@ -58,9 +55,9 @@ public class Participant implements Serializable {
         this.name = name;
         this.role = role;
         this.media = media;
-        this.subscription = new WebRtcSubscription(context.getConference().getUrl() + "participants/" + id + "/media/", context);
+        this.subscription = new WebRtcSubscription("/participants" + id + "/media", context);
         this.secondaryMedia = secondaryMedia;
-        this.secondarySubscription = new WebRtcSubscription(context.getConference().getUrl() + "participants/" + id + "/secondaryMedia/", context);
+        this.secondarySubscription = new WebRtcSubscription("/participants/" + id + "/secondaryMedia", context);
     }
 
     /**
@@ -97,7 +94,7 @@ public class Participant implements Serializable {
             try {
                 JSONObject json = new JSONObject();
                 json.put("name", name);
-                context.newHttpCall(new Request.Builder().url(context.getConference().getUrl() + "participants/" + id).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+                context.newPostCall("/participants/" + id, json).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -165,7 +162,7 @@ public class Participant implements Serializable {
             try {
                 JSONObject json = new JSONObject();
                 json.put("role", role);
-                context.newHttpCall(new Request.Builder().url(context.getConference().getUrl() + "participants/" + id).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+                context.newPostCall("/participants/" + id, json).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {

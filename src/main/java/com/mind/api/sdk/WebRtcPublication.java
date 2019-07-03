@@ -4,9 +4,6 @@ import android.util.Log;
 import java9.util.function.Function;
 import okhttp3.Call;
 import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.Request;
-import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.json.JSONArray;
@@ -39,8 +36,8 @@ class WebRtcPublication {
     private Call httpCall;
 
     WebRtcPublication(String mediaURI, ConferenceContext context) {
-        this.publishURI = mediaURI + "publish";
-        this.unpublishURI = mediaURI + "unpublish";
+        this.publishURI = mediaURI + "/publish";
+        this.unpublishURI = mediaURI + "/unpublish";
         this.context = context;
     }
 
@@ -81,7 +78,7 @@ class WebRtcPublication {
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
                                     data.put("candidates", new JSONArray());
-                                    httpCall = context.newHttpCall(new Request.Builder().url(publishURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), data.toString())).build());
+                                    httpCall = context.newPostCall(publishURI, data);
                                     httpCall.enqueue(new Callback() {
 
                                         @Override
@@ -252,7 +249,7 @@ class WebRtcPublication {
                 recoveryFuture = null;
             }
             if (explicitly) {
-                httpCall = context.newHttpCall(new Request.Builder().url(unpublishURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build());
+                httpCall = context.newPostCall(unpublishURI, new JSONObject());
                 httpCall.enqueue(new Callback() {
 
                     @Override
