@@ -37,11 +37,11 @@ import java.util.Objects;
  */
 public class Participant implements Serializable {
 
-    static Participant fromJSON(Context context, JSONObject json) throws JSONException {
+    static Participant fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
         return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
-    private Context context;
+    private ConferenceContext context;
     private String id;
     private String name;
     private ParticipantRole role;
@@ -51,7 +51,7 @@ public class Participant implements Serializable {
     ParticipantMedia media;
     ParticipantMedia secondaryMedia;
 
-    Participant(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
+    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
         this.context = context;
         this.id = id;

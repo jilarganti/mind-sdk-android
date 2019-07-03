@@ -24,11 +24,11 @@ public class Me extends Participant {
     private WebRtcPublication publication;
     private WebRtcPublication secondaryPublication;
 
-    static Me fromJSON(Context context, JSONObject json) throws JSONException {
+    static Me fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
         return new Me(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
-    Me(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia) {
+    Me(ConferenceContext context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia) {
         super(context, id, name, role, media, secondaryMedia);
         this.publication = new WebRtcPublication(context.getConference().getUrl() + "participants/" + id + "/media/", context);
         this.secondaryPublication = new WebRtcPublication(context.getConference().getUrl() + "participants/" + id + "/secondaryMedia/", context);

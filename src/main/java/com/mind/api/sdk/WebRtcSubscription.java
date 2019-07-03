@@ -41,7 +41,7 @@ class WebRtcSubscription {
     };
 
     private final String subscribeURI;
-    private final Context context;
+    private final ConferenceContext context;
 
     private PeerConnection pc;
     private StreamingMode mode;
@@ -49,7 +49,7 @@ class WebRtcSubscription {
     private Future<?> recoveryFuture;
     private Call httpCall;
 
-    WebRtcSubscription(String mediaURI, Context context) {
+    WebRtcSubscription(String mediaURI, ConferenceContext context) {
         this.subscribeURI = mediaURI + "subscribe";
         this.context = context;
         this.mode = new StreamingMode(false, false);

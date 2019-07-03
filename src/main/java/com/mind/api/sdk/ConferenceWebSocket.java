@@ -13,14 +13,14 @@ import java.util.concurrent.TimeUnit;
 @ThreadSafe
 class ConferenceWebSocket {
 
-    private final Context context;
+    private final ConferenceContext context;
     private final String uri;
 
     private WebSocket ws;
     private Future<?> pingFuture;
     private boolean stagnated;
 
-    ConferenceWebSocket(Context context, String uri) {
+    ConferenceWebSocket(ConferenceContext context, String uri) {
         this.context = context;
         this.uri = uri;
     }

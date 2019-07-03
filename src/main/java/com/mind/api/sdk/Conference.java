@@ -93,7 +93,7 @@ public class Conference {
     private Me me;
     private String token;
 
-    private Context context;
+    private ConferenceContext context;
     private ConferenceWebSocket ws;
     private WebRtcSubscription subscription;
     private ConferenceLayout layout;
@@ -137,7 +137,7 @@ public class Conference {
     public CompletableFuture<Me> join(String token) {
         this.token = token;
         final CompletableFuture<Me> result = new CompletableFuture<>();
-        context = Context.create(this, token);
+        context = ConferenceContext.create(this, token);
         context.prepare();
         subscription = new WebRtcSubscription(url + "media/", context);
         context.execute(() -> {

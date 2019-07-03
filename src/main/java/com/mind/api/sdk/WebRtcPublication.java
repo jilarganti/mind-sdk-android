@@ -30,7 +30,7 @@ class WebRtcPublication {
 
     private final String publishURI;
     private final String unpublishURI;
-    private final Context context;
+    private final ConferenceContext context;
 
     private MediaStream mediaStream;
     private PeerConnection pc;
@@ -38,7 +38,7 @@ class WebRtcPublication {
     private Future<?> recoveryFuture;
     private Call httpCall;
 
-    WebRtcPublication(String mediaURI, Context context) {
+    WebRtcPublication(String mediaURI, ConferenceContext context) {
         this.publishURI = mediaURI + "publish";
         this.unpublishURI = mediaURI + "unpublish";
         this.context = context;
