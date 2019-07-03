@@ -405,14 +405,7 @@ public class Conference {
      * @return The remote participant or null if it wasn't found
      */
     public Participant getParticipantById(String participantId) {
-        for (Participant participant : getParticipants())
-        {
-            if (participant.getId().equals(participantId))
-            {
-                return participant;
-            }
-        }
-        return null;
+        return (Participant) index.get("/participants/" + participantId);
     }
 
     /**
