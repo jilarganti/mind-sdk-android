@@ -34,31 +34,50 @@ import okhttp3.Response;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 
 /**
- * Conference class is a database which {@link Participant local participant} can use to get up to date information
- * about the conference and remote participants, and to send messages to other participants. If local participant plays
- * a role of {@link ParticipantRole#MODERATOR MODERATOR}, he also might rename the conference, start and close recording, create
- * new and expelling existent participants, etc.
- * <br>
- * Conference object is always tied to the local participant, and can't be used before he {@link
- * Conference#join joined} and after he {@link Conference#exit left} the conference, or if any of the participants who plays
- * a role of {@link ParticipantRole#MODERATOR MODERATOR} decided to {@link Conference#end end} the conference:
- * <p>
- * <pre>{@code
- * String applicationId = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";
- * String conferenceId = "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy";
- * String participantToken = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz";
- * String participantId = "pppppppp-pppp-pppp-pppp-pppppppppppp";
- * String conference = new Conference("https://api.mind.com/" + applicationId + "/" + conferenceId);
- * // Joining the conference is the only legitimate operation after 'conference' creation
- * conference = new Conference("https://api.mind.com/" + applicationId + "/" + conferenceId, listener);
- * conference.join(participantId, participantToken).subscribe(participant ->
- * {
- * // The 'conference' is fully initialized, so for example we can changes its name if we are MODERATOR
- * conference.setName("My conference");
- * ...
- * conference.exit();
+ * Conference is a virtual space where participants can communicate to each other in real-time using audio, video and
+ * text. {@link Conference} class represents an existent conference from point of view of {@link Me local participant}.
+ * To instantiate {@link Conference} we need an URL of the conference and optionally {@link ConferenceListener} which
+ * will be notified about all the changes in the conference:
+ *
+ * <pre>
+ *     String conferenceURI = "https://api.mind.com/<APPLICATION_ID>/<CONFERENCE_ID>";
+ *     ConferenceListener conferenceListener = new ConferenceListener() {
+ *
+ *        {@literal @}Override
+ *         public void onParticipantJoined(Participant participant) {
+ *             System.out.println(participant.getName() + " has joined the conference");
+ *         }
+ *
+ *        {@literal @}Override
+ *         public void onParticipantExited(Participant participant) {
+ *             System.out.println(participant.getName() + " has exited the conference");
+ *         }
+ *
+ *         ...
+ *
+ *     } ;
+ *     Conference conference = new Conference(conferenceURI, conferenceListener);
+ * </pre>
+ *
+ * The newly instantiated {@link Conference} object isn't fully operational till we complete {@link
+ * Conference#join(String, String) joining} and after we perform {@link Conference#exit() exiting}. Once {@link
+ * Conference} is fully operational it can be used for getting and setting parameters of the conference itself and
+ * participants, for starting and stopping recording, and for getting conference media stream:
+ *
+ * <pre>
+ *     // The `conference` isn't fully operational till we join it
+ *     conference.join(participantId, participantToken).subscribe(me -> {
+ *         Video primaryVideo = findViewById(R.id.primaryVideo);
+ *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO, ConferenceLayout.MOSAIC);
+ *         primaryVideo.setMediaStream(primaryStream);
+ *     });
+ *
+ *     ...
+ *
+ *     conference.exit();
+ *     // The `conference` isn't fully operational after we left it
  * });
- * }</pre>
+ * </pre>
  */
 public class Conference {
 
@@ -74,7 +93,7 @@ public class Conference {
     private final Map<String, Object> index;
 
     private boolean recordingStarted;
-    private Participant me;
+    private Me me;
     private String token;
 
     private Context context;
@@ -123,18 +142,21 @@ public class Conference {
     }
 
     /**
-     * Joins conference on behalf of a local participant with a given ID and token. The joining is asynchronous operation
-     * which assumes establishing a connection with the server and loading the current conference state. The method
-     * returns a Observable<{@link Participant}> that resolves to a {@link Participant} object which represents the local participant.
+     * Joins the conference on behalf of a participant with a given token. The joining is asynchronous operation which
+     * assumes establishing a WebSocket connection with the server and loading the current conference state. The method
+     * returns a {@code Observable} that either resolves to a {@link Me} (if joining succeed) or throws an exception
+     * (if joining failed). Any failure of the WebSocket connection that happened after the {@code Observable} had been
+     * resolved, would be recovered automatically, so that the {@link Me} will stay online till we {@link
+     * Conference#exit() exit} the conference.
      *
-     * @param participantId    The ID of the participant who is joining the conference
-     * @param token The token of the participant who is joining the conference
-     * @return The Observable of a {@link Participant} for the local participant
+     * @param participantId The ID of the participant who is joining the conference
+     * @param token The token of the participant on behalf of whom we are joining the conference
+     * @return The promise that resolves to {@link Me}
      */
-    public Observable<Participant> join(String participantId, String token) {
+    public Observable<Me> join(String participantId, String token) {
         Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
         this.token = token;
-        final CompletableFuture<Participant> resultFuture = new CompletableFuture<>();
+        final CompletableFuture<Me> resultFuture = new CompletableFuture<>();
         context = Context.create(this, token);
         context.prepare();
         subscription = new WebRtcSubscription(url + "media/", context);
@@ -165,7 +187,7 @@ public class Conference {
                                         if (response.isSuccessful()) {
                                             JSONObject json = new JSONObject(body.string());
                                             if (me == null) {
-                                                me = Participant.fromJSON(context, json.getJSONArray("participants").getJSONObject(0));
+                                                me = Me.fromJSON(context, json.getJSONArray("participants").getJSONObject(0));
                                                 index.put("/participants/" + me.getId(), me);
                                                 updateEntireModel(json, false);
                                             } else {
@@ -260,8 +282,9 @@ public class Conference {
     }
 
     /**
-     * Exits conference on behalf of the local participant. The exiting is quite synchronous operation which
-     * assumes closing the connection with the server, stopping publications and subscriptions.
+     * Leaves the conference if it has been {@link Conference#join(String, String) joined}. The leaving is a
+     * synchronous operation which assumes closing all connections with the server and freeing all allocated resources.
+     * After leaving all the objects related to the conference should be used.
      */
     public void exit() {
         Log.d(TAG, "Exit conference:  " + id);
@@ -365,7 +388,7 @@ public class Conference {
      *
      * @return The local participant who the conference is tied to
      */
-    public Participant getMe() {
+    public Me getMe() {
         return me;
     }
 

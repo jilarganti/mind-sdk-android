@@ -20,32 +20,25 @@ import java.util.Objects;
 import io.reactivex.Observable;
 
 /**
- * Participant class represents a participant of a {@link Conference}. It can be a tab of a web-browser running a
- * web-application, or an iOS/Android device running a mobile application, or a desktop application, or finally a SIP
- * or H.323 phone. Mind Android SDK distinguishes local and remote participants. From SDK's point of view the local
- * participant is a tab of a web-browser where SDK was loaded, any other participant is considered to be remote, i.e.
- * there could be only one local participant and a lot of remote.
+ * Participant is a human being which is taking part in the conference and communicating with other participants using
+ * either an application based on Mind Web/Android/iOS SDK or SIP-enabled software/hardware. A participant on behalf of
+ * whom application is interacting with Mind Web SDK is called local, whereas all other participants are considered to
+ * be remote (but each of them is local from its point of view).
  * <p>
- * The local participant is created during [joining the conference]{@link Conference#join} and is always available
- * through {@link Conference#getMe} method. The list of remote participants can be got with a help of
- * {@link Conference#getParticipants} method at any time after joining (and before exiting) the conference:
- * <p>
- * <pre>{@code
- * String applicationId = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";
- * String conferenceId = "yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy";
- * String participantToken = "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz";
- * String participantId = "pppppppp-pppp-pppp-pppp-pppppppppppp";
- * String conference = new Conference("https://api.mind.com/" + applicationId + "/" + conferenceId);
- * // Joining the conference is the only legitimate operation after 'conference' creation
- * conference = new Conference("https://api.mind.com/" + applicationId + "/" + conferenceId, listener);
- * conference.join(participantId, participantToken).subscribe(participant ->
- * {
- * List<Participant> otherParticipants = conference.getParticipants();
- * ...
- * });
- * }</pre>
+ * {@link Participant} class is used for representing remote participant and contains a set of methods for getting and
+ * setting participant parameters and for getting primary and secondary media streams of the participant:
+ * <pre>
+ *     Participant participant = conference.getParticipantById("<PARTICIPANT_ID>");
+ *
+ *     Video primaryVideo = findViewById(R.id.primaryVideo);
+ *     MediaStream primaryStream = participants.getMediaStream(StreamingMode.VIDEO_AND_AUDIO);
+ *     primaryVideo.setMediaStream(primaryStream);
+ *
+ *     Video secondaryVideo = findViewById(R.id.primaryVideo);
+ *     MediaStream secondaryStream = participants.getSecondaryMediaStream(StreamingMode.VIDEO_ONLY);
+ *     secondaryVideo.setMediaStream(secondaryStream);
+ * </pre>
  */
-
 public class Participant implements Serializable {
 
     static Participant fromJSON(Context context, JSONObject json) throws JSONException {
@@ -53,30 +46,25 @@ public class Participant implements Serializable {
     }
 
     private Context context;
-    private String url;
     private String id;
     private String name;
     private ParticipantRole role;
-    private ParticipantMedia media;
-    private transient WebRtcSubscription subscription;
-    private ParticipantMedia secondaryMedia;
-    private transient WebRtcSubscription secondarySubscription;
-    private transient WebRtcPublication publication;
-    private transient WebRtcPublication secondaryPublication;
+    private WebRtcSubscription subscription;
+    private WebRtcSubscription secondarySubscription;
 
-    private Participant(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
+    ParticipantMedia media;
+    ParticipantMedia secondaryMedia;
+
+    Participant(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
         this.context = context;
-        this.url = context.getConference().getUrl() + "participants/" + id;
         this.id = id;
         this.name = name;
         this.role = role;
         this.media = media;
-        this.subscription = new WebRtcSubscription(this.url + "/media/", context);
+        this.subscription = new WebRtcSubscription(context.getConference().getUrl() + "participants/" + id + "/media/", context);
         this.secondaryMedia = secondaryMedia;
-        this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia/", context);
-        this.publication = new WebRtcPublication(this.url + "/media/", context);
-        this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia/", context);
+        this.secondarySubscription = new WebRtcSubscription(context.getConference().getUrl() + "participants/" + id + "/secondaryMedia/", context);
     }
 
     /**
@@ -84,8 +72,7 @@ public class Participant implements Serializable {
      *
      * @return The ID of the participant.
      */
-    public String getId()
-    {
+    public String getId() {
         return id;
     }
 
@@ -95,8 +82,7 @@ public class Participant implements Serializable {
      *
      * @return The current name of the participant
      */
-    public String getName()
-    {
+    public String getName() {
         return name;
     }
 
@@ -115,7 +101,7 @@ public class Participant implements Serializable {
             try {
                 JSONObject json = new JSONObject();
                 json.put("name", name);
-                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+                context.newHttpCall(new Request.Builder().url(context.getConference().getUrl() + "participants/" + id).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -163,8 +149,7 @@ public class Participant implements Serializable {
      *
      * @return The current role of the participant
      */
-    public ParticipantRole getRole()
-    {
+    public ParticipantRole getRole() {
         return role;
     }
 
@@ -183,7 +168,7 @@ public class Participant implements Serializable {
             try {
                 JSONObject json = new JSONObject();
                 json.put("role", role);
-                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+                context.newHttpCall(new Request.Builder().url(context.getConference().getUrl() + "participants/" + id).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -232,8 +217,7 @@ public class Participant implements Serializable {
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming primary media stream
      * with video and audio or not.
      */
-    public ParticipantMedia getMedia()
-    {
+    public ParticipantMedia getMedia() {
         return media;
     }
 
@@ -269,35 +253,12 @@ public class Participant implements Serializable {
     }
 
     /**
-     * Sets primary {@link MediaStream} for streaming on behalf of the participant. The primary media stream is
-     * intended for streaming video and voice taken from camera and microphone, respectively, which participant is
-     * using at the moment. If primary media stream is already set, then it will replaced with the passed one. Setting
-     * `null` stops streaming.
-     *
-     * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
-     */
-    public void setMediaStream(MediaStream stream) {
-        if (this != context.getConference().getMe()) {
-            throw new Error("MediaStream can be set for local participant only");
-        }
-        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
-            this.publication.close(true);
-            this.media = new ParticipantMedia(false, false);
-        } else {
-            this.publication.close(false);
-            this.publication.open(stream);
-            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
-        }
-    }
-
-    /**
      * Checks whether the participant is at the moment streaming secondary video and audio.
      *
      * @return The {@link StreamingMode} value which indicates whether the participant is streaming secondary media stream
      * with video and audio or not.
      */
-    public ParticipantMedia getSecondaryMedia()
-    {
+    public ParticipantMedia getSecondaryMedia() {
         return secondaryMedia;
     }
 
@@ -333,30 +294,7 @@ public class Participant implements Serializable {
         return secondarySubscription.getMediaStream();
     }
 
-    /**
-     * Sets secondary {@link MediaStream} for streaming on behalf of the participant. The secondary media stream is
-     * intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If secondary
-     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
-     *
-     * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
-     */
-    public void setSecondaryMediaStream(MediaStream stream) {
-        if (this != context.getConference().getMe()) {
-            throw new Error("MediaStream can be set for local participant only");
-        }
-        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
-            this.secondaryPublication.close(true);
-            this.media = new ParticipantMedia(false, false);
-        } else {
-            this.secondaryPublication.close(false);
-            this.secondaryPublication.open(stream);
-            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
-        }
-    }
-
     void stop() {
-        publication.close(false);
-        secondaryPublication.close(false);
         subscription.close();
         secondarySubscription.close();
     }

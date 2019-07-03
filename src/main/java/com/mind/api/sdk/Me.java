@@ -1,0 +1,91 @@
+package com.mind.api.sdk;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Participant is a human being which is taking part in the conference and communicating with other participants using
+ * either an application based on Mind Web/Android/iOS SDK or SIP-enabled software/hardware. A participant on behalf of
+ * whom application is interacting with Mind Web SDK is called local, whereas all other participants are considered to
+ * be remote (but each of them is local from its point of view).
+ * <p>
+ * {@link Me} class used for representing local participant. Actually {@link Me} is a subclass of {@link Participant}
+ * class, so that it inherits all public methods of the superclass and adds methods for setting primary and secondary
+ * media streams to be streamed on behalf of the participant:
+ * <pre>
+ *     Me me = conference.getMe();
+ *     MediaDeviceRegistry registry = MindSDK.getMediaDeviceRegistry();
+ *     MediaStream stream = MediaStream.of(registry.getMicrophone(), registry.getFrontCamera());
+ *     me.setMediaStream(stream);
+ * </pre>
+ */
+public class Me extends Participant {
+
+    private WebRtcPublication publication;
+    private WebRtcPublication secondaryPublication;
+
+    static Me fromJSON(Context context, JSONObject json) throws JSONException {
+        return new Me(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
+    }
+
+    Me(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia) {
+        super(context, id, name, role, media, secondaryMedia);
+        this.publication = new WebRtcPublication(context.getConference().getUrl() + "participants/" + id + "/media/", context);
+        this.secondaryPublication = new WebRtcPublication(context.getConference().getUrl() + "participants/" + id + "/secondaryMedia/", context);
+    }
+
+    @Override
+    public MediaStream getMediaStream(StreamingMode mode) {
+        return publication.getMediaStream();
+    }
+
+    /**
+     * Sets primary {@link MediaStream} for streaming on behalf of the participant. The primary media stream is
+     * intended for streaming video and voice taken from camera and microphone, respectively, which participant is
+     * using at the moment. If primary media stream is already set, then it will replaced with the passed one. Setting
+     * `null` stops streaming.
+     *
+     * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
+     */
+    public void setMediaStream(MediaStream stream) {
+        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
+            this.publication.close(true);
+            this.media = new ParticipantMedia(false, false);
+        } else {
+            this.publication.close(false);
+            this.publication.open(stream);
+            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
+        }
+    }
+
+    @Override
+    public MediaStream getSecondaryMediaStream(StreamingMode mode) {
+        return secondaryPublication.getMediaStream();
+    }
+
+    /**
+     * Sets secondary {@link MediaStream} for streaming on behalf of the participant. The secondary media stream is
+     * intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If secondary
+     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
+     *
+     * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
+     */
+    public void setSecondaryMediaStream(MediaStream stream) {
+        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
+            this.secondaryPublication.close(true);
+            this.secondaryMedia = new ParticipantMedia(false, false);
+        } else {
+            this.secondaryPublication.close(false);
+            this.secondaryPublication.open(stream);
+            this.secondaryMedia = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
+        }
+    }
+
+    @Override
+    void stop() {
+        publication.close(false);
+        secondaryPublication.close(false);
+        super.stop();
+    }
+
+}
