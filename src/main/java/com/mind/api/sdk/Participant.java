@@ -1,8 +1,19 @@
 package com.mind.api.sdk;
 
+import io.reactivex.android.schedulers.AndroidSchedulers;
+import io.reactivex.schedulers.Schedulers;
+import java9.util.concurrent.CompletableFuture;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -41,7 +52,7 @@ public class Participant implements Serializable {
         return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
-    private Conference conference;
+    private Context context;
     private String url;
     private String id;
     private String name;
@@ -55,8 +66,8 @@ public class Participant implements Serializable {
 
     private Participant(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
-        this.conference = context.getConference();
-        this.url = conference.getUrl() + "participants/" + id;
+        this.context = context;
+        this.url = context.getConference().getUrl() + "participants/" + id;
         this.id = id;
         this.name = name;
         this.role = role;
@@ -98,10 +109,44 @@ public class Participant implements Serializable {
      * @param name The new name for the participant
      * @return The Observable<Void> that resolves when renaming is completed
      */
-    public Observable<Void> setName(String name)
-    {
-        //TODO
-        throw new IllegalArgumentException("Not implemented yet");
+    public Observable<Void> setName(String name) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject json = new JSONObject();
+                json.put("name", name);
+                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.execute(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    Participant.this.name = name;
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't set participant name: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     boolean updateName(String name) {
@@ -132,10 +177,44 @@ public class Participant implements Serializable {
      * @return The Observable<Void> that resolves when role changing is completed
      */
 
-    public Observable<Void> setRole(ParticipantRole role)
-    {
-        //TODO
-        throw new IllegalArgumentException("Not implemented yet");
+    public Observable<Void> setRole(ParticipantRole role) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject json = new JSONObject();
+                json.put("role", role);
+                context.newHttpCall(new Request.Builder().url(url).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build()).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.execute(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    Participant.this.role = role;
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't set participant role: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
     }
 
     boolean updateRole(ParticipantRole role) {
@@ -198,7 +277,7 @@ public class Participant implements Serializable {
      * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
      */
     public void setMediaStream(MediaStream stream) {
-        if (this != conference.getMe()) {
+        if (this != context.getConference().getMe()) {
             throw new Error("MediaStream can be set for local participant only");
         }
         if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
@@ -262,7 +341,7 @@ public class Participant implements Serializable {
      * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
      */
     public void setSecondaryMediaStream(MediaStream stream) {
-        if (this != conference.getMe()) {
+        if (this != context.getConference().getMe()) {
             throw new Error("MediaStream can be set for local participant only");
         }
         if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
