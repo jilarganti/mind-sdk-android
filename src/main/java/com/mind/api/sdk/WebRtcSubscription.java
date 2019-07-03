@@ -28,6 +28,8 @@ import java.util.concurrent.TimeUnit;
 
 class WebRtcSubscription {
 
+    private static final String LOGGER_TAG = "MindSDK";
+
     private final MediaStream mediaStream = new MediaStream() {
 
         @Override
@@ -61,7 +63,7 @@ class WebRtcSubscription {
         context.execute(() -> {
             this.mode = mode;
             Function<Exception, Void> recover = (exception) -> {
-                Log.w("MindSDK", "WebRTC subscription to `" + subscribeURI + "` failed, but it will be recovered in " + recoveryDelay + " seconds");
+                Log.w(LOGGER_TAG, "WebRTC subscription to `" + subscribeURI + "` failed, but it will be recovered in " + recoveryDelay + " seconds");
                 if (pc != null) {
                     pc.dispose();
                     pc = null;

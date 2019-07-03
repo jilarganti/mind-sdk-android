@@ -26,6 +26,8 @@ import java.util.concurrent.TimeUnit;
 
 class WebRtcPublication {
 
+    private static final String LOGGER_TAG = "MindSDK";
+
     private final String publishURI;
     private final String unpublishURI;
     private final Context context;
@@ -50,7 +52,7 @@ class WebRtcPublication {
         context.execute(() -> {
             this.mediaStream = mediaStream;
             Function<Exception, Void> recover = (exception) -> {
-                Log.w("MindSDK", "WebRTC publication to `" + publishURI + "` failed, but it will be recovered in " + recoveryDelay +  " seconds");
+                Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` failed, but it will be recovered in " + recoveryDelay +  " seconds");
                 if (pc != null) {
                     pc.dispose();
                     pc = null;

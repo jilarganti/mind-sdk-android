@@ -82,7 +82,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
  */
 public class Conference {
 
-    private static final String TAG = "mind.Conference";
+    private static final String LOGGER_TAG = "MindSDK";
 
     private String id;
     private String url;
@@ -148,7 +148,7 @@ public class Conference {
             final AtomicBoolean joined = new AtomicBoolean();
             Function<Exception, Void> recover = (exception) -> {
                 if (joined.get()) {
-                    Log.w(TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
+                    Log.w(LOGGER_TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
                     recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                     recoveryDelay = Math.min(recoveryDelay + 1, 10);
                 } else {
@@ -161,7 +161,7 @@ public class Conference {
                 @Override
                 public void onOpened() {
                     context.execute(() -> {
-                        Log.d(TAG, "Participant session opened");
+                        Log.d(LOGGER_TAG, "Participant session opened");
                         context.newHttpCall(new Request.Builder().url(url + "?detailed=true").build()).enqueue(new Callback() {
 
                             @Override
@@ -206,7 +206,6 @@ public class Conference {
                 @Override
                 public void onMessageReceived(String message) {
                     context.execute(() -> {
-                        Log.d(TAG, "onMessage: " + message);
                         try {
                             JSONObject notification = new JSONObject(message);
                             switch (notification.getString("type")) {
@@ -222,7 +221,7 @@ public class Conference {
                             }
                         }
                         catch (JSONException exception) {
-                            Log.e(TAG, "Corrupted message from server: " + message);
+                            recover.apply(exception);
                         }
                     });
                 }
@@ -230,14 +229,14 @@ public class Conference {
                 @Override
                 public void onStagnated() {
                     context.execute(() -> {
-                        Log.w(TAG, "Participant session stagnated");
+                        Log.w(LOGGER_TAG, "Participant session stagnated");
                     });
                 }
 
                 @Override
                 public void onRecovered() {
                     context.execute(() -> {
-                        Log.w(TAG, "Participant session recovered");
+                        Log.w(LOGGER_TAG, "Participant session recovered");
                     });
                 }
 
