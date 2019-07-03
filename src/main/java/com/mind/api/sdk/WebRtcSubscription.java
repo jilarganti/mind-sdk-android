@@ -47,7 +47,7 @@ class WebRtcSubscription {
     private Future<?> recoveryFuture;
     private Call httpCall;
 
-    public WebRtcSubscription(String mediaURI, Context context) {
+    WebRtcSubscription(String mediaURI, Context context) {
         this.subscribeURI = mediaURI + "subscribe";
         this.context = context;
         this.mode = new StreamingMode(false, false);
