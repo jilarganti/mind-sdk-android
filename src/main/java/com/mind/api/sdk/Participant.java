@@ -1,7 +1,5 @@
 package com.mind.api.sdk;
 
-import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.schedulers.Schedulers;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -16,8 +14,6 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.Objects;
-
-import io.reactivex.Observable;
 
 /**
  * Participant is a human being which is taking part in the conference and communicating with other participants using
@@ -87,15 +83,15 @@ public class Participant implements Serializable {
     }
 
     /**
-     * Changes the name of the participant. The name of the participant is shown above his video the conference
-     * media stream and recording. The local participant can change his name without any restrictions, whereas the name
-     * of a remote participant can be changed by a {@link ParticipantRole#MODERATOR MODERATOR} only. This is an asynchronous
-     * operation, that's why this method returns a Observable<Void> that resolves when renaming is completed.
+     * Changes the name of the participant. The name of the participant is shown above his video the conference media
+     * stream and recording. The local participant can change his name without any restrictions, whereas the name of a
+     * remote participant can be changed by a {@link ParticipantRole#MODERATOR MODERATOR} only. This is an asynchronous
+     * operation, that's why this method returns a {@link CompletableFuture} that resolves when renaming is completed.
      *
-     * @param name The new name for the participant
-     * @return The Observable<Void> that resolves when renaming is completed
+     * @param name The new name for the participant.
+     * @return The {@link CompletableFuture} that resolves when renaming is completed.
      */
-    public Observable<Void> setName(String name) {
+    public CompletableFuture<Void> setName(String name) {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
@@ -132,7 +128,7 @@ public class Participant implements Serializable {
                 result.completeExceptionally(exception);
             }
         });
-        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     boolean updateName(String name) {
@@ -155,14 +151,15 @@ public class Participant implements Serializable {
 
     /**
      * Changes the {@link ParticipantRole role} of the participant. The role defines a set of operations which the
-     * participant can do. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the role of any participant. This is an
-     * asynchronous operation, that's why this method returns a Observable<Void> that resolves when role changing is completed.
+     * participant can do. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the role of any participant.
+     * This is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that resolves when
+     * role changing is completed.
      *
-     * @param role The new role for the participant
-     * @return The Observable<Void> that resolves when role changing is completed
+     * @param role The new role for the participant.
+     * @return The {@link CompletableFuture} that resolves when role changing is completed.
      */
 
-    public Observable<Void> setRole(ParticipantRole role) {
+    public CompletableFuture<Void> setRole(ParticipantRole role) {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
@@ -199,7 +196,7 @@ public class Participant implements Serializable {
                 result.completeExceptionally(exception);
             }
         });
-        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     boolean updateRole(ParticipantRole role) {

@@ -28,11 +28,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import io.reactivex.Observable;
-import io.reactivex.schedulers.Schedulers;
 import okhttp3.Request;
 import okhttp3.Response;
-import io.reactivex.android.schedulers.AndroidSchedulers;
 
 /**
  * Conference is a virtual space where participants can communicate to each other in real-time using audio, video and
@@ -67,12 +64,11 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
  *
  * <pre>
  *     // The `conference` isn't fully operational till we join it
- *     conference.join(participantToken).subscribe(me -> {
+ *     conference.join(participantToken).thenAccept((me) -> runOnUiThread(() -> {
  *         Video primaryVideo = findViewById(R.id.primaryVideo);
  *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO, ConferenceLayout.MOSAIC);
  *         primaryVideo.setMediaStream(primaryStream);
- *     });
- *
+ *     }));
  *     ...
  *
  *     conference.exit();
@@ -130,17 +126,17 @@ public class Conference {
     /**
      * Joins the conference on behalf of a participant with a given token. The joining is asynchronous operation which
      * assumes establishing a WebSocket connection with the server and loading the current conference state. The method
-     * returns a {@code Observable} that either resolves to a {@link Me} (if joining succeed) or throws an exception
-     * (if joining failed). Any failure of the WebSocket connection that happened after the {@code Observable} had been
-     * resolved, would be recovered automatically, so that the {@link Me} will stay online till we {@link
-     * Conference#exit() exit} the conference.
+     * returns a {@link CompletableFuture} that either resolves to a {@link Me} (if joining succeed) or throws an
+     * exception (if joining failed). Any failure of the WebSocket connection that happened after the {@link
+     * CompletableFuture} had been resolved, would be recovered automatically, so that the {@link Me} will stay online
+     * till we {@link Conference#exit() exit} the conference.
      *
-     * @param token The token of the participant on behalf of whom we are joining the conference
-     * @return The promise that resolves to {@link Me}
+     * @param token The token of the participant on behalf of whom we are joining the conference.
+     * @return The {@link CompletableFuture} that resolves to {@link Me}.
      */
-    public Observable<Me> join(String token) {
+    public CompletableFuture<Me> join(String token) {
         this.token = token;
-        final CompletableFuture<Me> resultFuture = new CompletableFuture<>();
+        final CompletableFuture<Me> result = new CompletableFuture<>();
         context = Context.create(this, token);
         context.prepare();
         subscription = new WebRtcSubscription(url + "media/", context);
@@ -152,7 +148,7 @@ public class Conference {
                     recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                     recoveryDelay = Math.min(recoveryDelay + 1, 10);
                 } else {
-                    resultFuture.completeExceptionally(exception);
+                    result.completeExceptionally(exception);
                 }
                 return null;
             };
@@ -180,7 +176,7 @@ public class Conference {
                                             recoveryDelay = 0;
                                             if (!joined.get()) {
                                                 joined.set(true);
-                                                resultFuture.complete(me);
+                                                result.complete(me);
                                             }
                                         } else {
                                             throw new IOException("Can't get conference: " + response.code());
@@ -261,7 +257,7 @@ public class Conference {
             };
             ws.open();
         });
-        return Observable.fromFuture(resultFuture, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     /**
@@ -317,14 +313,14 @@ public class Conference {
     }
 
     /**
-     * Changes the name of the conference. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the name of the
-     * conference. This is an asynchronous operation, that's why this method returns a Observable<Void> that resolves when the
-     * name changing is completed.
+     * Changes the name of the conference. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the name of
+     * the conference. This is an asynchronous operation, that's why this method returns a {@link CompletableFuture}
+     * that resolves when the name changing is completed.
      *
      * @param name The new name for the conference
-     * @return The Observable that resolves when the renaming is completed
+     * @return The {@link CompletableFuture} that resolves when the renaming is completed
      */
-    public Observable<Void> setName(String name) {
+    public CompletableFuture<Void> setName(String name) {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
@@ -362,7 +358,7 @@ public class Conference {
                 result.completeExceptionally(exception);
             }
         });
-        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     /**
@@ -404,11 +400,12 @@ public class Conference {
     /**
      * Starts recording of the conference into a media file on the server. Only a participant who plays a role of
      * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can start the
-     * recording. The method is asynchronous and returns a Observable<Void> that resolves when operation is completed.
+     * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
+     * completed.
      *
-     * @return The Observable<Void> that resolves when the operation is completed.
+     * @return The {@link CompletableFuture} that resolves when the operation is completed.
      */
-    public Observable<Void> startRecording() {
+    public CompletableFuture<Void> startRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             context.newHttpCall(new Request.Builder().url(url + "recording/start").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
@@ -439,18 +436,18 @@ public class Conference {
 
             });
         });
-        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     /**
      * Stops recording of the conference into a media file on the server. Only a participant who plays a role of
      * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can close the
-     * recording. The method is asynchronous and returns a Observable<Void> that resolves when operation is completed.
+     * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
+     * completed.
      *
-     * @return The Observable<Void> that resolves when the operation is completed.
+     * @return The {@link CompletableFuture} that resolves when the operation is completed.
      */
-    public Observable<Void> stopRecording()
-    {
+    public CompletableFuture<Void> stopRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             context.newHttpCall(new Request.Builder().url(url + "recording/stop").post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), "")).build()).enqueue(new Callback() {
@@ -481,7 +478,7 @@ public class Conference {
 
             });
         });
-        return Observable.fromFuture(result, Schedulers.io()).observeOn(AndroidSchedulers.mainThread());
+        return result;
     }
 
     /**
