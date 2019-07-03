@@ -18,9 +18,9 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 @ThreadSafe
-class Context
-{
-    static Context create(String token) {
+class Context {
+
+    static Context create(Conference conference, String token) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build())).addInterceptor(logging);
         // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
@@ -32,17 +32,23 @@ class Context
         {
             httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
         }
-        return new Context(Executors.newSingleThreadScheduledExecutor(), httpClientBuilder.build());
+        return new Context(conference, Executors.newSingleThreadScheduledExecutor(), httpClientBuilder.build());
     }
 
     private final ThreadLocal<Context> currentThreadContext = new ThreadLocal<>();
+
+    private final Conference conference;
     private final ScheduledExecutorService executorService;
     private final OkHttpClient httpClient;
 
-    private Context(ScheduledExecutorService executorService, OkHttpClient httpClient)
-    {
+    private Context(Conference conference, ScheduledExecutorService executorService, OkHttpClient httpClient) {
+        this.conference = conference;
         this.executorService = executorService;
         this.httpClient = httpClient;
+    }
+
+    public Conference getConference() {
+        return conference;
     }
 
     void prepare() {

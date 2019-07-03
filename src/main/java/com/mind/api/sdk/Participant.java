@@ -37,8 +37,8 @@ import io.reactivex.Observable;
 
 public class Participant implements Serializable {
 
-    static Participant fromJSON(Conference conference, JSONObject json) throws JSONException {
-        return new Participant(conference, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
+    static Participant fromJSON(Context context, JSONObject json) throws JSONException {
+        return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
     private Conference conference;
@@ -53,19 +53,19 @@ public class Participant implements Serializable {
     private transient WebRtcPublication publication;
     private transient WebRtcPublication secondaryPublication;
 
-    private Participant(Conference conference, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
+    private Participant(Context context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
     {
+        this.conference = context.getConference();
         this.url = conference.getUrl() + "participants/" + id;
-        this.conference = conference;
         this.id = id;
         this.name = name;
         this.role = role;
         this.media = media;
-        this.subscription = new WebRtcSubscription(this.url + "/media/", conference.getContext());
+        this.subscription = new WebRtcSubscription(this.url + "/media/", context);
         this.secondaryMedia = secondaryMedia;
-        this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia/", conference.getContext());
-        this.publication = new WebRtcPublication(this.url + "/media/", conference.getContext());
-        this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia/", conference.getContext());
+        this.secondarySubscription = new WebRtcSubscription(this.url + "/secondaryMedia/", context);
+        this.publication = new WebRtcPublication(this.url + "/media/", context);
+        this.secondaryPublication = new WebRtcPublication(this.url + "/secondaryMedia/", context);
     }
 
     /**

@@ -135,7 +135,7 @@ public class Conference {
         Log.d(TAG, "Join conference participantId:  `" + participantId + "`");
         this.token = token;
         final CompletableFuture<Participant> resultFuture = new CompletableFuture<>();
-        context = Context.create(token);
+        context = Context.create(this, token);
         context.prepare();
         subscription = new WebRtcSubscription(url + "media/", context);
         context.execute(() -> {
@@ -165,7 +165,7 @@ public class Conference {
                                         if (response.isSuccessful()) {
                                             JSONObject json = new JSONObject(body.string());
                                             if (me == null) {
-                                                me = Participant.fromJSON(Conference.this, json.getJSONArray("participants").getJSONObject(0));
+                                                me = Participant.fromJSON(context, json.getJSONArray("participants").getJSONObject(0));
                                                 index.put("/participants/" + me.getId(), me);
                                                 updateEntireModel(json, false);
                                             } else {
@@ -531,16 +531,6 @@ public class Conference {
         return url;
     }
 
-    String getToken()
-    {
-        return token;
-    }
-
-    Context getContext()
-    {
-        return context;
-    }
-
     private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {
         updateModelItem("/", json, fire);
         JSONArray participants = json.getJSONArray("participants");
@@ -578,7 +568,7 @@ public class Conference {
     private void createModelItem(String location, JSONObject json, boolean fire) throws JSONException {
         if (location.startsWith("/participants/")) {
             if (json.getBoolean("online")) {
-                Participant participant = Participant.fromJSON(this, json);
+                Participant participant = Participant.fromJSON(context, json);
                 this.participants.add(participant);
                 index.put(location, participant);
                 if (fire) {
