@@ -112,21 +112,6 @@ public class Conference {
      * actions of the remote participants. The created object isn't operational till local participant {@link
      * Conference#join joined} conference.
      *
-     * @param serverUrl     The URL of the Mind API server
-     * @param applicationId The ID of the application
-     * @param conferenceId  The ID of the conference
-     * @param listener      The conference listener to get notifications about the actions of remote participants
-     */
-    public Conference(String serverUrl, String applicationId, String conferenceId, ConferenceListener listener) {
-        this((serverUrl.endsWith("/") ? serverUrl : serverUrl + "/") + applicationId + "/" + conferenceId + "/", listener);
-    }
-
-    /**
-     * Creates and returns Conference object that represents the conference with a given URL. The second
-     * argument used for registering a conference listener which will notify local participant about all the
-     * actions of the remote participants. The created object isn't operational till local participant {@link
-     * Conference#join joined} conference.
-     *
      * @param url      The URL of the conference
      * @param listener The conference listener to get notifications about the actions of remote participants
      */
