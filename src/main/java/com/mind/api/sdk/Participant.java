@@ -37,13 +37,15 @@ public class Participant {
         return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
-    private ConferenceContext context;
-    private String id;
+    // Thread-Safety: immutable references to thread-safe objects
+    private final ConferenceContext context;
+    private final WebRtcSubscription subscription;
+    private final WebRtcSubscription secondarySubscription;
+
+    // Thread-Safety: accessed only on the main thread
+    private final String id;
     private String name;
     private ParticipantRole role;
-    private WebRtcSubscription subscription;
-    private WebRtcSubscription secondarySubscription;
-
     ParticipantMedia media;
     ParticipantMedia secondaryMedia;
 
@@ -97,7 +99,7 @@ public class Participant {
 
                     @Override
                     public void onResponse(Call call, Response response) {
-                        context.execute(() -> {
+                        context.executeOnMainThread(() -> {
                             try (ResponseBody body = response.body()) {
                                 if (response.isSuccessful()) {
                                     Participant.this.name = name;
@@ -165,7 +167,7 @@ public class Participant {
 
                     @Override
                     public void onResponse(Call call, Response response) {
-                        context.execute(() -> {
+                        context.executeOnMainThread(() -> {
                             try (ResponseBody body = response.body()) {
                                 if (response.isSuccessful()) {
                                     Participant.this.role = role;

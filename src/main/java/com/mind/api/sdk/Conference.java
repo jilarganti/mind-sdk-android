@@ -75,15 +75,18 @@ public class Conference {
 
     private static final String LOGGER_TAG = "MindSDK";
 
+    // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
     private final ConferenceListener listener;
-    private final ConferenceContext context;
+    private final ConferenceContext context; // `context.prepare` and `context.release` guarded by synchronized on this
     private final WebRtcSubscription subscription;
 
+    // Thread-Safety: accessed only on the context thread
     private ConferenceWebSocket ws;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
 
+    // Thread-Safety: accessed only on the main thread
     private String name;
     private ConferenceProfile profile;
     private Me me;
@@ -92,7 +95,6 @@ public class Conference {
     private final Map<String, Object> index;
     private String recordingURL;
     private boolean recordingStarted;
-
     private ConferenceLayout layout;
 
     /**
@@ -155,7 +157,7 @@ public class Conference {
 
                             @Override
                             public void onResponse(Call call, Response response) {
-                                context.execute(() -> {
+                                context.executeOnMainThread(() -> {
                                     try (ResponseBody body = response.body()) {
                                         if (response.isSuccessful()) {
                                             JSONObject json = new JSONObject(body.string());
@@ -166,11 +168,13 @@ public class Conference {
                                             } else {
                                                 updateEntireModel(json, true);
                                             }
-                                            recoveryDelay = 0;
-                                            if (!joined.get()) {
-                                                joined.set(true);
-                                                result.complete(me);
-                                            }
+                                            context.execute(() -> {
+                                                recoveryDelay = 0;
+                                                if (!joined.get()) {
+                                                    joined.set(true);
+                                                    result.complete(me);
+                                                }
+                                            });
                                         } else {
                                             throw new IOException("Can't get conference: " + response.code());
                                         }
@@ -194,7 +198,7 @@ public class Conference {
 
                 @Override
                 public void onMessageReceived(String message) {
-                    context.execute(() -> {
+                    context.executeOnMainThread(() -> {
                         try {
                             JSONObject notification = new JSONObject(message);
                             switch (notification.getString("type")) {
@@ -330,7 +334,7 @@ public class Conference {
 
                     @Override
                     public void onResponse(Call call, Response response) {
-                        context.execute(() -> {
+                        context.executeOnMainThread(() -> {
                             try (ResponseBody body = response.body()) {
                                 if (response.isSuccessful()) {
                                     JSONObject json = new JSONObject(body.string());
@@ -412,7 +416,7 @@ public class Conference {
 
                 @Override
                 public void onResponse(Call call, Response response) {
-                    context.execute(() -> {
+                    context.executeOnMainThread(() -> {
                         try (ResponseBody body = response.body()) {
                             if (response.isSuccessful()) {
                                 recordingStarted = true;
@@ -454,7 +458,7 @@ public class Conference {
 
                 @Override
                 public void onResponse(Call call, Response response) {
-                    context.execute(() -> {
+                    context.executeOnMainThread(() -> {
                         try (ResponseBody body = response.body()) {
                             if (response.isSuccessful()) {
                                 recordingStarted = false;
@@ -533,7 +537,7 @@ public class Conference {
         }
         for (int i = this.participants.size() - 1; i >= 0 ; i--) {
             if(!participantIds.contains(this.participants.get(i).getId())) {
-                this.deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
+                deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
             }
         }
         // Update existent participants and add new participants
@@ -541,9 +545,9 @@ public class Conference {
             JSONObject participantDTO = participants.getJSONObject(i);
             if (participantDTO.getBoolean("online")) {
                 if (index.containsKey("/participants/" + participantDTO.getString("id"))) {
-                    this.updateModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
+                    updateModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
                 } else {
-                    this.createModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
+                    createModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
                 }
             }
         }
@@ -551,7 +555,7 @@ public class Conference {
         JSONArray messages = json.getJSONArray("messages");
         for (int i = 0; i < messages.length(); i++) {
             JSONObject messageDTO = participants.getJSONObject(i);
-            this.createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
+            createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
         }
     }
 
@@ -559,7 +563,7 @@ public class Conference {
         if (location.startsWith("/participants/")) {
             if (json.getBoolean("online")) {
                 Participant participant = Participant.fromJSON(context, json);
-                this.participants.add(participant);
+                participants.add(participant);
                 index.put(location, participant);
                 if (fire) {
                     context.executeOnMainThread(() -> listener.onParticipantJoined(participant));
@@ -568,7 +572,7 @@ public class Conference {
         } else if (location.startsWith("/messages/")) {
             Message message = Message.fromJSON(json);
             if (message.isPersistent()) {
-                this.messages.add(message);
+                messages.add(message);
                 index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
             }
             if (fire) {

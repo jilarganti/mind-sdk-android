@@ -21,8 +21,9 @@ import org.json.JSONObject;
  */
 public class Me extends Participant {
 
-    private WebRtcPublication publication;
-    private WebRtcPublication secondaryPublication;
+    // Thread-Safety: immutable references to thread-safe objects
+    private final WebRtcPublication publication;
+    private final WebRtcPublication secondaryPublication;
 
     static Me fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
         return new Me(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
