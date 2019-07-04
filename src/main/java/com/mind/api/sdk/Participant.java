@@ -238,7 +238,7 @@ public class Participant {
      * @return The primary {@link MediaStream} which participant is streaming to the conference at the moment.
      */
     public MediaStream getMediaStream(StreamingMode mode) {
-        if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) ) {
+        if (!Objects.equals(subscription.getMode(), mode) ) {
             subscription.close();
             subscription.open(mode, new JSONObject());
         }
@@ -280,7 +280,7 @@ public class Participant {
      * @return The secondary {@link MediaStream} which participant is streaming to the conference at the moment.
      */
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
-        if (secondarySubscription.isClosed() || !Objects.equals(secondarySubscription.getMode(), mode) ) {
+        if (!Objects.equals(secondarySubscription.getMode(), mode) ) {
             secondarySubscription.close();
             secondarySubscription.open(mode, new JSONObject());
         }

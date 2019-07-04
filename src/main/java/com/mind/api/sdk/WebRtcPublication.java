@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+// Thread-Safety: any public method can be called on any thread
 class WebRtcPublication {
 
     private static final String LOGGER_TAG = "MindSDK";
@@ -29,11 +30,12 @@ class WebRtcPublication {
     private final String unpublishURI;
     private final ConferenceContext context;
 
-    private MediaStream mediaStream;
     private PeerConnection pc;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
     private Call httpCall;
+
+    private volatile MediaStream mediaStream;
 
     WebRtcPublication(String mediaURI, ConferenceContext context) {
         this.publishURI = mediaURI + "/publish";
@@ -46,8 +48,8 @@ class WebRtcPublication {
     }
 
     void open(MediaStream mediaStream) {
+        this.mediaStream = mediaStream;
         context.execute(() -> {
-            this.mediaStream = mediaStream;
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` failed, but it will be recovered in " + recoveryDelay +  " seconds");
                 if (pc != null) {
@@ -234,6 +236,7 @@ class WebRtcPublication {
     }
 
     void close(boolean explicitly) {
+        mediaStream = null;
         context.execute(() -> {
             if (pc != null) {
                 pc.dispose();
@@ -243,7 +246,6 @@ class WebRtcPublication {
                 httpCall.cancel();
                 httpCall = null;
             }
-            mediaStream = null;
             if (recoveryFuture != null) {
                 recoveryFuture.cancel(false);
                 recoveryFuture = null;

@@ -508,14 +508,14 @@ public class Conference {
      */
     public MediaStream getMediaStream(StreamingMode mode, ConferenceLayout layout) {
         try {
-            if (subscription.isClosed() || !Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
+            if (!Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
                 this.layout = layout;
                 subscription.close();
                 JSONObject data = new JSONObject();
                 data.put("layout", layout.toString());
                 subscription.open(mode, data);
             }
-            return this.subscription.getMediaStream();
+            return subscription.getMediaStream();
         } catch (JSONException exception) {
             throw new RuntimeException(exception);
         }

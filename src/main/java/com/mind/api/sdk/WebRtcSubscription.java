@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+// Thread-Safety: any public method can be called on any thread
 class WebRtcSubscription {
 
     private static final String LOGGER_TAG = "MindSDK";
@@ -41,10 +42,11 @@ class WebRtcSubscription {
     private final ConferenceContext context;
 
     private PeerConnection pc;
-    private StreamingMode mode;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
     private Call httpCall;
+
+    private volatile StreamingMode mode;
 
     WebRtcSubscription(String mediaURI, ConferenceContext context) {
         this.subscribeURI = mediaURI + "/subscribe";
@@ -57,8 +59,8 @@ class WebRtcSubscription {
     }
 
     void open(StreamingMode mode, JSONObject data) {
+        this.mode = mode;
         context.execute(() -> {
-            this.mode = mode;
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC subscription to `" + subscribeURI + "` failed, but it will be recovered in " + recoveryDelay + " seconds");
                 if (pc != null) {
@@ -251,8 +253,8 @@ class WebRtcSubscription {
     }
 
     void close() {
+        mode = new StreamingMode(false, false);
         context.execute(() -> {
-            mode = new StreamingMode(false, false);
             if (pc != null) {
                 pc.dispose();
                 pc = null;
