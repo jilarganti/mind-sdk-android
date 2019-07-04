@@ -1,6 +1,8 @@
 package com.mind.api.sdk;
 
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.CipherSuite;
@@ -28,6 +30,7 @@ class ConferenceContext {
 
     private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
 
+    private final Looper listenerLooper = Looper.getMainLooper();
     private final String conferenceURI;
     private volatile ScheduledExecutorService executorService;
     private volatile OkHttpClient httpClient;
@@ -78,6 +81,14 @@ class ConferenceContext {
 
     ScheduledFuture<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
         return executorService.schedule(runnable, delay, unit);
+    }
+
+    void executeOnMainThread(Runnable runnable) {
+        new Handler(listenerLooper).post(runnable);
+    }
+
+    void scheduleOnMainThread(Runnable runnable, long delay, TimeUnit unit) {
+        new Handler(listenerLooper).postDelayed(runnable, unit.toMillis(delay));
     }
 
     Call newGetCall(String relativeURI) {

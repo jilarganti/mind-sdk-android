@@ -1,7 +1,5 @@
 package com.mind.api.sdk;
 
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 
 import java9.util.concurrent.CompletableFuture;
@@ -79,7 +77,6 @@ public class Conference {
 
     private final String uri;
     private final ConferenceListener listener;
-    private final Looper listenerLooper;
     private final ConferenceContext context;
     private final WebRtcSubscription subscription;
 
@@ -115,7 +112,6 @@ public class Conference {
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
-        this.listenerLooper = Looper.getMainLooper();
         context = new ConferenceContext(this.uri);
         subscription = new WebRtcSubscription("/media", context);
     }
@@ -238,11 +234,11 @@ public class Conference {
                     context.execute(() -> {
                         switch (code) {
                             case 4000:
-                                new Handler(listenerLooper).post(() -> listener.onConferenceEnded());
+                                context.executeOnMainThread(() -> listener.onConferenceEnded());
                                 exit();
                                 break;
                             case 4001:
-                                new Handler(listenerLooper).post(() -> listener.onParticipantExpelled(me));
+                                context.executeOnMainThread(() -> listener.onParticipantExpelled(me));
                                 exit();
                                 break;
                             default:
@@ -566,7 +562,7 @@ public class Conference {
                 this.participants.add(participant);
                 index.put(location, participant);
                 if (fire) {
-                    new Handler(listenerLooper).post(() -> listener.onParticipantJoined(participant));
+                    context.executeOnMainThread(() -> listener.onParticipantJoined(participant));
                 }
             }
         } else if (location.startsWith("/messages/")) {
@@ -576,7 +572,7 @@ public class Conference {
                 index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
             }
             if (fire) {
-                new Handler(listenerLooper).post(() -> listener.onConferenceMessageReceived(message));
+                context.executeOnMainThread(() -> listener.onConferenceMessageReceived(message));
             }
         }
     }
@@ -587,16 +583,16 @@ public class Conference {
             if (!Objects.equals(this.name, json.getString("name"))) {
                 this.name = json.getString("name");
                 if (fire) {
-                    new Handler(listenerLooper).post(() -> listener.onConferenceNameChanged(this.name));
+                    context.executeOnMainThread(() -> listener.onConferenceNameChanged(this.name));
                 }
             }
             if (this.recordingStarted != json.getJSONObject("recording").getBoolean("started")) {
                 this.recordingStarted = json.getJSONObject("recording").getBoolean("started");
                 if (fire) {
                     if (this.recordingStarted) {
-                        new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStarted());
+                        context.executeOnMainThread(() -> listener.onConferenceRecordingStarted());
                     } else {
-                        new Handler(listenerLooper).post(() -> listener.onConferenceRecordingStopped());
+                        context.executeOnMainThread(() -> listener.onConferenceRecordingStopped());
                     }
                 }
             }
@@ -606,22 +602,22 @@ public class Conference {
                     Participant participant = (Participant) index.get(location);
                     if (participant.updateName(json.getString("name"))) {
                         if (fire) {
-                            new Handler(listenerLooper).post(() -> listener.onParticipantNameChanged(participant, participant.getName()));
+                            context.executeOnMainThread(() -> listener.onParticipantNameChanged(participant, participant.getName()));
                         }
                     }
                     if (participant.updateRole(ParticipantRole.fromString(json.getString("role")))) {
                         if (fire) {
-                            new Handler(listenerLooper).post(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
+                            context.executeOnMainThread(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
                         }
                     }
                     if (participant.updateMedia(ParticipantMedia.fromJSON(json.getJSONObject("media")))) {
                         if (fire) {
-                            new Handler(listenerLooper).post(() -> listener.onParticipantMediaChanged(participant, participant.getMedia().isVideo(), participant.getMedia().isAudio()));
+                            context.executeOnMainThread(() -> listener.onParticipantMediaChanged(participant, participant.getMedia().isVideo(), participant.getMedia().isAudio()));
                         }
                     }
                     if (participant.updateSecondaryMedia(ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")))) {
                         if (fire) {
-                            new Handler(listenerLooper).post(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.getSecondaryMedia().isVideo(), participant.getSecondaryMedia().isAudio()));
+                            context.executeOnMainThread(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.getSecondaryMedia().isVideo(), participant.getSecondaryMedia().isAudio()));
                         }
                     }
                 } else {
@@ -641,7 +637,7 @@ public class Conference {
                 this.participants.remove(participantIndex);
                 index.remove(location);
                 if (fire) {
-                    new Handler(listenerLooper).post(() -> listener.onParticipantExited(participant));
+                    context.executeOnMainThread(() -> listener.onParticipantExited(participant));
                 }
             }
         }
