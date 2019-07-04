@@ -1,15 +1,12 @@
 package com.mind.api.sdk;
 
-import java.io.Serializable;
+import java.util.Objects;
 
 /**
  * StreamingMode enumerates all available modes that the local participant can use to receive media streams of the
  * conference and remote participants. There are three streaming mode: `VIDEO_AND_AUDIO`, `VIDEO_ONLY` and `AUDIO_ONLY`.
  */
-
-public class StreamingMode implements Serializable
-{
-//    public static final StreamingMode FULL_MUTED = new StreamingMode(false, false);
+public class StreamingMode {
 
     /**
      * The `AUDIO_ONLY` streaming mode assumes that the local participant will receive `MediaStream` of the conference
@@ -29,39 +26,33 @@ public class StreamingMode implements Serializable
      */
     public static final StreamingMode VIDEO_AND_AUDIO = new StreamingMode(true, true);
 
-    private boolean video;
-    private boolean audio;
+    private final boolean video;
+    private final boolean audio;
 
-    public StreamingMode(boolean video, boolean audio)
-    {
+    public StreamingMode(boolean video, boolean audio) {
         this.video = video;
         this.audio = audio;
     }
 
-    public boolean isVideo()
-    {
+    public boolean isVideo() {
         return video;
     }
 
-    public boolean isAudio()
-    {
+    public boolean isAudio() {
         return audio;
     }
 
     @Override
-    public boolean equals(Object o)
-    {
-        if (this == o)
-            return true;
-        if (o == null || getClass() != o.getClass())
-            return false;
-        StreamingMode that = (StreamingMode) o;
-        return audio == that.audio && video == that.video;
+    public boolean equals(Object object) {
+        if (this == object) return true;
+        if (object == null || getClass() != object.getClass()) return false;
+        StreamingMode that = (StreamingMode) object;
+        return video == that.video && audio == that.audio;
     }
 
     @Override
-    public String toString()
-    {
-        return "StreamingMode{" + "video=" + video + ", audio=" + audio + '}';
+    public int hashCode() {
+        return Objects.hash(video, audio);
     }
+
 }

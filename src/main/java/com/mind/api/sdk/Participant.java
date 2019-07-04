@@ -9,7 +9,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.Serializable;
 import java.util.Objects;
 
 /**
@@ -32,7 +31,7 @@ import java.util.Objects;
  *     secondaryVideo.setMediaStream(secondaryStream);
  * </pre>
  */
-public class Participant implements Serializable {
+public class Participant {
 
     static Participant fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
         return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
