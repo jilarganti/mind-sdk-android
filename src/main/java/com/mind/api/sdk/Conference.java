@@ -77,27 +77,26 @@ public class Conference {
 
     private static final String LOGGER_TAG = "MindSDK";
 
-    private String id;
-    private String uri;
-    private ConferenceListener listener;
-    private ConferenceProfile profile;
+    private final String uri;
+    private final ConferenceListener listener;
+    private final Looper listenerLooper;
+    private final ConferenceContext context;
+    private final WebRtcSubscription subscription;
+
+    private ConferenceWebSocket ws;
+    private int recoveryDelay;
+    private Future<?> recoveryFuture;
+
     private String name;
+    private ConferenceProfile profile;
+    private Me me;
     private final List<Participant> participants;
     private final List<Message> messages;
     private final Map<String, Object> index;
-
+    private String recordingURL;
     private boolean recordingStarted;
-    private Me me;
-    private String token;
 
-    private ConferenceContext context;
-    private ConferenceWebSocket ws;
-    private WebRtcSubscription subscription;
     private ConferenceLayout layout;
-
-    private int recoveryDelay;
-    private Future<?> recoveryFuture;
-    private Looper listenerLooper;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -111,13 +110,14 @@ public class Conference {
     public Conference(String uri, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
         this.listener = listener;
-        this.id = this.uri.replaceFirst("^.+/", "");
         this.profile = null;
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
         this.listenerLooper = Looper.getMainLooper();
+        context = new ConferenceContext(this.uri);
+        subscription = new WebRtcSubscription("/media", context);
     }
 
     /**
@@ -131,22 +131,22 @@ public class Conference {
      * @param token The token of the participant on behalf of whom we are joining the conference.
      * @return The {@link CompletableFuture} that resolves to {@link Me}.
      */
-    public CompletableFuture<Me> join(String token) {
-        this.token = token;
+    public synchronized CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
-        context = ConferenceContext.create(this.uri, token);
-        context.prepare();
-        subscription = new WebRtcSubscription("/media", context);
+        recordingURL = this.uri + "recording?access_token=" + token;
+        context.prepare(token);
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
             Function<Exception, Void> recover = (exception) -> {
-                if (joined.get()) {
-                    Log.w(LOGGER_TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
-                    recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
-                    recoveryDelay = Math.min(recoveryDelay + 1, 10);
-                } else {
-                    result.completeExceptionally(exception);
-                }
+                context.execute(() -> {
+                    if (joined.get()) {
+                        Log.w(LOGGER_TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
+                        recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
+                        recoveryDelay = Math.min(recoveryDelay + 1, 10);
+                    } else {
+                        result.completeExceptionally(exception);
+                    }
+                });
                 return null;
             };
             ws = new ConferenceWebSocket(context, uri.replace("^http", "ws") + "?access_token=" + token) {
@@ -258,27 +258,34 @@ public class Conference {
     }
 
     /**
-     * Leaves the conference if it has been {@link Conference#join(String) joined}. The leaving is a synchronous
-     * operation which assumes closing all connections with the server and freeing all allocated resources. After
-     * leaving all the objects related to the conference should be used.
+     * Leaves the conference if it has been {@link Conference#join(String) joined}. The leaving is a asynchronous
+     * operation which assumes closing all connections with the server and freeing all allocated resources. The method
+     * returns a {@link CompletableFuture} that either resolves (if leaving succeed) or throws an exception (if leaving
+     * failed). After leaving all the objects related to the conference shouldn't be used again.
      */
-    public void exit() {
-        if (recoveryFuture != null) {
-            recoveryFuture.cancel(false);
-        }
-        me.stop();
-        for (Participant participant : participants) {
-            participant.stop();
-        }
-        subscription.close();
-        if (this.ws != null) {
-            ws.close();
-            ws = null;
-        }
-        if (context != null) {
-            context.destroy();
-            context = null;
-        }
+    public synchronized CompletableFuture<Void> exit() {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                if (recoveryFuture != null) {
+                    recoveryFuture.cancel(false);
+                }
+                me.stop();
+                for (Participant participant : participants) {
+                    participant.stop();
+                }
+                subscription.close();
+                if (this.ws != null) {
+                    ws.close();
+                    ws = null;
+                }
+                context.destroy();
+                result.complete(null);
+            } catch (Exception exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return result;
     }
 
     /**
@@ -287,7 +294,7 @@ public class Conference {
      * @return The ID of the conference.
      */
     public String getId() {
-        return id;
+        return uri.replaceFirst("^.+/", "");
     }
 
     /**
@@ -486,7 +493,7 @@ public class Conference {
      * @return The personalized URL for downloading recording file.
      */
     public String getRecordingURL() {
-        return this.uri + "recording?access_token=" + this.token;
+        return recordingURL;
     }
 
     /**

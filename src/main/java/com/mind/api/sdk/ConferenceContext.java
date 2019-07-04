@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import android.os.Build;
+import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.CipherSuite;
 import okhttp3.ConnectionSpec;
@@ -13,17 +14,29 @@ import okhttp3.WebSocketListener;
 import okhttp3.logging.HttpLoggingInterceptor;
 import org.json.JSONObject;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.util.Arrays;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-@ThreadSafe
+// All methods of `ConferenceContext` except `prepare` and `destroy` are safe to be called concurrently from different
+// threads, `prepare` and `release` methods can be called from any thread but not in parallel with each other and not in
+// parallel with other methods of `ConferenceContext` class.
 class ConferenceContext {
 
-    static ConferenceContext create(String conferenceURI, String token) {
+    private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
+
+    private final String conferenceURI;
+    private volatile ScheduledExecutorService executorService;
+    private volatile OkHttpClient httpClient;
+
+    ConferenceContext(String conferenceURI) {
+        this.conferenceURI = conferenceURI;
+    }
+
+    void prepare(String token) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build())).addInterceptor(logging);
         // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
@@ -35,22 +48,8 @@ class ConferenceContext {
         {
             httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
         }
-        return new ConferenceContext(conferenceURI, Executors.newSingleThreadScheduledExecutor(), httpClientBuilder.build());
-    }
-
-    private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
-
-    private final String conferenceURI;
-    private final ScheduledExecutorService executorService;
-    private final OkHttpClient httpClient;
-
-    private ConferenceContext(String conferenceURI, ScheduledExecutorService executorService, OkHttpClient httpClient) {
-        this.conferenceURI = conferenceURI;
-        this.executorService = executorService;
-        this.httpClient = httpClient;
-    }
-
-    void prepare() {
+        httpClient = httpClientBuilder.build();
+        executorService = Executors.newSingleThreadScheduledExecutor();
         try {
             executorService.submit(() -> {
                 currentThreadContext.set(this);
@@ -64,11 +63,16 @@ class ConferenceContext {
         executorService.shutdown();
     }
 
-    void execute(Runnable runnable) {
+    Future<?> execute(Runnable runnable) {
         if (currentThreadContext.get() == this) {
-            runnable.run();
+            try {
+                runnable.run();
+                return CompletableFuture.completedFuture(null);
+            } catch (Exception exception) {
+                return CompletableFuture.failedFuture(exception);
+            }
         } else {
-            executorService.submit(runnable);
+            return executorService.submit(runnable);
         }
     }
 
