@@ -239,12 +239,16 @@ public class Conference {
                     context.execute(() -> {
                         switch (code) {
                             case 4000:
-                                context.executeOnMainThread(() -> listener.onConferenceEnded());
-                                exit();
+                                context.executeOnMainThread(() -> {
+                                    listener.onConferenceEnded();
+                                    exit();
+                                });
                                 break;
                             case 4001:
-                                context.executeOnMainThread(() -> listener.onParticipantExpelled(me));
-                                exit();
+                                context.executeOnMainThread(() -> {
+                                    listener.onParticipantExpelled(me);
+                                    exit();
+                                });
                                 break;
                             default:
                                 recover.apply(new IOException("WebSocket closed: " + code));
