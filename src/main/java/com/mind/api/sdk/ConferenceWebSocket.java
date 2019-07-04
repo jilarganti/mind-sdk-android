@@ -4,24 +4,21 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-@ThreadSafe
+// Thread-Safety: any public method can be called on any thread
 class ConferenceWebSocket {
 
     private final ConferenceContext context;
-    private final String uri;
 
     private WebSocket ws;
     private Future<?> pingFuture;
     private boolean stagnated;
 
-    ConferenceWebSocket(ConferenceContext context, String uri) {
+    ConferenceWebSocket(ConferenceContext context) {
         this.context = context;
-        this.uri = uri;
     }
 
     void onOpened() {}

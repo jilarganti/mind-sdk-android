@@ -145,7 +145,7 @@ public class Conference {
                 });
                 return null;
             };
-            ws = new ConferenceWebSocket(context, uri.replace("^http", "ws") + "?access_token=" + token) {
+            ws = new ConferenceWebSocket(context) {
 
                 @Override
                 public void onOpened() {
