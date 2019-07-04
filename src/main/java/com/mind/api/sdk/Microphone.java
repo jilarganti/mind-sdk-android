@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.AnyThread;
 import org.webrtc.AudioSource;
 import org.webrtc.AudioTrack;
 import org.webrtc.MediaConstraints;
@@ -7,6 +8,7 @@ import org.webrtc.PeerConnectionFactory;
 
 import java.util.UUID;
 
+@AnyThread
 public class Microphone {
 
     private final PeerConnectionFactory peerConnectionFactory;

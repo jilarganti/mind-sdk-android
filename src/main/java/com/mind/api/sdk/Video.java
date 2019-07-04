@@ -2,6 +2,7 @@ package com.mind.api.sdk;
 
 import android.content.Context;
 import android.graphics.Point;
+import android.support.annotation.UiThread;
 import android.util.AttributeSet;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -25,10 +26,12 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     private int rotatedFrameHeight;
     private MediaStream stream;
 
+    @UiThread
     public Video(Context context) {
         this(context, null);
     }
 
+    @UiThread
     public Video(Context context, AttributeSet attributes) {
         super(context, attributes);
         eglRenderer = new SurfaceEglRenderer(getId() == View.NO_ID ? "" : getResources().getResourceEntryName(getId()));
@@ -40,6 +43,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
      * Sets {@code MediaStream} that should used as a source of audio and video for the {@code Video}. The {@code null}
      * value can be used for stopping playing previously set {@code MediaStream}.
      */
+    @UiThread
     public void setMediaStream(MediaStream stream) {
         ThreadUtils.checkIsOnMainThread();
         if (this.stream != null) {
@@ -72,6 +76,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     /**
      * Enables or disables video mirroring.
      */
+    @UiThread
     public void setMirror(boolean mirror) {
         eglRenderer.setMirror(mirror);
     }
@@ -79,6 +84,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     /**
      * Configures how the video will fill the allowed layout area.
      */
+    @UiThread
     public void setScalingType(RendererCommon.ScalingType scalingType) {
         ThreadUtils.checkIsOnMainThread();
         videoLayoutMeasure.setScalingType(scalingType);

@@ -2,6 +2,7 @@ package com.mind.api.sdk;
 
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
+import android.support.annotation.AnyThread;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
 import org.webrtc.EglBase;
@@ -12,6 +13,7 @@ import org.webrtc.VideoTrack;
 
 import java.util.UUID;
 
+@AnyThread
 public class Camera {
 
     private final Application application;

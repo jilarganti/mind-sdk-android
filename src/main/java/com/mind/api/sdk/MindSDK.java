@@ -2,6 +2,7 @@ package com.mind.api.sdk;
 
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
+import android.support.annotation.AnyThread;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
@@ -11,10 +12,9 @@ import org.webrtc.PeerConnectionFactory;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.util.Collections;
 
-@ThreadSafe
+@AnyThread
 public class MindSDK {
 
     private static Application application;

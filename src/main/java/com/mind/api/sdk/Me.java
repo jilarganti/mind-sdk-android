@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.MainThread;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -19,6 +20,7 @@ import org.json.JSONObject;
  *     me.setMediaStream(stream);
  * </pre>
  */
+@MainThread
 public class Me extends Participant {
 
     // Thread-Safety: immutable references to thread-safe objects

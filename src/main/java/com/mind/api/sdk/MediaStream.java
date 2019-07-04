@@ -1,13 +1,13 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.AnyThread;
 import org.webrtc.AudioTrack;
 import org.webrtc.VideoTrack;
 
-import javax.annotation.concurrent.ThreadSafe;
 import java.util.HashSet;
 import java.util.Set;
 
-@ThreadSafe
+@AnyThread
 public class MediaStream {
 
     public static MediaStream of(Microphone microphone, Camera camera) {

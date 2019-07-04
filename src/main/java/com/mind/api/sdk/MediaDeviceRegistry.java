@@ -1,5 +1,8 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.AnyThread;
+
+@AnyThread
 public class MediaDeviceRegistry {
 
     private final Camera frontCamera;

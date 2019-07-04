@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -31,6 +32,7 @@ import java.util.Objects;
  *     secondaryVideo.setMediaStream(secondaryStream);
  * </pre>
  */
+@MainThread
 public class Participant {
 
     static Participant fromJSON(ConferenceContext context, JSONObject json) throws JSONException {

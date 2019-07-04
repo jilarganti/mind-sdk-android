@@ -1,7 +1,7 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.MainThread;
 import android.util.Log;
-
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Function;
 import okhttp3.Call;
@@ -71,6 +71,7 @@ import okhttp3.Response;
  * });
  * </pre>
  */
+@MainThread
 public class Conference {
 
     private static final String LOGGER_TAG = "MindSDK";

@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import android.support.annotation.MainThread;
 import android.util.Log;
 
 /**
@@ -11,6 +12,7 @@ import android.util.Log;
  * participant who renamed the conference by calling {@link Conference#setName(String)} method, then no notification
  * would be sent.
  */
+@MainThread
 public class ConferenceListener {
 
     private static final String LOGGER_TAG = "MindSDK";
