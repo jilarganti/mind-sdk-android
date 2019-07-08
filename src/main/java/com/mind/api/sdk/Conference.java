@@ -79,7 +79,7 @@ public class Conference {
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
     private final ConferenceListener listener;
-    private final ConferenceContext context; // `context.prepare` and `context.release` guarded by synchronized on this
+    private final ConferenceContext context; // We "prepare" and "release" context on the main thread only
     private final WebRtcSubscription subscription;
 
     // Thread-Safety: accessed only on the context thread
@@ -130,7 +130,7 @@ public class Conference {
      * @param token The token of the participant on behalf of whom we are joining the conference.
      * @return The {@link CompletableFuture} that resolves to {@link Me}.
      */
-    public synchronized CompletableFuture<Me> join(String token) {
+    public CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
         recordingURL = this.uri + "recording?access_token=" + token;
         context.prepare(token);
@@ -268,7 +268,7 @@ public class Conference {
      * returns a {@link CompletableFuture} that either resolves (if leaving succeed) or throws an exception (if leaving
      * failed). After leaving all the objects related to the conference shouldn't be used again.
      */
-    public synchronized CompletableFuture<Void> exit() {
+    public CompletableFuture<Void> exit() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
