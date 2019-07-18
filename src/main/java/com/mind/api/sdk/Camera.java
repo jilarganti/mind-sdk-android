@@ -49,12 +49,14 @@ public class Camera {
     }
 
     synchronized void acquire() {
-        surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
-        cameraCapturer = findCamera(facing);
-        videoSource = peerConnectionFactory.createVideoSource(false);
-        cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
-        cameraCapturer.startCapture(width, height, fps);
-        videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+        if (acquisitions == 0) {
+            surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
+            cameraCapturer = findCamera(facing);
+            videoSource = peerConnectionFactory.createVideoSource(false);
+            cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
+            cameraCapturer.startCapture(width, height, fps);
+            videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+        }
         acquisitions++;
     }
 
@@ -68,7 +70,6 @@ public class Camera {
             cameraCapturer.dispose();
             videoSource.dispose();
             surfaceTextureHelper.dispose();
-
         }
     }
 

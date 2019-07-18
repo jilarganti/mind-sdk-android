@@ -23,8 +23,10 @@ public class Microphone {
     }
 
     synchronized void acquire() {
-        audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
-        audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+        if (acquisitions == 0) {
+            audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
+            audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+        }
         acquisitions++;
     }
 
