@@ -536,11 +536,12 @@ public class Conference {
         // Remove missing and offline participants
         Set<String> participantIds = new HashSet<>();
         for (int i = 0; i < participants.length(); i++) {
-            if (participants.getJSONObject(0).getBoolean("online")) {
-                participantIds.add(participants.getJSONObject(0).getString("id"));
+            JSONObject participant = participants.getJSONObject(i);
+            if (participant.getBoolean("online")) {
+                participantIds.add(participant.getString("id"));
             }
         }
-        for (int i = this.participants.size() - 1; i >= 0 ; i--) {
+        for (int i = this.participants.size() - 1; i >= 0; i--) {
             if(!participantIds.contains(this.participants.get(i).getId())) {
                 deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
             }
