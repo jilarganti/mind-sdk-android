@@ -560,7 +560,7 @@ public class Conference {
         // Add new messages
         JSONArray messages = json.getJSONArray("messages");
         for (int i = 0; i < messages.length(); i++) {
-            JSONObject messageDTO = participants.getJSONObject(i);
+            JSONObject messageDTO = messages.getJSONObject(i);
             createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
         }
     }
