@@ -51,7 +51,7 @@ class WebRtcPublication {
         this.mediaStream = mediaStream;
         context.execute(() -> {
             Function<Exception, Void> recover = (exception) -> {
-                Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` failed, but it will be recovered in " + recoveryDelay +  " seconds");
+                Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` will be recovered in " + recoveryDelay +  " seconds after a failure", exception);
                 if (pc != null) {
                     pc.dispose();
                     pc = null;

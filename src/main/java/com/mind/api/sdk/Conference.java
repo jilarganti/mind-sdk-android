@@ -139,7 +139,7 @@ public class Conference {
             Function<Exception, Void> recover = (exception) -> {
                 context.execute(() -> {
                     if (joined.get()) {
-                        Log.w(LOGGER_TAG, "Participant session failed, reopening is in " + recoveryDelay + " seconds");
+                        Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
                         recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                         recoveryDelay = Math.min(recoveryDelay + 1, 10);
                     } else {
