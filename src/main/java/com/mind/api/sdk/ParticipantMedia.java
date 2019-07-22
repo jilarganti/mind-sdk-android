@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 import java.util.Objects;
 
-class ParticipantMedia {
+public class ParticipantMedia {
 
     static ParticipantMedia fromJSON(JSONObject json) throws JSONException {
         return new ParticipantMedia(json.getBoolean("audio"), json.getBoolean("video"));
