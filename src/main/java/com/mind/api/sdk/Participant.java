@@ -51,8 +51,7 @@ public class Participant {
     ParticipantMedia media;
     ParticipantMedia secondaryMedia;
 
-    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia)
-    {
+    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia) {
         this.context = context;
         this.id = id;
         this.name = name;
