@@ -138,7 +138,9 @@ class WebRtcPublication {
                                         @Override
                                         public void onFailure(Call call, IOException exception) {
                                             context.execute(() -> {
-                                                recover.apply(exception);
+                                                if (!call.isCanceled()) {
+                                                    recover.apply(exception);
+                                                }
                                             });
                                         }
 
