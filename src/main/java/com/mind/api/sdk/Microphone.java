@@ -16,16 +16,26 @@ public class Microphone {
     private AudioSource audioSource;
     private AudioTrack audioTrack;
 
+    private boolean muted;
+
     private int acquisitions;
 
     Microphone(PeerConnectionFactory peerConnectionFactory) {
         this.peerConnectionFactory = peerConnectionFactory;
     }
 
+    public synchronized void setMuted(boolean muted) {
+        this.muted = muted;
+        if (acquisitions > 0) {
+            audioTrack.setEnabled(!muted);
+        }
+    }
+
     synchronized void acquire() {
         if (acquisitions == 0) {
             audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
             audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+            audioTrack.setEnabled(!muted);
         }
         acquisitions++;
     }
