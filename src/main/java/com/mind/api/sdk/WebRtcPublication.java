@@ -153,14 +153,14 @@ class WebRtcPublication {
                     }
 
                     @Override
-                    public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {
+                    public void onConnectionChange(PeerConnection.PeerConnectionState connectionState) {
                         context.execute(() -> {
-                            switch (iceConnectionState) {
+                            switch (connectionState) {
                                 case CONNECTED:
                                     recoveryDelay = 0;
                                     break;
                                 case FAILED:
-                                    recover.apply(new RuntimeException("Ice connection failed"));
+                                    recover.apply(new RuntimeException("Connection failed"));
                                     break;
                             }
                         });
@@ -171,6 +171,9 @@ class WebRtcPublication {
 
                     @Override
                     public void onSignalingChange(PeerConnection.SignalingState signalingState) {}
+
+                    @Override
+                    public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {}
 
                     @Override
                     public void onIceConnectionReceivingChange(boolean b) {}
