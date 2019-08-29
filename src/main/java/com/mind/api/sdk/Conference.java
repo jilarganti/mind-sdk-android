@@ -134,7 +134,7 @@ public class Conference {
      */
     public CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
-        recordingURL = this.uri + "recording?access_token=" + token;
+        recordingURL = this.uri + "/recording?access_token=" + token;
         context.prepare(token);
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
