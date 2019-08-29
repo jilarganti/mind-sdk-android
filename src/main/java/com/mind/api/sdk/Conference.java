@@ -78,6 +78,7 @@ public class Conference {
 
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
+    private final String id;
     private final ConferenceListener listener;
     private final ConferenceContext context; // We "prepare" and "release" context on the main thread only
     private final WebRtcSubscription subscription;
@@ -109,6 +110,7 @@ public class Conference {
      */
     public Conference(String uri, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
+        this.id = this.uri.replaceFirst("^.+/", "");
         this.listener = listener;
         this.profile = null;
         this.name = null;
@@ -299,7 +301,7 @@ public class Conference {
      * @return The ID of the conference.
      */
     public String getId() {
-        return uri.replaceFirst("^.+/", "");
+        return id;
     }
 
     /**
