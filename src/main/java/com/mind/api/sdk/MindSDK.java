@@ -55,7 +55,9 @@ public class MindSDK {
     }
 
     static synchronized PeerConnection createPeerConnection(Observer observer) {
-        return peerConnectionFactory.createPeerConnection(Collections.emptyList(), observer);
+        PeerConnection.RTCConfiguration configuration = new PeerConnection.RTCConfiguration(Collections.emptyList());
+        configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+        return peerConnectionFactory.createPeerConnection(configuration, observer);
     }
 
     static synchronized EglBase.Context getEglBaseContext() {
