@@ -67,20 +67,7 @@ class WebRtcSubscription {
         context.execute(() -> {
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC subscription to `" + subscribeURI + "` will be recovered in " + recoveryDelay + " seconds after a failure", exception);
-                if (pc != null) {
-                    pc.dispose();
-                    pc = null;
-                }
-                mediaStream.setAudioTrack(null); // It seems that `pc.dispose()` is also disposing all the
-                mediaStream.setVideoTrack(null); // tracks, so there is no need to dispose them explicitly.
-                if (httpCall != null) {
-                    httpCall.cancel();
-                    httpCall = null;
-                }
-                if (recoveryFuture != null) {
-                    recoveryFuture.cancel(false);
-                    recoveryFuture = null;
-                }
+                abort();
                 recoveryFuture = context.schedule(() -> open(mode, data), this.recoveryDelay, TimeUnit.SECONDS);
                 this.recoveryDelay = Math.min(this.recoveryDelay + 1, 10);
                 return null;
@@ -264,22 +251,26 @@ class WebRtcSubscription {
     void close() {
         mode = new StreamingMode(false, false);
         context.execute(() -> {
-            if (pc != null) {
-                pc.dispose();
-                pc = null;
-            }
-            if (httpCall != null) {
-                httpCall.cancel();
-                httpCall = null;
-            }
-            mediaStream.setAudioTrack(null); // It seems that `pc.dispose()` is also disposing all the
-            mediaStream.setVideoTrack(null); // tracks, so there is no need to dispose them explicitly.
-            if (recoveryFuture != null) {
-                recoveryFuture.cancel(false);
-                recoveryFuture = null;
-            }
+            abort();
             this.recoveryDelay = 0;
         });
+    }
+
+    private void abort() {
+        if (pc != null) {
+            pc.dispose();
+            pc = null;
+        }
+        if (httpCall != null) {
+            httpCall.cancel();
+            httpCall = null;
+        }
+        mediaStream.setAudioTrack(null); // It seems that `pc.dispose()` is also disposing all the
+        mediaStream.setVideoTrack(null); // tracks, so there is no need to dispose them explicitly.
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+            recoveryFuture = null;
+        }
     }
 
 }

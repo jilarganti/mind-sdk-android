@@ -52,18 +52,7 @@ class WebRtcPublication {
         context.execute(() -> {
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` will be recovered in " + recoveryDelay +  " seconds after a failure", exception);
-                if (pc != null) {
-                    pc.dispose();
-                    pc = null;
-                }
-                if (httpCall != null) {
-                    httpCall.cancel();
-                    httpCall = null;
-                }
-                if (recoveryFuture != null) {
-                    recoveryFuture.cancel(false);
-                    recoveryFuture = null;
-                }
+                abort();
                 recoveryFuture = context.schedule(() -> open(mediaStream), this.recoveryDelay, TimeUnit.SECONDS);
                 this.recoveryDelay = Math.min(this.recoveryDelay + 1, 10);
                 return null;
@@ -243,18 +232,7 @@ class WebRtcPublication {
     void close(boolean explicitly) {
         mediaStream = null;
         context.execute(() -> {
-            if (pc != null) {
-                pc.dispose();
-                pc = null;
-            }
-            if (httpCall != null) {
-                httpCall.cancel();
-                httpCall = null;
-            }
-            if (recoveryFuture != null) {
-                recoveryFuture.cancel(false);
-                recoveryFuture = null;
-            }
+            abort();
             if (explicitly) {
                 httpCall = context.newPostCall(unpublishURI, new JSONObject());
                 httpCall.enqueue(new Callback() {
@@ -271,6 +249,21 @@ class WebRtcPublication {
             }
             this.recoveryDelay = 0;
         });
+    }
+
+    private void abort() {
+        if (pc != null) {
+            pc.dispose();
+            pc = null;
+        }
+        if (httpCall != null) {
+            httpCall.cancel();
+            httpCall = null;
+        }
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+            recoveryFuture = null;
+        }
     }
 
 }
