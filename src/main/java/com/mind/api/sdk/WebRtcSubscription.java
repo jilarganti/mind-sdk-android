@@ -58,6 +58,10 @@ class WebRtcSubscription {
         return mediaStream;
     }
 
+    StreamingMode getMode() {
+        return mode;
+    }
+
     void open(StreamingMode mode, JSONObject data) {
         this.mode = mode;
         context.execute(() -> {
@@ -276,14 +280,6 @@ class WebRtcSubscription {
             }
             this.recoveryDelay = 0;
         });
-    }
-
-    boolean isClosed() {
-        return pc == null;
-    }
-
-    StreamingMode getMode() {
-        return mode;
     }
 
 }
