@@ -55,7 +55,6 @@ public class Me extends Participant {
             this.publication.close(true);
             this.media = new ParticipantMedia(false, false);
         } else {
-            this.publication.close(false);
             this.publication.open(stream);
             this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
         }
@@ -78,7 +77,6 @@ public class Me extends Participant {
             this.secondaryPublication.close(true);
             this.secondaryMedia = new ParticipantMedia(false, false);
         } else {
-            this.secondaryPublication.close(false);
             this.secondaryPublication.open(stream);
             this.secondaryMedia = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
         }

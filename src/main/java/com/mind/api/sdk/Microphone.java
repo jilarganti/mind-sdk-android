@@ -24,6 +24,10 @@ public class Microphone {
         this.peerConnectionFactory = peerConnectionFactory;
     }
 
+    /**
+     * @deprecated Use {@link Me#setMediaStream(MediaStream)} instead.
+     */
+    @Deprecated
     public synchronized void setMuted(boolean muted) {
         this.muted = muted;
         if (acquisitions > 0) {
