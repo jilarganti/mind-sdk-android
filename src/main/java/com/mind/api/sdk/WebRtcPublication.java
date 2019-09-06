@@ -170,9 +170,6 @@ class WebRtcPublication {
                         public void onRenegotiationNeeded() {
                             context.execute(() -> {
                                 negotiationNeeded.set(true);
-                                MediaConstraints constraints = new MediaConstraints();
-                                constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"));
-                                constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"));
                                 pc.createOffer(new SdpObserver() {
 
                                     @Override
@@ -205,7 +202,7 @@ class WebRtcPublication {
                                         });
                                     }
 
-                                }, constraints);
+                                }, new MediaConstraints());
                             });
                         }
 
