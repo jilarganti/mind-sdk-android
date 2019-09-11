@@ -60,7 +60,7 @@ class WebRtcPublication {
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` will be recovered in " + recoveryDelay +  " seconds after a failure", exception);
                 abort();
-                recoveryFuture = context.schedule(() -> open(mediaStream), this.recoveryDelay, TimeUnit.SECONDS);
+                recoveryFuture = context.schedule(() -> open(this.mediaStream), this.recoveryDelay, TimeUnit.SECONDS);
                 this.recoveryDelay = Math.min(this.recoveryDelay + 1, 10);
                 return null;
             };
