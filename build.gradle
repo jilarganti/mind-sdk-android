@@ -48,6 +48,7 @@ task sourcesJar(type: Jar) {
 }
 
 release {
+    failOnUnversionedFiles = false
     preTagCommitMessage = '[Gradle Release Plugin] Prepare release'
     tagCommitMessage = '[Gradle Release Plugin] Creating tag'
     newVersionCommitMessage = '[Gradle Release Plugin] Prepare for next development iteration'
