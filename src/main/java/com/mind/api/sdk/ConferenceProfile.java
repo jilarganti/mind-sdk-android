@@ -1,10 +1,9 @@
 package com.mind.api.sdk;
 
 /**
- * ConferenceProfile enumerates all available conference profiles which define the quality of the conference media
- * stream and the quality of the conference recording. Currently there are three conference profiles: {@link ConferenceProfile#HIGH}, {@link ConferenceProfile#MIDDLE}
- * and {@link ConferenceProfile#LOW}. The profile is selected as one of the conference parameters at the time of creation and can't be changed.
+ * @deprecated Recent versions of Mind API use automatic quality adaptation, so there is no need to set profile anymore.
  */
+@Deprecated
 public enum ConferenceProfile {
 
     /**

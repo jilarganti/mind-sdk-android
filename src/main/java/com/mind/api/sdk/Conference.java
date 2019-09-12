@@ -305,11 +305,9 @@ public class Conference {
     }
 
     /**
-     * Returns the conference profile which defines the quality of the conference media stream and the quality of the
-     * conference recording.
-     *
-     * @return The profile of the conference.
+     * @deprecated This method is deprecated and will be removed soon.
      */
+    @Deprecated
     public ConferenceProfile getProfile() {
         return profile;
     }
