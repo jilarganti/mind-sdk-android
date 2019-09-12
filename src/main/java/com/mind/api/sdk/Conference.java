@@ -544,7 +544,7 @@ public class Conference {
             }
         }
         for (int i = this.participants.size() - 1; i >= 0; i--) {
-            if(!participantIds.contains(this.participants.get(i).getId())) {
+            if (!participantIds.contains(this.participants.get(i).getId())) {
                 deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
             }
         }
