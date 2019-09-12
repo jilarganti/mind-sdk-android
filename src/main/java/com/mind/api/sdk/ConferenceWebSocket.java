@@ -94,6 +94,7 @@ class ConferenceWebSocket {
             if (ws != null) {
                 if (pingFuture != null) {
                     pingFuture.cancel(false);
+                    pingFuture = null;
                 }
                 if (close) {
                     ws.close(1000, null);
