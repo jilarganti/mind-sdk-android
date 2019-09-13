@@ -36,7 +36,7 @@ import java.util.Objects;
 public class Participant {
 
     static Participant fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
-        return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
+        return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ConferenceLayout.fromString(json.getString("layout")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
     }
 
     // Thread-Safety: immutable references to thread-safe objects
@@ -48,14 +48,16 @@ public class Participant {
     private final String id;
     private String name;
     private ParticipantRole role;
+    private ConferenceLayout layout;
     ParticipantMedia media;
     ParticipantMedia secondaryMedia;
 
-    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ParticipantMedia media, ParticipantMedia secondaryMedia) {
+    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
         this.context = context;
         this.id = id;
         this.name = name;
         this.role = role;
+        this.layout = layout;
         this.media = media;
         this.subscription = new WebRtcSubscription("/participants/" + id + "/media", context);
         this.secondaryMedia = secondaryMedia;
@@ -157,7 +159,6 @@ public class Participant {
      * @param role The new role for the participant.
      * @return The {@link CompletableFuture} that resolves when role changing is completed.
      */
-
     public CompletableFuture<Void> setRole(ParticipantRole role) {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
@@ -201,6 +202,74 @@ public class Participant {
     boolean updateRole(ParticipantRole role) {
         if (this.role != role) {
             this.role = role;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * Returns current layout of the participant.
+     *
+     * @return The current layout of the participant
+     */
+    public ConferenceLayout getLayout() {
+        return layout;
+    }
+
+    /**
+     * Changes the {@link ConferenceLayout} layout of the participant. The layout determines arrangement of videos in
+     * {@link Conference#getMediaStream(StreamingMode, ConferenceLayout) conference MediaStream}. The local participant
+     * can change his layout without any restrictions, whereas the layout of a remote participant can be changed by an
+     * application or {@link ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method
+     * returns a a {@link CompletableFuture} that resolves when layout changing is completed.
+     *
+     * @param layout The layout for the participant
+     * @return The {@link CompletableFuture} that resolves when layout changing is completed.
+     */
+    public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject json = new JSONObject();
+                json.put("layout", layout);
+                context.newPostCall("/participants/" + id, json).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.executeOnMainThread(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    Participant.this.layout = layout;
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't set participant layout: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return result;
+    }
+
+    boolean updateLayout(ConferenceLayout layout) {
+        if (this.layout != layout) {
+            this.layout = layout;
             return true;
         } else {
             return false;
