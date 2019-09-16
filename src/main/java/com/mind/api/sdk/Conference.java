@@ -335,7 +335,7 @@ public class Conference {
             try {
                 JSONObject json = new JSONObject();
                 json.put("name", name);
-                context.newPostCall("/", json).enqueue(new Callback() {
+                context.newPatchCall("/", json).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {

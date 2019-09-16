@@ -99,6 +99,10 @@ class ConferenceContext {
         return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build());
     }
 
+    Call newPatchCall(String relativeURI, JSONObject json) {
+        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build());
+    }
+
     WebSocket newWebSocket(WebSocketListener listener) {
         return httpClient.newWebSocket(new Request.Builder().url(conferenceURI).build(), listener);
     }
