@@ -82,7 +82,6 @@ class WebRtcSubscription {
                                 try {
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
-                                    data.put("candidates", new JSONArray());
                                     httpCall = context.newPostCall(subscribeURI, data);
                                     httpCall.enqueue(new Callback() {
 
@@ -99,19 +98,7 @@ class WebRtcSubscription {
                                                             public void onCreateSuccess(SessionDescription description) {}
 
                                                             @Override
-                                                            public void onSetSuccess() {
-                                                                context.execute(() -> {
-                                                                    try {
-                                                                        JSONArray candidates = json.getJSONArray("candidates");
-                                                                        for (int i = 0; i < candidates.length(); i++) {
-                                                                            JSONObject candidate = candidates.getJSONObject(i);
-                                                                            pc.addIceCandidate(new IceCandidate(candidate.getString("sdpMid"), candidate.getInt("sdpMLineIndex"), candidate.getString("candidate")));
-                                                                        }
-                                                                    } catch (Exception exception) {
-                                                                        recover.apply(exception);
-                                                                    }
-                                                                });
-                                                            }
+                                                            public void onSetSuccess() {}
 
                                                             @Override
                                                             public void onCreateFailure(String error) {
