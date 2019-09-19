@@ -61,7 +61,7 @@ import okhttp3.Response;
  *     // The `conference` isn't fully operational till we join it
  *     conference.join(participantToken).thenAccept((me) -> runOnUiThread(() -> {
  *         Video primaryVideo = findViewById(R.id.primaryVideo);
- *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO, ConferenceLayout.MOSAIC);
+ *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO);
  *         primaryVideo.setMediaStream(primaryStream);
  *     }));
  *     ...

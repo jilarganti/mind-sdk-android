@@ -2,8 +2,9 @@ package com.mind.api.sdk;
 
 /**
  * ConferenceLayout enumerates all available layouts for arranging videos in the conference's media stream. Currently
- * there are only two layouts: `MOSAIC` and `SELECTOR`. The local participant is choosing the layout for the conference
- * media stream whenever he is calling {@link Conference#getMediaStream} method.
+ * there are only two layouts: `MOSAIC` and `SELECTOR`. The layout of local participant can be changed with a help of
+ * {@link Me#setLayout(ConferenceLayout)} method. If local participant is a {@link ParticipantRole#MODERATOR} than he
+ * can change layout of any remote participants with {@link Participant#setLayout(ConferenceLayout)} method.
  */
 public enum ConferenceLayout {
 
