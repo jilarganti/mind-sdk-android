@@ -359,7 +359,7 @@ public class Participant {
         return secondarySubscription.getMediaStream();
     }
 
-    void stop() {
+    void destroy() {
         subscription.close();
         secondarySubscription.close();
     }

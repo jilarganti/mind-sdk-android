@@ -276,10 +276,14 @@ public class Conference {
             try {
                 if (recoveryFuture != null) {
                     recoveryFuture.cancel(false);
+                    recoveryFuture = null;
                 }
-                me.stop();
+                if (me != null) {
+                    me.destroy();
+                    me = null;
+                }
                 for (Participant participant : participants) {
-                    participant.stop();
+                    participant.destroy();
                 }
                 subscription.close();
                 if (this.ws != null) {

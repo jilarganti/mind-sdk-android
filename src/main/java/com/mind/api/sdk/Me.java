@@ -83,10 +83,10 @@ public class Me extends Participant {
     }
 
     @Override
-    void stop() {
+    void destroy() {
         publication.close(false);
         secondaryPublication.close(false);
-        super.stop();
+        super.destroy();
     }
 
 }
