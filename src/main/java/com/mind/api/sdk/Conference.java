@@ -90,14 +90,12 @@ public class Conference {
 
     // Thread-Safety: accessed only on the main thread
     private String name;
-    private ConferenceProfile profile;
     private Me me;
     private final List<Participant> participants;
     private final List<Message> messages;
     private final Map<String, Object> index;
     private String recordingURL;
     private boolean recordingStarted;
-    private ConferenceLayout layout;
 
     /**
      * Creates and returns Conference object that represents the conference with a given URL. The second
@@ -112,7 +110,6 @@ public class Conference {
         this.uri = uri.replaceFirst("/+$", "");
         this.id = this.uri.replaceFirst("^.+/", "");
         this.listener = listener;
-        this.profile = null;
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
@@ -306,14 +303,6 @@ public class Conference {
      */
     public String getId() {
         return id;
-    }
-
-    /**
-     * @deprecated This method is deprecated and will be removed soon.
-     */
-    @Deprecated
-    public ConferenceProfile getProfile() {
-        return profile;
     }
 
     /**
@@ -520,28 +509,9 @@ public class Conference {
     public MediaStream getMediaStream(StreamingMode mode) {
         if (!Objects.equals(subscription.getMode(), mode)) {
             subscription.close();
-            subscription.open(mode, new JSONObject());
+            subscription.open(mode);
         }
         return subscription.getMediaStream();
-    }
-
-    /**
-     * @deprecated Use {@link #getMediaStream(StreamingMode)} and {@link Participant#setLayout(ConferenceLayout)} instead.
-     */
-    @Deprecated
-    public MediaStream getMediaStream(StreamingMode mode, ConferenceLayout layout) {
-        try {
-            if (!Objects.equals(subscription.getMode(), mode) || layout != this.layout) {
-                this.layout = layout;
-                subscription.close();
-                JSONObject data = new JSONObject();
-                data.put("layout", layout.toString());
-                subscription.open(mode, data);
-            }
-            return subscription.getMediaStream();
-        } catch (JSONException exception) {
-            throw new RuntimeException(exception);
-        }
     }
 
     private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {
@@ -603,7 +573,6 @@ public class Conference {
 
     private void updateModelItem(String location, JSONObject json, boolean fire) throws JSONException {
         if (location.equals("/")) {
-            this.profile = ConferenceProfile.fromString(json.getString("profile"));
             if (!Objects.equals(this.name, json.getString("name"))) {
                 this.name = json.getString("name");
                 if (fire) {

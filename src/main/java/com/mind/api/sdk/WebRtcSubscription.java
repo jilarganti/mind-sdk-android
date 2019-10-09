@@ -62,13 +62,13 @@ class WebRtcSubscription {
         return mode;
     }
 
-    void open(StreamingMode mode, JSONObject data) {
+    void open(StreamingMode mode) {
         this.mode = mode;
         context.execute(() -> {
             Function<Exception, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC subscription to `" + subscribeURI + "` will be recovered in " + recoveryDelay + " seconds after a failure", exception);
                 abort();
-                recoveryFuture = context.schedule(() -> open(mode, data), this.recoveryDelay, TimeUnit.SECONDS);
+                recoveryFuture = context.schedule(() -> open(mode), this.recoveryDelay, TimeUnit.SECONDS);
                 this.recoveryDelay = Math.min(this.recoveryDelay + 1, 10);
                 return null;
             };
@@ -80,6 +80,7 @@ class WebRtcSubscription {
                         if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE) {
                             context.execute(() -> {
                                 try {
+                                    JSONObject data = new JSONObject();
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
                                     httpCall = context.newPostCall(subscribeURI, data);
