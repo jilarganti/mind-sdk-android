@@ -160,13 +160,13 @@ public class Conference {
                                 context.executeOnMainThread(() -> {
                                     try (ResponseBody body = response.body()) {
                                         if (response.isSuccessful()) {
-                                            JSONObject json = new JSONObject(body.string());
+                                            JSONObject dto = new JSONObject(body.string());
                                             if (me == null) {
-                                                me = Me.fromJSON(context, json.getJSONArray("participants").getJSONObject(0));
+                                                me = Me.fromDTO(context, dto.getJSONArray("participants").getJSONObject(0));
                                                 index.put("/participants/" + me.getId(), me);
-                                                updateEntireModel(json, false);
+                                                updateEntireModel(dto, false);
                                             } else {
-                                                updateEntireModel(json, true);
+                                                updateEntireModel(dto, true);
                                             }
                                             context.execute(() -> {
                                                 recoveryDelay = 0;
@@ -326,17 +326,16 @@ public class Conference {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
-                JSONObject json = new JSONObject();
-                json.put("name", name);
-                context.newPatchCall("/", json).enqueue(new Callback() {
+                JSONObject dto = new JSONObject();
+                dto.put("name", name);
+                context.newPatchCall("/", dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
                         context.executeOnMainThread(() -> {
                             try (ResponseBody body = response.body()) {
                                 if (response.isSuccessful()) {
-                                    JSONObject json = new JSONObject(body.string());
-                                    updateModelItem("/", json, false);
+                                    Conference.this.name = name;
                                     result.complete(null);
                                 } else {
                                     throw new IOException("Can't set conference name: " + response.code());
@@ -514,25 +513,26 @@ public class Conference {
         return subscription.getMediaStream();
     }
 
-    private void updateEntireModel(JSONObject json, boolean fire) throws JSONException {
-        updateModelItem("/", json, fire);
-        JSONArray participants = json.getJSONArray("participants");
-        // Remove missing and offline participants
-        Set<String> participantIds = new HashSet<>();
-        for (int i = 0; i < participants.length(); i++) {
-            JSONObject participant = participants.getJSONObject(i);
-            if (participant.getBoolean("online")) {
-                participantIds.add(participant.getString("id"));
+    private void updateEntireModel(JSONObject dto, boolean fire) throws JSONException {
+        updateModelItem("/", dto, fire);
+        JSONArray participantDTOs = dto.getJSONArray("participants");
+        // Build a set of IDs of online participants
+        Set<String> onlineParticipantIDs = new HashSet<>();
+        for (int i = 0; i < participantDTOs.length(); i++) {
+            JSONObject participantDTO = participantDTOs.getJSONObject(i);
+            if (participantDTO.getBoolean("online")) {
+                onlineParticipantIDs.add(participantDTO.getString("id"));
             }
         }
-        for (int i = this.participants.size() - 1; i >= 0; i--) {
-            if (!participantIds.contains(this.participants.get(i).getId())) {
-                deleteModelItem("/participants/" + this.participants.get(i).getId(), fire);
+        // Remove missing and offline participants
+        for (int i = participants.size() - 1; i >= 0; i--) {
+            if (!onlineParticipantIDs.contains(participants.get(i).getId())) {
+                deleteModelItem("/participants/" + participants.get(i).getId(), fire);
             }
         }
         // Update existent participants and add new participants
-        for (int i = 0; i < participants.length(); i++) {
-            JSONObject participantDTO = participants.getJSONObject(i);
+        for (int i = 0; i < participantDTOs.length(); i++) {
+            JSONObject participantDTO = participantDTOs.getJSONObject(i);
             if (participantDTO.getBoolean("online")) {
                 if (index.containsKey("/participants/" + participantDTO.getString("id"))) {
                     updateModelItem("/participants/" + participantDTO.getString("id"), participantDTO, fire);
@@ -542,17 +542,17 @@ public class Conference {
             }
         }
         // Add new messages
-        JSONArray messages = json.getJSONArray("messages");
-        for (int i = 0; i < messages.length(); i++) {
-            JSONObject messageDTO = messages.getJSONObject(i);
+        JSONArray messageDTOs = dto.getJSONArray("messages");
+        for (int i = 0; i < messageDTOs.length(); i++) {
+            JSONObject messageDTO = messageDTOs.getJSONObject(i);
             createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
         }
     }
 
-    private void createModelItem(String location, JSONObject json, boolean fire) throws JSONException {
+    private void createModelItem(String location, JSONObject dto, boolean fire) throws JSONException {
         if (location.startsWith("/participants/")) {
-            if (json.getBoolean("online")) {
-                Participant participant = Participant.fromJSON(context, json);
+            if (dto.getBoolean("online")) {
+                Participant participant = Participant.fromDTO(context, dto);
                 participants.add(participant);
                 index.put(location, participant);
                 if (fire) {
@@ -560,7 +560,7 @@ public class Conference {
                 }
             }
         } else if (location.startsWith("/messages/")) {
-            Message message = Message.fromJSON(json);
+            Message message = Message.fromDTO(dto);
             if (message.isPersistent()) {
                 messages.add(message);
                 index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
@@ -571,16 +571,16 @@ public class Conference {
         }
     }
 
-    private void updateModelItem(String location, JSONObject json, boolean fire) throws JSONException {
+    private void updateModelItem(String location, JSONObject dto, boolean fire) throws JSONException {
         if (location.equals("/")) {
-            if (!Objects.equals(this.name, json.getString("name"))) {
-                this.name = json.getString("name");
+            if (!Objects.equals(this.name, dto.getString("name"))) {
+                this.name = dto.getString("name");
                 if (fire) {
                     context.executeOnMainThread(() -> listener.onConferenceNameChanged(this.name));
                 }
             }
-            if (this.recordingStarted != json.getJSONObject("recording").getBoolean("started")) {
-                this.recordingStarted = json.getJSONObject("recording").getBoolean("started");
+            if (this.recordingStarted != dto.getJSONObject("recording").getBoolean("started")) {
+                this.recordingStarted = dto.getJSONObject("recording").getBoolean("started");
                 if (fire) {
                     if (this.recordingStarted) {
                         context.executeOnMainThread(() -> listener.onConferenceRecordingStarted());
@@ -590,36 +590,36 @@ public class Conference {
                 }
             }
         } else if (location.startsWith("/participants/")) {
-            if (json.getBoolean("online")) {
+            if (dto.getBoolean("online")) {
                 if (index.containsKey(location)) {
                     Participant participant = (Participant) index.get(location);
-                    if (participant.updateName(json.getString("name"))) {
+                    if (participant.updateName(dto.getString("name"))) {
                         if (fire) {
                             context.executeOnMainThread(() -> listener.onParticipantNameChanged(participant, participant.getName()));
                         }
                     }
-                    if (participant.updateRole(ParticipantRole.fromString(json.getString("role")))) {
+                    if (participant.updateRole(ParticipantRole.fromString(dto.getString("role")))) {
                         if (fire) {
                             context.executeOnMainThread(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
                         }
                     }
-                    if (participant.updateLayout(ConferenceLayout.fromString(json.getString("layout")))) {
+                    if (participant.updateLayout(ConferenceLayout.fromString(dto.getString("layout")))) {
                         if (fire) {
                             context.executeOnMainThread(() -> listener.onParticipantLayoutChanged(participant, participant.getLayout()));
                         }
                     }
-                    if (participant.updateMedia(ParticipantMedia.fromJSON(json.getJSONObject("media")))) {
+                    if (participant.updateMedia(ParticipantMedia.fromDTO(dto.getJSONObject("media")))) {
                         if (fire) {
                             context.executeOnMainThread(() -> listener.onParticipantMediaChanged(participant, participant.getMedia().isVideo(), participant.getMedia().isAudio()));
                         }
                     }
-                    if (participant.updateSecondaryMedia(ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")))) {
+                    if (participant.updateSecondaryMedia(ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")))) {
                         if (fire) {
                             context.executeOnMainThread(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.getSecondaryMedia().isVideo(), participant.getSecondaryMedia().isAudio()));
                         }
                     }
                 } else {
-                    this.createModelItem(location, json, fire);
+                    this.createModelItem(location, dto, fire);
                 }
             } else {
                 this.deleteModelItem(location, fire);

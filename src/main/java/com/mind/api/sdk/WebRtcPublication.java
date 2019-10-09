@@ -87,8 +87,8 @@ class WebRtcPublication {
                                                 context.execute(() -> {
                                                     try (ResponseBody body = response.body()) {
                                                         if (response.isSuccessful()) {
-                                                            final JSONObject json = new JSONObject(body.string());
-                                                            SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, json.getString("sdp"));
+                                                            final JSONObject dto = new JSONObject(body.string());
+                                                            SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, dto.getString("sdp"));
                                                             pc.setRemoteDescription(new SdpObserver() {
 
                                                                 @Override

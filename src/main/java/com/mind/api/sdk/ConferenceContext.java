@@ -95,12 +95,12 @@ class ConferenceContext {
         return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
     }
 
-    Call newPostCall(String relativeURI, JSONObject json) {
-        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build());
+    Call newPostCall(String relativeURI, JSONObject dto) {
+        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
     }
 
-    Call newPatchCall(String relativeURI, JSONObject json) {
-        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), json.toString())).build());
+    Call newPatchCall(String relativeURI, JSONObject dto) {
+        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
     }
 
     WebSocket newWebSocket(WebSocketListener listener) {

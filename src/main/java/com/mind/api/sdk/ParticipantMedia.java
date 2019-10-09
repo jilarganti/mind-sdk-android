@@ -7,8 +7,8 @@ import java.util.Objects;
 
 public class ParticipantMedia {
 
-    static ParticipantMedia fromJSON(JSONObject json) throws JSONException {
-        return new ParticipantMedia(json.getBoolean("audio"), json.getBoolean("video"));
+    static ParticipantMedia fromDTO(JSONObject dto) throws JSONException {
+        return new ParticipantMedia(dto.getBoolean("audio"), dto.getBoolean("video"));
     }
 
     private final boolean audio;

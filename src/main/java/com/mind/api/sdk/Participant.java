@@ -35,8 +35,8 @@ import java.util.Objects;
 @MainThread
 public class Participant {
 
-    static Participant fromJSON(ConferenceContext context, JSONObject json) throws JSONException {
-        return new Participant(context, json.getString("id"), json.getString("name"), ParticipantRole.fromString(json.getString("role")), ConferenceLayout.fromString(json.getString("layout")), ParticipantMedia.fromJSON(json.getJSONObject("media")), ParticipantMedia.fromJSON(json.getJSONObject("secondaryMedia")));
+    static Participant fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
+        return new Participant(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), ParticipantMedia.fromDTO(dto.getJSONObject("media")), ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")));
     }
 
     // Thread-Safety: immutable references to thread-safe objects
@@ -96,9 +96,9 @@ public class Participant {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
-                JSONObject json = new JSONObject();
-                json.put("name", name);
-                context.newPatchCall("/participants/" + id, json).enqueue(new Callback() {
+                JSONObject dto = new JSONObject();
+                dto.put("name", name);
+                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -163,9 +163,9 @@ public class Participant {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
-                JSONObject json = new JSONObject();
-                json.put("role", role);
-                context.newPatchCall("/participants/" + id, json).enqueue(new Callback() {
+                JSONObject dto = new JSONObject();
+                dto.put("role", role);
+                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -219,10 +219,10 @@ public class Participant {
 
     /**
      * Changes the {@link ConferenceLayout} layout of the participant. The layout determines arrangement of videos in
-     * {@link Conference#getMediaStream(StreamingMode, ConferenceLayout) conference MediaStream}. The local participant
-     * can change his layout without any restrictions, whereas the layout of a remote participant can be changed by an
-     * application or {@link ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method
-     * returns a a {@link CompletableFuture} that resolves when layout changing is completed.
+     * {@link Conference#getMediaStream(StreamingMode) conference MediaStream}. The local participant can change his
+     * layout without any restrictions, whereas the layout of a remote participant can be changed by an application or
+     * {@link ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method returns a
+     * {@link CompletableFuture} that resolves when layout changing is completed.
      *
      * @param layout The layout for the participant
      * @return The {@link CompletableFuture} that resolves when layout changing is completed.
@@ -231,9 +231,9 @@ public class Participant {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
             try {
-                JSONObject json = new JSONObject();
-                json.put("layout", layout);
-                context.newPatchCall("/participants/" + id, json).enqueue(new Callback() {
+                JSONObject dto = new JSONObject();
+                dto.put("layout", layout);
+                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {

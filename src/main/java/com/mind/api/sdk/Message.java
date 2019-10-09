@@ -5,8 +5,8 @@ import org.json.JSONObject;
 
 public class Message {
 
-    static Message fromJSON(JSONObject json) throws JSONException {
-        return new Message(json.getString("id"), json.getString("sentTo"), json.getString("sentBy"), json.getLong("sentAt"), json.getString("text"), json.getBoolean("persistent"));
+    static Message fromDTO(JSONObject dto) throws JSONException {
+        return new Message(dto.getString("id"), dto.getString("sentTo"), dto.getString("sentBy"), dto.getLong("sentAt"), dto.getString("text"), dto.getBoolean("persistent"));
     }
 
     private String id;
