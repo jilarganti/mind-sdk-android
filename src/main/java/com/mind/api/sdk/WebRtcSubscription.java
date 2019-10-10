@@ -43,7 +43,7 @@ class WebRtcSubscription {
     private PeerConnection pc;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
-    private Call httpCall;
+    private Call httpPost;
 
     private volatile StreamingMode mode;
 
@@ -82,8 +82,8 @@ class WebRtcSubscription {
                                     JSONObject data = new JSONObject();
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
-                                    httpCall = context.newHttpPost(subscribeURI, data);
-                                    httpCall.enqueue(new Callback() {
+                                    httpPost = context.newHttpPost(subscribeURI, data);
+                                    httpPost.enqueue(new Callback() {
 
                                         @Override
                                         public void onResponse(Call call, Response response) {
@@ -248,9 +248,9 @@ class WebRtcSubscription {
             pc.dispose();
             pc = null;
         }
-        if (httpCall != null) {
-            httpCall.cancel();
-            httpCall = null;
+        if (httpPost != null) {
+            httpPost.cancel();
+            httpPost = null;
         }
         mediaStream.setAudioTrack(null); // It seems that `pc.dispose()` is also disposing all the
         mediaStream.setVideoTrack(null); // tracks, so there is no need to dispose them explicitly.

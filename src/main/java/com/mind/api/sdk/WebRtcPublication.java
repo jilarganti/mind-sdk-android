@@ -37,7 +37,7 @@ class WebRtcPublication {
     private PeerConnection pc;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
-    private Call httpCall;
+    private Call httpPost;
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
 
@@ -78,8 +78,8 @@ class WebRtcPublication {
                                         JSONObject data = new JSONObject();
                                         data.put("type", "offer");
                                         data.put("sdp", pc.getLocalDescription().description);
-                                        httpCall = context.newHttpPost(publishURI, data);
-                                        httpCall.enqueue(new Callback() {
+                                        httpPost = context.newHttpPost(publishURI, data);
+                                        httpPost.enqueue(new Callback() {
 
                                             @Override
                                             public void onResponse(Call call, Response response) {
@@ -238,8 +238,8 @@ class WebRtcPublication {
         context.execute(() -> {
             abort();
             if (explicitly) {
-                httpCall = context.newHttpPost(unpublishURI, new JSONObject());
-                httpCall.enqueue(new Callback() {
+                httpPost = context.newHttpPost(unpublishURI, new JSONObject());
+                httpPost.enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -262,9 +262,9 @@ class WebRtcPublication {
             audioTransceiver = null;
             videoTransceiver = null;
         }
-        if (httpCall != null) {
-            httpCall.cancel();
-            httpCall = null;
+        if (httpPost != null) {
+            httpPost.cancel();
+            httpPost = null;
         }
         if (recoveryFuture != null) {
             recoveryFuture.cancel(false);
