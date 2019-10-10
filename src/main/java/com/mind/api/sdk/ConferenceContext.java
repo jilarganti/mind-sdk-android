@@ -91,15 +91,15 @@ class ConferenceContext {
         new Handler(listenerLooper).postDelayed(runnable, unit.toMillis(delay));
     }
 
-    Call newGetCall(String relativeURI) {
+    Call newHttpGet(String relativeURI) {
         return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
     }
 
-    Call newPostCall(String relativeURI, JSONObject dto) {
+    Call newHttpPost(String relativeURI, JSONObject dto) {
         return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
     }
 
-    Call newPatchCall(String relativeURI, JSONObject dto) {
+    Call newHttpPatch(String relativeURI, JSONObject dto) {
         return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
     }
 

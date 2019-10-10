@@ -153,7 +153,7 @@ public class Conference {
                 public void onOpened() {
                     context.execute(() -> {
                         Log.d(LOGGER_TAG, "Participant session opened");
-                        context.newGetCall("/?detailed=true").enqueue(new Callback() {
+                        context.newHttpGet("/?detailed=true").enqueue(new Callback() {
 
                             @Override
                             public void onResponse(Call call, Response response) {
@@ -328,7 +328,7 @@ public class Conference {
             try {
                 JSONObject dto = new JSONObject();
                 dto.put("name", name);
-                context.newPatchCall("/", dto).enqueue(new Callback() {
+                context.newHttpPatch("/", dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -409,7 +409,7 @@ public class Conference {
     public CompletableFuture<Void> startRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
-            context.newPostCall("/recording/start", new JSONObject()).enqueue(new Callback() {
+            context.newHttpPost("/recording/start", new JSONObject()).enqueue(new Callback() {
 
                 @Override
                 public void onResponse(Call call, Response response) {
@@ -451,7 +451,7 @@ public class Conference {
     public CompletableFuture<Void> stopRecording() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         context.execute(() -> {
-            context.newPostCall("/recording/stop", new JSONObject()).enqueue(new Callback() {
+            context.newHttpPost("/recording/stop", new JSONObject()).enqueue(new Callback() {
 
                 @Override
                 public void onResponse(Call call, Response response) {

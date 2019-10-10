@@ -98,7 +98,7 @@ public class Participant {
             try {
                 JSONObject dto = new JSONObject();
                 dto.put("name", name);
-                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
+                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -165,7 +165,7 @@ public class Participant {
             try {
                 JSONObject dto = new JSONObject();
                 dto.put("role", role);
-                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
+                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {
@@ -233,7 +233,7 @@ public class Participant {
             try {
                 JSONObject dto = new JSONObject();
                 dto.put("layout", layout);
-                context.newPatchCall("/participants/" + id, dto).enqueue(new Callback() {
+                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
 
                     @Override
                     public void onResponse(Call call, Response response) {

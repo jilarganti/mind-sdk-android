@@ -6,7 +6,6 @@ import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.AudioTrack;
@@ -83,7 +82,7 @@ class WebRtcSubscription {
                                     JSONObject data = new JSONObject();
                                     data.put("type", "offer");
                                     data.put("sdp", pc.getLocalDescription().description);
-                                    httpCall = context.newPostCall(subscribeURI, data);
+                                    httpCall = context.newHttpPost(subscribeURI, data);
                                     httpCall.enqueue(new Callback() {
 
                                         @Override

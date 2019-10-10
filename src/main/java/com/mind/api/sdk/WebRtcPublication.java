@@ -6,7 +6,6 @@ import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.DataChannel;
@@ -79,7 +78,7 @@ class WebRtcPublication {
                                         JSONObject data = new JSONObject();
                                         data.put("type", "offer");
                                         data.put("sdp", pc.getLocalDescription().description);
-                                        httpCall = context.newPostCall(publishURI, data);
+                                        httpCall = context.newHttpPost(publishURI, data);
                                         httpCall.enqueue(new Callback() {
 
                                             @Override
@@ -239,7 +238,7 @@ class WebRtcPublication {
         context.execute(() -> {
             abort();
             if (explicitly) {
-                httpCall = context.newPostCall(unpublishURI, new JSONObject());
+                httpCall = context.newHttpPost(unpublishURI, new JSONObject());
                 httpCall.enqueue(new Callback() {
 
                     @Override
