@@ -277,13 +277,35 @@ public class Participant {
     }
 
     /**
-     * Checks whether the participant is at the moment streaming primary video and audio.
-     *
-     * @return The {@link StreamingMode} value which indicates whether the participant is streaming primary media stream
-     * with video and audio or not.
+     * @deprecated Use {@link #isStreamingVideo()} and {@link #isStreamingAudio()} instead.
      */
+    @Deprecated
     public ParticipantMedia getMedia() {
         return media;
+    }
+
+    /**
+     * Checks whether the participant is at the moment streaming primary video (i.e. video taken from his camera). If
+     * both this method and {@link Participant#isStreamingAudio()}  return `false` then the participant is not at the
+     * moment streaming primary media stream to the conference at all.
+     *
+     * @return The boolean value which indicates whether the participant is streaming primary media stream with video
+     *         or not.
+     */
+    public boolean isStreamingVideo() {
+        return media.isVideo();
+    }
+
+    /**
+     * Checks whether the participant is at the moment streaming primary audio (i.e. audio taken from his microphone).
+     * If both this method and {@link Participant#isStreamingVideo()} return `false` then the participant is not at the
+     * moment streaming primary media stream to the conference at all.
+     *
+     * @return The boolean value which indicates whether the participant is streaming primary media stream with audio
+     *         or not.
+     */
+    public boolean isStreamingAudio() {
+        return media.isAudio();
     }
 
     boolean updateMedia(ParticipantMedia media) {
@@ -318,13 +340,35 @@ public class Participant {
     }
 
     /**
-     * Checks whether the participant is at the moment streaming secondary video and audio.
-     *
-     * @return The {@link StreamingMode} value which indicates whether the participant is streaming secondary media stream
-     * with video and audio or not.
+     * @deprecated Use {@link #isStreamingSecondaryVideo()} and {@link #isStreamingSecondaryAudio()} instead.
      */
+    @Deprecated
     public ParticipantMedia getSecondaryMedia() {
         return secondaryMedia;
+    }
+
+    /**
+     * Checks whether the participant is at the moment streaming secondary video (i.e. an arbitrary content with video).
+     * If both this method and {@link Participant#isStreamingSecondaryAudio()} return `false` then the participant is
+     * not at the moment streaming secondary media stream to the conference at all.
+     *
+     * @return The boolean value which indicates whether the participant is streaming secondary media stream with video
+     *         or not.
+     */
+    public boolean isStreamingSecondaryVideo() {
+        return secondaryMedia.isVideo();
+    }
+
+    /**
+     * Checks whether the participant is at the moment streaming secondary audio (i.e. an arbitrary content with audio).
+     * If both this method and {@link Participant#isStreamingSecondaryVideo()} return `false` then the participant is
+     * not at the moment streaming secondary media stream to the conference at all.
+     *
+     * @return The boolean value which indicates whether the participant is streaming secondary media stream with audio
+     *         or not.
+     */
+    public boolean isStreamingSecondaryAudio() {
+        return secondaryMedia.isAudio();
     }
 
     boolean updateSecondaryMedia(ParticipantMedia secondaryMedia) {
