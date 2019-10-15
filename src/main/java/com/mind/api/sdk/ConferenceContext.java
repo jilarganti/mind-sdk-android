@@ -32,11 +32,14 @@ class ConferenceContext {
 
     private final Looper listenerLooper = Looper.getMainLooper();
     private final String conferenceURI;
+    private final ConferenceListener listener;
+
     private volatile ScheduledExecutorService executorService;
     private volatile OkHttpClient httpClient;
 
-    ConferenceContext(String conferenceURI) {
+    ConferenceContext(String conferenceURI, ConferenceListener listener) {
         this.conferenceURI = conferenceURI;
+        this.listener = listener;
     }
 
     void prepare(String token) {
@@ -105,6 +108,58 @@ class ConferenceContext {
 
     WebSocket newWebSocket(WebSocketListener listener) {
         return httpClient.newWebSocket(new Request.Builder().url(conferenceURI).build(), listener);
+    }
+
+    void fireOnConferenceNameChanged(Conference conference) {
+        executeOnMainThread(() -> listener.onConferenceNameChanged(conference.getName()));
+    }
+
+    void fireOnConferenceRecordingStarted(Conference conference) {
+        executeOnMainThread(() -> listener.onConferenceRecordingStarted());
+    }
+
+    void fireOnConferenceRecordingStopped(Conference conference) {
+        executeOnMainThread(() -> listener.onConferenceRecordingStopped());
+    }
+
+    void fireOnConferenceEnded(Conference conference) {
+        executeOnMainThread(() -> listener.onConferenceEnded());
+    }
+
+    void fireOnParticipantJoined(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantJoined(participant));
+    }
+
+    void fireOnParticipantExited(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantExited(participant));
+    }
+
+    void fireOnParticipantExpelled(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantExpelled(participant));
+    }
+
+    void fireOnParticipantNameChanged(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantNameChanged(participant, participant.getName()));
+    }
+
+    void fireOnParticipantRoleChanged(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
+    }
+
+    void fireOnParticipantLayoutChanged(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantLayoutChanged(participant, participant.getLayout()));
+    }
+
+    void fireOnParticipantMediaChanged(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantMediaChanged(participant, participant.isStreamingVideo(), participant.isStreamingAudio()));
+    }
+
+    void fireOnParticipantSecondaryMediaChanged(Participant participant) {
+        executeOnMainThread(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.isStreamingSecondaryVideo(), participant.isStreamingSecondaryAudio()));
+    }
+
+    void fireOnMessageReceived(Message message) {
+        executeOnMainThread(() -> listener.onConferenceMessageReceived(message));
     }
 
 }

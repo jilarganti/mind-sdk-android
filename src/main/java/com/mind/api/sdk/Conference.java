@@ -79,7 +79,6 @@ public class Conference {
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
     private final String id;
-    private final ConferenceListener listener;
     private final ConferenceContext context; // We "prepare" and "release" context on the main thread only
     private final WebRtcSubscription subscription;
 
@@ -109,12 +108,11 @@ public class Conference {
     public Conference(String uri, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
         this.id = this.uri.replaceFirst("^.+/", "");
-        this.listener = listener;
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
-        context = new ConferenceContext(this.uri);
+        context = new ConferenceContext(this.uri, listener);
         subscription = new WebRtcSubscription("/media", context);
     }
 
@@ -238,16 +236,12 @@ public class Conference {
                     context.execute(() -> {
                         switch (code) {
                             case 4000:
-                                context.executeOnMainThread(() -> {
-                                    listener.onConferenceEnded();
-                                    exit();
-                                });
+                                context.fireOnConferenceEnded(Conference.this);
+                                context.executeOnMainThread(() -> exit());
                                 break;
                             case 4001:
-                                context.executeOnMainThread(() -> {
-                                    listener.onParticipantExpelled(me);
-                                    exit();
-                                });
+                                context.fireOnParticipantExpelled(me);
+                                context.executeOnMainThread(() -> exit());
                                 break;
                             default:
                                 recover.apply(new IOException("WebSocket closed: " + code));
@@ -556,7 +550,7 @@ public class Conference {
                 participants.add(participant);
                 index.put(location, participant);
                 if (fire) {
-                    context.executeOnMainThread(() -> listener.onParticipantJoined(participant));
+                    context.fireOnParticipantJoined(participant);
                 }
             }
         } else if (location.startsWith("/messages/")) {
@@ -566,7 +560,7 @@ public class Conference {
                 index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
             }
             if (fire) {
-                context.executeOnMainThread(() -> listener.onConferenceMessageReceived(message));
+                context.fireOnMessageReceived(message);
             }
         }
     }
@@ -576,16 +570,16 @@ public class Conference {
             if (!Objects.equals(this.name, dto.getString("name"))) {
                 this.name = dto.getString("name");
                 if (fire) {
-                    context.executeOnMainThread(() -> listener.onConferenceNameChanged(this.name));
+                    context.fireOnConferenceNameChanged(this);
                 }
             }
             if (this.recordingStarted != dto.getJSONObject("recording").getBoolean("started")) {
                 this.recordingStarted = dto.getJSONObject("recording").getBoolean("started");
                 if (fire) {
                     if (this.recordingStarted) {
-                        context.executeOnMainThread(() -> listener.onConferenceRecordingStarted());
+                        context.fireOnConferenceRecordingStarted(this);
                     } else {
-                        context.executeOnMainThread(() -> listener.onConferenceRecordingStopped());
+                        context.fireOnConferenceRecordingStopped(this);
                     }
                 }
             }
@@ -595,27 +589,27 @@ public class Conference {
                     Participant participant = (Participant) index.get(location);
                     if (participant.updateName(dto.getString("name"))) {
                         if (fire) {
-                            context.executeOnMainThread(() -> listener.onParticipantNameChanged(participant, participant.getName()));
+                            context.fireOnParticipantNameChanged(participant);
                         }
                     }
                     if (participant.updateRole(ParticipantRole.fromString(dto.getString("role")))) {
                         if (fire) {
-                            context.executeOnMainThread(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
+                            context.fireOnParticipantRoleChanged(participant);
                         }
                     }
                     if (participant.updateLayout(ConferenceLayout.fromString(dto.getString("layout")))) {
                         if (fire) {
-                            context.executeOnMainThread(() -> listener.onParticipantLayoutChanged(participant, participant.getLayout()));
+                            context.fireOnParticipantLayoutChanged(participant);
                         }
                     }
                     if (participant.updateMedia(ParticipantMedia.fromDTO(dto.getJSONObject("media")))) {
                         if (fire) {
-                            context.executeOnMainThread(() -> listener.onParticipantMediaChanged(participant, participant.getMedia().isVideo(), participant.getMedia().isAudio()));
+                            context.fireOnParticipantMediaChanged(participant);
                         }
                     }
                     if (participant.updateSecondaryMedia(ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")))) {
                         if (fire) {
-                            context.executeOnMainThread(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.getSecondaryMedia().isVideo(), participant.getSecondaryMedia().isAudio()));
+                            context.fireOnParticipantSecondaryMediaChanged(participant);
                         }
                     }
                 } else {
@@ -635,7 +629,7 @@ public class Conference {
                 this.participants.remove(participantIndex);
                 index.remove(location);
                 if (fire) {
-                    context.executeOnMainThread(() -> listener.onParticipantExited(participant));
+                    context.fireOnParticipantExited(participant);
                 }
             }
         }
