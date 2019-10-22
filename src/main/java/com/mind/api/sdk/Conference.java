@@ -567,56 +567,17 @@ public class Conference {
 
     private void updateModelItem(String location, JSONObject dto, boolean fire) throws JSONException {
         if (location.equals("/")) {
-            if (!Objects.equals(this.name, dto.getString("name"))) {
-                this.name = dto.getString("name");
-                if (fire) {
-                    context.fireOnConferenceNameChanged(this);
-                }
-            }
-            if (this.recordingStarted != dto.getJSONObject("recording").getBoolean("started")) {
-                this.recordingStarted = dto.getJSONObject("recording").getBoolean("started");
-                if (fire) {
-                    if (this.recordingStarted) {
-                        context.fireOnConferenceRecordingStarted(this);
-                    } else {
-                        context.fireOnConferenceRecordingStopped(this);
-                    }
-                }
-            }
+            update(dto, fire);
         } else if (location.startsWith("/participants/")) {
             if (dto.getBoolean("online")) {
                 if (index.containsKey(location)) {
                     Participant participant = (Participant) index.get(location);
-                    if (participant.updateName(dto.getString("name"))) {
-                        if (fire) {
-                            context.fireOnParticipantNameChanged(participant);
-                        }
-                    }
-                    if (participant.updateRole(ParticipantRole.fromString(dto.getString("role")))) {
-                        if (fire) {
-                            context.fireOnParticipantRoleChanged(participant);
-                        }
-                    }
-                    if (participant.updateLayout(ConferenceLayout.fromString(dto.getString("layout")))) {
-                        if (fire) {
-                            context.fireOnParticipantLayoutChanged(participant);
-                        }
-                    }
-                    if (participant.updateMedia(ParticipantMedia.fromDTO(dto.getJSONObject("media")))) {
-                        if (fire) {
-                            context.fireOnParticipantMediaChanged(participant);
-                        }
-                    }
-                    if (participant.updateSecondaryMedia(ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")))) {
-                        if (fire) {
-                            context.fireOnParticipantSecondaryMediaChanged(participant);
-                        }
-                    }
+                    participant.update(dto, fire);
                 } else {
-                    this.createModelItem(location, dto, fire);
+                    createModelItem(location, dto, fire);
                 }
             } else {
-                this.deleteModelItem(location, fire);
+                deleteModelItem(location, fire);
             }
         }
     }
@@ -630,6 +591,25 @@ public class Conference {
                 index.remove(location);
                 if (fire) {
                     context.fireOnParticipantExited(participant);
+                }
+            }
+        }
+    }
+
+    private void update(JSONObject dto, boolean fire) throws JSONException {
+        if (!Objects.equals(this.name, dto.getString("name"))) {
+            this.name = dto.getString("name");
+            if (fire) {
+                context.fireOnConferenceNameChanged(this);
+            }
+        }
+        if (this.recordingStarted != dto.getJSONObject("recording").getBoolean("started")) {
+            this.recordingStarted = dto.getJSONObject("recording").getBoolean("started");
+            if (fire) {
+                if (this.recordingStarted) {
+                    context.fireOnConferenceRecordingStarted(this);
+                } else {
+                    context.fireOnConferenceRecordingStopped(this);
                 }
             }
         }

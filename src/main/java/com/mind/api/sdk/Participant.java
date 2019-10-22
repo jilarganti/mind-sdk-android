@@ -132,15 +132,6 @@ public class Participant {
         return result;
     }
 
-    boolean updateName(String name) {
-        if (!Objects.equals(this.name, name)) {
-            this.name = name;
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     /**
      * Returns the current role of the participant. The role defines a set of operations which the participant can do.
      *
@@ -197,15 +188,6 @@ public class Participant {
             }
         });
         return result;
-    }
-
-    boolean updateRole(ParticipantRole role) {
-        if (this.role != role) {
-            this.role = role;
-            return true;
-        } else {
-            return false;
-        }
     }
 
     /**
@@ -267,15 +249,6 @@ public class Participant {
         return result;
     }
 
-    boolean updateLayout(ConferenceLayout layout) {
-        if (this.layout != layout) {
-            this.layout = layout;
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     /**
      * @deprecated Use {@link #isStreamingVideo()} and {@link #isStreamingAudio()} instead.
      */
@@ -306,15 +279,6 @@ public class Participant {
      */
     public boolean isStreamingAudio() {
         return media.isAudio();
-    }
-
-    boolean updateMedia(ParticipantMedia media) {
-        if (!Objects.equals(this.media, media)) {
-            this.media = media;
-            return true;
-        } else {
-            return false;
-        }
     }
 
     /**
@@ -371,15 +335,6 @@ public class Participant {
         return secondaryMedia.isAudio();
     }
 
-    boolean updateSecondaryMedia(ParticipantMedia secondaryMedia) {
-        if (!Objects.equals(this.secondaryMedia, secondaryMedia)) {
-            this.secondaryMedia = secondaryMedia;
-            return true;
-        } else {
-            return false;
-        }
-    }
-
     /**
      * Returns secondary {@link MediaStream} which the participant is streaming to the conference at the moment. The
      * secondary media stream is intended be used for streaming an arbitrary audio/video content, e.g. for sharing a
@@ -401,6 +356,44 @@ public class Participant {
             secondarySubscription.open(mode);
         }
         return secondarySubscription.getMediaStream();
+    }
+
+    void update(JSONObject dto, boolean fire) throws JSONException {
+        String name = dto.getString("name");
+        if (!Objects.equals(this.name, name)) {
+            this.name = name;
+            if (fire) {
+                context.fireOnParticipantNameChanged(this);
+            }
+        }
+        ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
+        if (this.role != role) {
+            this.role = role;
+            if (fire) {
+                context.fireOnParticipantRoleChanged(this);
+            }
+        }
+        ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
+        if (this.layout != layout) {
+            this.layout = layout;
+            if (fire) {
+                context.fireOnParticipantLayoutChanged(this);
+            }
+        }
+        ParticipantMedia media = ParticipantMedia.fromDTO(dto.getJSONObject("media"));
+        if (!Objects.equals(this.media, media)) {
+            this.media = media;
+            if (fire) {
+                context.fireOnParticipantMediaChanged(this);
+            }
+        }
+        ParticipantMedia secondaryMedia = ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia"));
+        if (!Objects.equals(this.secondaryMedia, secondaryMedia)) {
+            this.secondaryMedia = secondaryMedia;
+            if (fire) {
+                context.fireOnParticipantSecondaryMediaChanged(this);
+            }
+        }
     }
 
     void destroy() {
