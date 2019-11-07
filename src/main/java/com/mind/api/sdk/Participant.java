@@ -297,7 +297,6 @@ public class Participant {
      */
     public MediaStream getMediaStream(StreamingMode mode) {
         if (!Objects.equals(subscription.getMode(), mode) ) {
-            subscription.close();
             subscription.open(mode);
         }
         return subscription.getMediaStream();
@@ -352,7 +351,6 @@ public class Participant {
      */
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
         if (!Objects.equals(secondarySubscription.getMode(), mode) ) {
-            secondarySubscription.close();
             secondarySubscription.open(mode);
         }
         return secondarySubscription.getMediaStream();

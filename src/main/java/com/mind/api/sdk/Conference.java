@@ -501,7 +501,6 @@ public class Conference {
      */
     public MediaStream getMediaStream(StreamingMode mode) {
         if (!Objects.equals(subscription.getMode(), mode)) {
-            subscription.close();
             subscription.open(mode);
         }
         return subscription.getMediaStream();
