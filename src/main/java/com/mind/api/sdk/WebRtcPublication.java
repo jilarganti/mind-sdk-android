@@ -112,7 +112,7 @@ class WebRtcPublication {
 
                                                             }, description);
                                                         } else {
-                                                            throw new IOException("Can't GET conference: " + response.code());
+                                                            throw new IOException("Can't exchange session descriptions: " + response.code());
                                                         }
                                                     }
                                                     catch (Exception exception) {
