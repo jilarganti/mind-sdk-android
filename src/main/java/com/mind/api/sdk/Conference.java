@@ -582,11 +582,11 @@ public class Conference {
     }
 
     private void deleteModelItem(String location, boolean fire) {
-        if (location.startsWith("/participants/")) {
+        if (location.startsWith("/participants/") && index.containsKey(location)) {
             Participant participant = (Participant) index.get(location);
-            int participantIndex = this.participants.indexOf(participant);
+            int participantIndex = participants.indexOf(participant);
             if (participantIndex >= 0) {
-                this.participants.remove(participantIndex);
+                participants.remove(participantIndex);
                 index.remove(location);
                 if (fire) {
                     context.fireOnParticipantExited(participant);
