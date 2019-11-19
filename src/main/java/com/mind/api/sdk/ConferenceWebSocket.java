@@ -72,7 +72,7 @@ class ConferenceWebSocket {
                 }
 
                 @Override
-                public void onClosed(WebSocket ws, int code, String reason) {
+                public void onClosing(WebSocket ws, int code, String reason) {
                     context.execute(() -> {
                         if (ConferenceWebSocket.this.ws == ws) {
                             close(false);
