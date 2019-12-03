@@ -39,7 +39,7 @@ public class MindSDK {
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
             mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
                                                           new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
-                                                          new Microphone(peerConnectionFactory));
+                                                          new Microphone(application, peerConnectionFactory));
 
         }
     }

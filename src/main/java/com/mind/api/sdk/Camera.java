@@ -1,7 +1,10 @@
 package com.mind.api.sdk;
 
+import android.Manifest;
 import android.app.Application;
+import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraCharacteristics;
+import android.os.Process;
 import android.support.annotation.AnyThread;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
@@ -50,12 +53,14 @@ public class Camera {
 
     synchronized void acquire() {
         if (acquisitions == 0) {
-            surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
-            cameraCapturer = findCamera(facing);
-            videoSource = peerConnectionFactory.createVideoSource(false);
-            cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
-            cameraCapturer.startCapture(width, height, fps);
-            videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+            if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
+                surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
+                cameraCapturer = findCamera(facing);
+                videoSource = peerConnectionFactory.createVideoSource(false);
+                cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
+                cameraCapturer.startCapture(width, height, fps);
+                videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+            }
         }
         acquisitions++;
     }
@@ -66,17 +71,20 @@ public class Camera {
         }
         acquisitions--;
         if (acquisitions == 0) {
-            videoTrack.dispose();
-            cameraCapturer.dispose();
-            videoSource.dispose();
-            surfaceTextureHelper.dispose();
+            if (videoTrack != null) {
+                videoTrack.dispose();
+                videoTrack = null;
+                cameraCapturer.dispose();
+                cameraCapturer = null;
+                videoSource.dispose();
+                videoSource = null;
+                surfaceTextureHelper.dispose();
+                surfaceTextureHelper = null;
+            }
         }
     }
 
     synchronized VideoTrack getVideoTrack() {
-        if (videoTrack == null) {
-            throw new IllegalStateException(getClass().getSimpleName() + " should be acquired first");
-        }
         return videoTrack;
     }
 

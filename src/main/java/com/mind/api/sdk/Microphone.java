@@ -1,5 +1,9 @@
 package com.mind.api.sdk;
 
+import android.Manifest;
+import android.app.Application;
+import android.content.pm.PackageManager;
+import android.os.Process;
 import android.support.annotation.AnyThread;
 import org.webrtc.AudioSource;
 import org.webrtc.AudioTrack;
@@ -11,6 +15,7 @@ import java.util.UUID;
 @AnyThread
 public class Microphone {
 
+    private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
 
     private AudioSource audioSource;
@@ -18,14 +23,17 @@ public class Microphone {
 
     private int acquisitions;
 
-    Microphone(PeerConnectionFactory peerConnectionFactory) {
+    Microphone(Application application, PeerConnectionFactory peerConnectionFactory) {
+        this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
     }
 
     synchronized void acquire() {
         if (acquisitions == 0) {
-            audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
-            audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+            if (application.checkPermission(Manifest.permission.RECORD_AUDIO, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
+                audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
+                audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+            }
         }
         acquisitions++;
     }
@@ -36,15 +44,16 @@ public class Microphone {
         }
         acquisitions--;
         if (acquisitions == 0) {
-            audioTrack.dispose();
-            audioSource.dispose();
+            if (audioTrack != null) {
+                audioTrack.dispose();
+                audioTrack = null;
+                audioSource.dispose();
+                audioSource = null;
+            }
         }
     }
 
     synchronized AudioTrack getAudioTrack() {
-        if (audioTrack == null) {
-            throw new IllegalStateException(getClass().getSimpleName() + " should be acquired first");
-        }
         return audioTrack;
     }
 
