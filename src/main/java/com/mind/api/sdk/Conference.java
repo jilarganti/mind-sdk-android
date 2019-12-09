@@ -236,17 +236,26 @@ public class Conference {
                 @Override
                 public void onClosed(int code) {
                     context.execute(() -> {
-                        switch (code) {
-                            case 4000:
-                                context.fireOnConferenceEnded(Conference.this);
-                                context.executeOnMainThread(() -> exit());
-                                break;
-                            case 4001:
-                                context.fireOnParticipantExpelled(me);
-                                context.executeOnMainThread(() -> exit());
-                                break;
-                            default:
-                                recover.apply(new IOException("WebSocket closed: " + code));
+                        try {
+                            switch (code) {
+                                case 4000:
+                                    notifications.add(new JSONObject("{\"type\":\"deleted\",\"location\":\"/\"}"));
+                                    if (joined.get()) {
+                                        processNotifications();
+                                    }
+                                    break;
+                                case 4001:
+                                    notifications.add(new JSONObject("{\"type\":\"deleted\",\"location\":\"/participants/me\"}")); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+                                    if (joined.get()) {
+                                        processNotifications();
+                                    }
+                                    break;
+                                default:
+                                    recover.apply(new IOException("WebSocket closed: " + code));
+                            }
+                        }
+                        catch (JSONException exception) {
+                            recover.apply(exception);
                         }
                     });
                 }
@@ -584,7 +593,13 @@ public class Conference {
     }
 
     private void deleteModelItem(String location, boolean fire) {
-        if (location.startsWith("/participants/") && index.containsKey(location)) {
+        if (location.equals("/")) {
+            context.fireOnConferenceEnded(Conference.this);
+            context.executeOnMainThread(this::exit);
+        } else if (location.startsWith("/participants/me")) {
+            context.fireOnParticipantExpelled(me);
+            context.executeOnMainThread(this::exit);
+        } else if (location.startsWith("/participants/") && index.containsKey(location)) {
             Participant participant = (Participant) index.get(location);
             int participantIndex = participants.indexOf(participant);
             if (participantIndex >= 0) {
