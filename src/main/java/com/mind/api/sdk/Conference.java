@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,6 +87,7 @@ public class Conference {
     private ConferenceWebSocket ws;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
+    private final List<JSONObject> notifications;
 
     // Thread-Safety: accessed only on the main thread
     private String name;
@@ -112,6 +114,7 @@ public class Conference {
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
+        this.notifications = new LinkedList<>();
         context = new ConferenceContext(this.uri, listener);
         subscription = new WebRtcSubscription("/media", context);
     }
@@ -137,6 +140,7 @@ public class Conference {
                 context.execute(() -> {
                     if (joined.get()) {
                         Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
+                        notifications.clear();
                         recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                         recoveryDelay = Math.min(recoveryDelay + 1, 10);
                     } else {
@@ -171,6 +175,12 @@ public class Conference {
                                                 if (!joined.get()) {
                                                     joined.set(true);
                                                     result.complete(me);
+                                                    try {
+                                                        processNotifications();
+                                                    }
+                                                    catch (JSONException exception) {
+                                                        recover.apply(exception);
+                                                    }
                                                 }
                                             });
                                         } else {
@@ -198,17 +208,9 @@ public class Conference {
                 public void onMessageReceived(String message) {
                     context.executeOnMainThread(() -> {
                         try {
-                            JSONObject notification = new JSONObject(message);
-                            switch (notification.getString("type")) {
-                                case "created":
-                                    createModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
-                                    break;
-                                case "updated":
-                                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
-                                    break;
-                                case "deleted":
-                                    deleteModelItem(notification.getString("location"), true);
-                                    break;
+                            notifications.add(new JSONObject(message));
+                            if (joined.get()) {
+                                processNotifications();
                             }
                         }
                         catch (JSONException exception) {
@@ -277,7 +279,7 @@ public class Conference {
                     participant.destroy();
                 }
                 subscription.close();
-                if (this.ws != null) {
+                if (ws != null) {
                     ws.close();
                     ws = null;
                 }
@@ -593,6 +595,23 @@ public class Conference {
                 }
             }
         }
+    }
+
+    private void processNotifications() throws JSONException {
+        for (JSONObject notification: notifications) {
+            switch (notification.getString("type")) {
+                case "created":
+                    createModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
+                    break;
+                case "updated":
+                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
+                    break;
+                case "deleted":
+                    deleteModelItem(notification.getString("location"), true);
+                    break;
+            }
+        }
+        notifications.clear();
     }
 
     private void update(JSONObject dto, boolean fire) throws JSONException {
