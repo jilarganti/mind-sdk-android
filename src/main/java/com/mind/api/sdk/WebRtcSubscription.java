@@ -266,8 +266,10 @@ class WebRtcSubscription {
     }
 
     private void abort() {
+        mediaStream.setAudioTrack(null);
+        mediaStream.setVideoTrack(null);
         if (pc != null) {
-            pc.dispose();
+            pc.dispose(); // This also disposes all the tracks, so there is no need to dispose them explicitly.
             pc = null;
             audioTransceiver = null;
             videoTransceiver = null;
@@ -276,8 +278,6 @@ class WebRtcSubscription {
             httpPost.cancel();
             httpPost = null;
         }
-        mediaStream.setAudioTrack(null); // It seems that `pc.dispose()` is also disposing all the
-        mediaStream.setVideoTrack(null); // tracks, so there is no need to dispose them explicitly.
         if (recoveryFuture != null) {
             recoveryFuture.cancel(false);
             recoveryFuture = null;
