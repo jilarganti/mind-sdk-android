@@ -87,7 +87,7 @@ public class Conference {
     private ConferenceWebSocket ws;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
-    private final List<JSONObject> notifications;
+    private final List<String> notifications;
 
     // Thread-Safety: accessed only on the main thread
     private String name;
@@ -175,12 +175,7 @@ public class Conference {
                                                 if (!joined.get()) {
                                                     joined.set(true);
                                                     result.complete(me);
-                                                    try {
-                                                        processNotifications();
-                                                    }
-                                                    catch (JSONException exception) {
-                                                        recover.apply(exception);
-                                                    }
+                                                    processNotifications();
                                                 }
                                             });
                                         } else {
@@ -205,16 +200,11 @@ public class Conference {
                 }
 
                 @Override
-                public void onMessageReceived(String message) {
+                public void onMessageReceived(String notification) {
                     context.executeOnMainThread(() -> {
-                        try {
-                            notifications.add(new JSONObject(message));
-                            if (joined.get()) {
-                                processNotifications();
-                            }
-                        }
-                        catch (JSONException exception) {
-                            recover.apply(exception);
+                        notifications.add(notification);
+                        if (joined.get()) {
+                            processNotifications();
                         }
                     });
                 }
@@ -236,26 +226,21 @@ public class Conference {
                 @Override
                 public void onClosed(int code) {
                     context.execute(() -> {
-                        try {
-                            switch (code) {
-                                case 4000:
-                                    notifications.add(new JSONObject("{\"type\":\"deleted\",\"location\":\"/\"}"));
-                                    if (joined.get()) {
-                                        processNotifications();
-                                    }
-                                    break;
-                                case 4001:
-                                    notifications.add(new JSONObject("{\"type\":\"deleted\",\"location\":\"/participants/me\"}")); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
-                                    if (joined.get()) {
-                                        processNotifications();
-                                    }
-                                    break;
-                                default:
-                                    recover.apply(new IOException("WebSocket closed: " + code));
-                            }
-                        }
-                        catch (JSONException exception) {
-                            recover.apply(exception);
+                        switch (code) {
+                            case 4000:
+                                notifications.add("{\"type\":\"deleted\",\"location\":\"/\"}");
+                                if (joined.get()) {
+                                    processNotifications();
+                                }
+                                break;
+                            case 4001:
+                                notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+                                if (joined.get()) {
+                                    processNotifications();
+                                }
+                                break;
+                            default:
+                                recover.apply(new IOException("WebSocket closed: " + code));
                         }
                     });
                 }
@@ -612,18 +597,24 @@ public class Conference {
         }
     }
 
-    private void processNotifications() throws JSONException {
-        for (JSONObject notification: notifications) {
-            switch (notification.getString("type")) {
-                case "created":
-                    createModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
-                    break;
-                case "updated":
-                    updateModelItem(notification.getString("location"), notification.getJSONObject("resource"), true);
-                    break;
-                case "deleted":
-                    deleteModelItem(notification.getString("location"), true);
-                    break;
+    private void processNotifications() {
+        for (String notification : notifications) {
+            try {
+                JSONObject json = new JSONObject(notification);
+                switch (json.getString("type")) {
+                    case "created":
+                        createModelItem(json.getString("location"), json.getJSONObject("resource"), true);
+                        break;
+                    case "updated":
+                        updateModelItem(json.getString("location"), json.getJSONObject("resource"), true);
+                        break;
+                    case "deleted":
+                        deleteModelItem(json.getString("location"), true);
+                        break;
+                }
+            }
+            catch (JSONException exception) {
+                Log.w(LOGGER_TAG, "Can't parse notification `" + notification + "`", exception);
             }
         }
         notifications.clear();
