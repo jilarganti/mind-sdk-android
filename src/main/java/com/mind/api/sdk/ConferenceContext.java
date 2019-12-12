@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 // All methods of `ConferenceContext` except `prepare` and `destroy` are safe to be called concurrently from different
@@ -50,8 +49,7 @@ class ConferenceContext {
         // gate of Mind API doesn't support it, that's why for Android Nougat we use TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
         // key exchange algorithm which is slower but not less secure. Otherwise any HTTP connection would end up with
         // `SSLHandshakeException: Handshake failed`.
-        if (Build.VERSION.SDK_INT == 24)
-        {
+        if (Build.VERSION.SDK_INT == 24) {
             httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
         }
         httpClient = httpClientBuilder.build();
@@ -70,20 +68,28 @@ class ConferenceContext {
     }
 
     Future<?> execute(Runnable runnable) {
-        if (currentThreadContext.get() == this) {
-            try {
-                runnable.run();
-                return CompletableFuture.completedFuture(null);
-            } catch (Exception exception) {
-                return CompletableFuture.failedFuture(exception);
-            }
+        if (executorService.isShutdown()) {
+            return CompletableFuture.completedFuture(null);
         } else {
-            return executorService.submit(runnable);
+            if (currentThreadContext.get() == this) {
+                try {
+                    runnable.run();
+                    return CompletableFuture.completedFuture(null);
+                } catch (Exception exception) {
+                    return CompletableFuture.failedFuture(exception);
+                }
+            } else {
+                return executorService.submit(runnable);
+            }
         }
     }
 
-    ScheduledFuture<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
-        return executorService.schedule(runnable, delay, unit);
+    Future<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
+        if (executorService.isShutdown()) {
+            return CompletableFuture.completedFuture(null);
+        } else {
+            return executorService.schedule(runnable, delay, unit);
+        }
     }
 
     void executeOnMainThread(Runnable runnable) {
