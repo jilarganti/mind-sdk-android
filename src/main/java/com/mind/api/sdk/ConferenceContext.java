@@ -43,8 +43,8 @@ class ConferenceContext {
     synchronized void prepare(String token) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build())).addInterceptor(logging);
-        // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-        // key exchange algorithm (https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
+        // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        // key exchange algorithm (see https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
         // gate of Mind API doesn't support it, that's why for Android Nougat we use TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
         // key exchange algorithm which is slower but not less secure. Otherwise any HTTP connection would end up with
         // `SSLHandshakeException: Handshake failed`.
