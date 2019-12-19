@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.support.annotation.AnyThread;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.CipherSuite;
@@ -22,9 +23,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-// All methods of `ConferenceContext` except `prepare` and `destroy` are safe to be called concurrently from different
-// threads, `prepare` and `release` methods can be called from any thread but not in parallel with each other and not in
-// parallel with other methods of `ConferenceContext` class.
+@AnyThread
 class ConferenceContext {
 
     private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
@@ -41,7 +40,7 @@ class ConferenceContext {
         this.listener = listener;
     }
 
-    void prepare(String token) {
+    synchronized void prepare(String token) {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY);
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build())).addInterceptor(logging);
         // Android 7.0 Nougat (API level 23) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
@@ -63,28 +62,29 @@ class ConferenceContext {
         }
     }
 
-    void destroy() {
+    synchronized void destroy() {
         executorService.shutdown();
     }
 
     Future<?> execute(Runnable runnable) {
-        if (executorService.isShutdown()) {
-            return CompletableFuture.completedFuture(null);
-        } else {
-            if (currentThreadContext.get() == this) {
-                try {
-                    runnable.run();
-                    return CompletableFuture.completedFuture(null);
-                } catch (Exception exception) {
-                    return CompletableFuture.failedFuture(exception);
-                }
+        if (currentThreadContext.get() == this) {
+            try {
+                runnable.run();
+                return CompletableFuture.completedFuture(null);
+            } catch (Exception exception) {
+                return CompletableFuture.failedFuture(exception);
+            }
+        }
+        synchronized (this) {
+            if (executorService.isShutdown()) {
+                return CompletableFuture.completedFuture(null);
             } else {
                 return executorService.submit(runnable);
             }
         }
     }
 
-    Future<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
+    synchronized Future<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
         if (executorService.isShutdown()) {
             return CompletableFuture.completedFuture(null);
         } else {
