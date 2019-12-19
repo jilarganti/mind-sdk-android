@@ -45,7 +45,6 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
      */
     @UiThread
     public void setMediaStream(MediaStream stream) {
-        ThreadUtils.checkIsOnMainThread();
         if (this.stream != null) {
             if (this.stream.getVideoTrack() != null) {
                 this.stream.getVideoTrack().removeSink(this);
@@ -86,7 +85,6 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
      */
     @UiThread
     public void setScalingType(RendererCommon.ScalingType scalingType) {
-        ThreadUtils.checkIsOnMainThread();
         videoLayoutMeasure.setScalingType(scalingType);
         requestLayout();
     }
@@ -118,21 +116,18 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        ThreadUtils.checkIsOnMainThread();
         Point size = videoLayoutMeasure.measure(widthSpec, heightSpec, rotatedFrameWidth, rotatedFrameHeight);
         setMeasuredDimension(size.x, size.y);
     }
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        ThreadUtils.checkIsOnMainThread();
         eglRenderer.setLayoutAspectRatio((right - left) / (float) (bottom - top));
         getHolder().setSizeFromLayout();
     }
 
     @Override
     public void surfaceCreated(final SurfaceHolder holder) {
-        ThreadUtils.checkIsOnMainThread();
         getHolder().setSizeFromLayout();
     }
 
@@ -156,7 +151,6 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     }
 
     private void prepare(EglBase.Context sharedContext) {
-        ThreadUtils.checkIsOnMainThread();
         rotatedFrameWidth = 0;
         rotatedFrameHeight = 0;
         eglRenderer.init(sharedContext, this, EglBase.CONFIG_PLAIN, new GlRectDrawer());
