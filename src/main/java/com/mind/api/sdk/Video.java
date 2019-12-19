@@ -93,26 +93,22 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
 
     @Override
     public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {
-        post(() -> {
-            if (oldAudioTrack != null) {
-                oldAudioTrack.setEnabled(false);
-            }
-            if (newAudioTrack != null) {
-                newAudioTrack.setEnabled(true);
-            }
-        });
+        if (oldAudioTrack != null) {
+            oldAudioTrack.setEnabled(false);
+        }
+        if (newAudioTrack != null) {
+            newAudioTrack.setEnabled(true);
+        }
     }
 
     @Override
     public void onVideoTrackReplaced(VideoTrack newVideoTrack, VideoTrack oldVideoTrack) {
-        post(() -> {
-            if (oldVideoTrack != null) {
-                oldVideoTrack.removeSink(Video.this);
-            }
-            if (newVideoTrack != null) {
-                newVideoTrack.addSink(Video.this);
-            }
-        });
+        if (oldVideoTrack != null) {
+            oldVideoTrack.removeSink(Video.this);
+        }
+        if (newVideoTrack != null) {
+            newVideoTrack.addSink(Video.this);
+        }
     }
 
     @Override
