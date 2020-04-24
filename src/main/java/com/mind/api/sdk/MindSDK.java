@@ -2,7 +2,7 @@ package com.mind.api.sdk;
 
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
-import android.support.annotation.AnyThread;
+import androidx.annotation.AnyThread;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;

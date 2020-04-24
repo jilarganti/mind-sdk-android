@@ -3,7 +3,7 @@ package com.mind.api.sdk;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.support.annotation.AnyThread;
+import androidx.annotation.AnyThread;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.CipherSuite;

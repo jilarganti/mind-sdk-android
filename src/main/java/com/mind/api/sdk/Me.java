@@ -1,6 +1,6 @@
 package com.mind.api.sdk;
 
-import android.support.annotation.MainThread;
+import androidx.annotation.MainThread;
 import org.json.JSONException;
 import org.json.JSONObject;
 

@@ -1,6 +1,6 @@
 package com.mind.api.sdk;
 
-import android.support.annotation.AnyThread;
+import androidx.annotation.AnyThread;
 
 @AnyThread
 public class MediaDeviceRegistry {

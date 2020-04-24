@@ -5,7 +5,7 @@ import android.app.Application;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraCharacteristics;
 import android.os.Process;
-import android.support.annotation.AnyThread;
+import androidx.annotation.AnyThread;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
 import org.webrtc.EglBase;

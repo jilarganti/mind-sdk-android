@@ -1,7 +1,7 @@
 package com.mind.api.sdk;
 
-import android.support.annotation.MainThread;
 import android.util.Log;
+import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Function;
 import okhttp3.Call;

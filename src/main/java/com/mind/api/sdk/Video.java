@@ -2,17 +2,16 @@ package com.mind.api.sdk;
 
 import android.content.Context;
 import android.graphics.Point;
-import android.support.annotation.UiThread;
 import android.util.AttributeSet;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import androidx.annotation.UiThread;
 import org.webrtc.AudioTrack;
 import org.webrtc.EglBase;
 import org.webrtc.GlRectDrawer;
 import org.webrtc.RendererCommon;
 import org.webrtc.SurfaceEglRenderer;
-import org.webrtc.ThreadUtils;
 import org.webrtc.VideoFrame;
 import org.webrtc.VideoSink;
 import org.webrtc.VideoTrack;

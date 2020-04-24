@@ -1,6 +1,6 @@
 package com.mind.api.sdk;
 
-import android.support.annotation.MainThread;
+import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import okhttp3.Call;
 import okhttp3.Callback;

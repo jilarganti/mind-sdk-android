@@ -1,7 +1,7 @@
 package com.mind.api.sdk;
 
-import android.support.annotation.MainThread;
 import android.util.Log;
+import androidx.annotation.MainThread;
 
 /**
  * {@link ConferenceListener} interface defines a set of methods which are used for notifying {@link Me local
