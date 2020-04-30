@@ -30,7 +30,7 @@ import okhttp3.Response;
 /**
  * Conference is a virtual space where participants can communicate to each other in real-time using audio, video and
  * text. {@link Conference} class represents an existent conference from point of view of {@link Me local participant}.
- * To instantiate {@link Conference} we need an URL of the conference and optionally {@link ConferenceListener} which
+ * To instantiate {@link Conference} we need an URI of the conference and optionally {@link ConferenceListener} which
  * will be notified about all the changes in the conference:
  *
  * <pre>
@@ -99,7 +99,7 @@ public class Conference {
     private boolean recordingStarted;
 
     /**
-     * Creates and returns Conference object that represents the conference with a given URL. The second
+     * Creates and returns Conference object that represents the conference with a given URI. The second
      * argument used for registering a conference listener which will notify local participant about all the
      * actions of the remote participants. The created object isn't operational till local participant {@link
      * Conference#join joined} conference.
@@ -108,8 +108,11 @@ public class Conference {
      * @param listener The conference listener to get notifications about the actions of remote participants
      */
     public Conference(String uri, ConferenceListener listener) {
+        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
+            throw new Error("Conference URI is malformed");
+        }
         this.uri = uri.replaceFirst("/+$", "");
-        this.id = this.uri.replaceFirst("^.+/", "");
+        this.id = uri.split("/")[4];
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
