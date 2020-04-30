@@ -118,7 +118,7 @@ public class Conference {
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
         this.notifications = new LinkedList<>();
-        context = new ConferenceContext(this.uri, listener);
+        context = new ConferenceContext(this.uri, listener != null ? listener : new ConferenceListener());
         subscription = new WebRtcSubscription("/media", context);
     }
 
