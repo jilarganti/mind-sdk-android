@@ -1,8 +1,15 @@
 package com.mind.api.sdk;
 
 import androidx.annotation.MainThread;
+import java9.util.concurrent.CompletableFuture;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.io.IOException;
 
 /**
  * Participant is a human being which is taking part in the conference and communicating with other participants using
@@ -80,6 +87,139 @@ public class Me extends Participant {
             this.secondaryPublication.open(stream);
             this.secondaryMedia = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
         }
+    }
+
+    /**
+     * Sends a text message to the application.
+     *
+     * @param message The text of the message.
+     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     */
+    public CompletableFuture<Void> sendMessageToApplication(String message) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject dto = new JSONObject().put("sendTo", context.getApplicationId()).put("text", message).put("persistent", false);
+                context.newHttpPost("/messages", dto).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.executeOnMainThread(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't send message: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return result;
+    }
+
+    /**
+     * Sends a text message to a participant.
+     *
+     * @param message The text of the message.
+     * @param participant The participant which the message should be sent to.
+     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     */
+    public CompletableFuture<Void> sendMessageToParticipant(String message, Participant participant) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject dto = new JSONObject().put("sendTo", participant.getId()).put("text", message).put("persistent", false);
+                context.newHttpPost("/messages", dto).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.executeOnMainThread(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't send message: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return result;
+    }
+
+    /**
+     * Sends a text message to all in the conference, i.e. to the application and to all participants at once.
+     *
+     * @param message The text of the message.
+     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     */
+    public CompletableFuture<Void> sendMessageToAll(String message) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        context.execute(() -> {
+            try {
+                JSONObject dto = new JSONObject().put("sendTo", context.getConferenceId()).put("text", message).put("persistent", false);
+                context.newHttpPost("/messages", dto).enqueue(new Callback() {
+
+                    @Override
+                    public void onResponse(Call call, Response response) {
+                        context.executeOnMainThread(() -> {
+                            try (ResponseBody body = response.body()) {
+                                if (response.isSuccessful()) {
+                                    result.complete(null);
+                                } else {
+                                    throw new IOException("Can't send message: " + response.code());
+                                }
+                            }
+                            catch (Exception exception) {
+                                result.completeExceptionally(exception);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(Call call, IOException exception) {
+                        context.execute(() -> {
+                            result.completeExceptionally(exception);
+                        });
+                    }
+
+                });
+            } catch (JSONException exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        return result;
     }
 
     @Override

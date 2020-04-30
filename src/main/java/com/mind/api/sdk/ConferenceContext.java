@@ -39,6 +39,15 @@ class ConferenceContext {
         this.listener = listener;
     }
 
+    String getApplicationId() {
+        return conferenceURI.split("/")[3];
+
+    }
+
+    String getConferenceId() {
+        return conferenceURI.split("/")[4];
+    }
+
     synchronized void prepare(String token) {
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build()));
         // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384

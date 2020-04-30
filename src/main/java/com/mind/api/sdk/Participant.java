@@ -40,7 +40,7 @@ public class Participant {
     }
 
     // Thread-Safety: immutable references to thread-safe objects
-    private final ConferenceContext context;
+    final ConferenceContext context;
     private final WebRtcSubscription subscription;
     private final WebRtcSubscription secondarySubscription;
 

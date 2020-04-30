@@ -79,7 +79,6 @@ public class Conference {
 
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
-    private final String id;
     private final ConferenceContext context; // We "prepare" and "release" context on the main thread only
     private final WebRtcSubscription subscription;
 
@@ -112,7 +111,6 @@ public class Conference {
             throw new Error("Conference URI is malformed");
         }
         this.uri = uri.replaceFirst("/+$", "");
-        this.id = uri.split("/")[4];
         this.name = null;
         this.participants = new ArrayList<>();
         this.messages = new ArrayList<>();
@@ -295,7 +293,7 @@ public class Conference {
      * @return The ID of the conference.
      */
     public String getId() {
-        return id;
+        return context.getConferenceId();
     }
 
     /**
