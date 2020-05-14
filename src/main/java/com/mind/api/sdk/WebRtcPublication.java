@@ -65,16 +65,14 @@ class WebRtcPublication {
             };
             try {
                 if (this.pc == null) {
-                    AtomicBoolean negotiationNeeded = new AtomicBoolean(true);
                     abort();
                     pc = MindSDK.createPeerConnection(new PeerConnection.Observer() {
 
                         @Override
                         public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
-                            if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && negotiationNeeded.get()) {
-                                context.execute(() -> {
+                            context.execute(() -> {
+                                if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        negotiationNeeded.set(false);
                                         JSONObject data = new JSONObject();
                                         data.put("type", "offer");
                                         data.put("sdp", pc.getLocalDescription().description);
@@ -134,8 +132,8 @@ class WebRtcPublication {
                                     } catch (JSONException exception) {
                                         recover.apply(exception);
                                     }
-                                });
-                            }
+                                }
+                            });
                         }
 
                         @Override
@@ -155,7 +153,6 @@ class WebRtcPublication {
                         @Override
                         public void onRenegotiationNeeded() {
                             context.execute(() -> {
-                                negotiationNeeded.set(true);
                                 pc.createOffer(new SdpObserver() {
 
                                     @Override
