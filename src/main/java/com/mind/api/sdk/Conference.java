@@ -4,9 +4,6 @@ import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Function;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -24,8 +21,6 @@ import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-
-import okhttp3.Response;
 
 /**
  * Conference is a virtual space where participants can communicate to each other in real-time using audio, video and
@@ -137,7 +132,7 @@ public class Conference {
         context.prepare(token);
         context.execute(() -> {
             final AtomicBoolean joined = new AtomicBoolean();
-            Function<Exception, Void> recover = (exception) -> {
+            Function<Throwable, Void> recover = (exception) -> {
                 context.execute(() -> {
                     if (joined.get()) {
                         Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
@@ -154,49 +149,31 @@ public class Conference {
 
                 @Override
                 public void onOpened() {
-                    context.execute(() -> {
-                        Log.d(LOGGER_TAG, "Participant session opened");
-                        context.newHttpGet("/?detailed=true").enqueue(new Callback() {
-
-                            @Override
-                            public void onResponse(Call call, Response response) {
-                                context.executeOnMainThread(() -> {
-                                    try (ResponseBody body = response.body()) {
-                                        if (response.isSuccessful()) {
-                                            JSONObject dto = new JSONObject(body.string());
-                                            if (me == null) {
-                                                me = Me.fromDTO(context, dto.getJSONArray("participants").getJSONObject(0));
-                                                index.put("/participants/" + me.getId(), me);
-                                                updateEntireModel(dto, false);
-                                            } else {
-                                                updateEntireModel(dto, true);
-                                            }
-                                            context.execute(() -> {
-                                                recoveryDelay = 0;
-                                                if (!joined.get()) {
-                                                    joined.set(true);
-                                                    result.complete(me);
-                                                    processNotifications();
-                                                }
-                                            });
-                                        } else {
-                                            throw new IOException("Can't get conference: " + response.code());
-                                        }
-                                    }
-                                    catch (Exception exception) {
-                                        recover.apply(exception);
-                                    }
-                                });
+                    Log.d(LOGGER_TAG, "Participant session opened");
+                    context.newHttpGet("/?detailed=true").thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+                        try {
+                            if (me == null) {
+                                me = Me.fromDTO(context, responseDTO.getJSONArray("participants").getJSONObject(0));
+                                index.put("/participants/" + me.getId(), me);
+                                updateEntireModel(responseDTO, false);
+                            } else {
+                                updateEntireModel(responseDTO, true);
                             }
-
-                            @Override
-                            public void onFailure(Call call, IOException exception) {
-                                context.execute(() -> {
-                                    recover.apply(exception);
-                                });
-                            }
-
-                        });
+                            context.execute(() -> {
+                                recoveryDelay = 0;
+                                if (!joined.get()) {
+                                    joined.set(true);
+                                    result.complete(me);
+                                    processNotifications();
+                                }
+                            });
+                        }
+                        catch (Exception exception) {
+                            recover.apply(exception);
+                        }
+                    })).exceptionally((exception) -> {
+                        recover.apply(exception);
+                        return null;
                     });
                 }
 
@@ -314,43 +291,14 @@ public class Conference {
      * @return The {@link CompletableFuture} that resolves when the renaming is completed
      */
     public CompletableFuture<Void> setName(String name) {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            try {
-                JSONObject dto = new JSONObject();
-                dto.put("name", name);
-                context.newHttpPatch("/", dto).enqueue(new Callback() {
-
-                    @Override
-                    public void onResponse(Call call, Response response) {
-                        context.executeOnMainThread(() -> {
-                            try (ResponseBody body = response.body()) {
-                                if (response.isSuccessful()) {
-                                    Conference.this.name = name;
-                                    result.complete(null);
-                                } else {
-                                    throw new IOException("Can't set conference name: " + response.code());
-                                }
-                            }
-                            catch (Exception exception) {
-                                result.completeExceptionally(exception);
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onFailure(Call call, IOException exception) {
-                        context.execute(() -> {
-                            result.completeExceptionally(exception);
-                        });
-                    }
-
-                });
-            } catch (JSONException exception) {
-                result.completeExceptionally(exception);
-            }
-        });
-        return result;
+        try {
+            JSONObject requestDTO = new JSONObject().put("name", name);
+            return context.newHttpPatch("/", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+                Conference.this.name = name;
+            }));
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
     }
 
     /**
@@ -398,37 +346,10 @@ public class Conference {
      * @return The {@link CompletableFuture} that resolves when the operation is completed.
      */
     public CompletableFuture<Void> startRecording() {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            context.newHttpPost("/recording/start", new JSONObject()).enqueue(new Callback() {
-
-                @Override
-                public void onResponse(Call call, Response response) {
-                    context.executeOnMainThread(() -> {
-                        try (ResponseBody body = response.body()) {
-                            if (response.isSuccessful()) {
-                                recordingStarted = true;
-                                result.complete(null);
-                            } else {
-                                throw new IOException("Can't start conference recording: " + response.code());
-                            }
-                        }
-                        catch (Exception exception) {
-                            result.completeExceptionally(exception);
-                        }
-                    });
-                }
-
-                @Override
-                public void onFailure(Call call, IOException exception) {
-                    context.execute(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-
-            });
-        });
-        return result;
+        JSONObject requestDTO = new JSONObject();
+        return context.newHttpPost("/recording/start", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            recordingStarted = true;
+        }));
     }
 
     /**
@@ -440,37 +361,10 @@ public class Conference {
      * @return The {@link CompletableFuture} that resolves when the operation is completed.
      */
     public CompletableFuture<Void> stopRecording() {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            context.newHttpPost("/recording/stop", new JSONObject()).enqueue(new Callback() {
-
-                @Override
-                public void onResponse(Call call, Response response) {
-                    context.executeOnMainThread(() -> {
-                        try (ResponseBody body = response.body()) {
-                            if (response.isSuccessful()) {
-                                recordingStarted = false;
-                                result.complete(null);
-                            } else {
-                                throw new IOException("Can't stop conference recording: " + response.code());
-                            }
-                        }
-                        catch (Exception exception) {
-                            result.completeExceptionally(exception);
-                        }
-                    });
-                }
-
-                @Override
-                public void onFailure(Call call, IOException exception) {
-                    context.execute(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-
-            });
-        });
-        return result;
+        JSONObject requestDTO = new JSONObject();
+        return context.newHttpPost("/recording/stop", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            recordingStarted = false;
+        }));
     }
 
     /**

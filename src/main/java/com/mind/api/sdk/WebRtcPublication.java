@@ -3,9 +3,6 @@ package com.mind.api.sdk;
 import android.util.Log;
 import java9.util.function.Function;
 import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.DataChannel;
@@ -18,10 +15,8 @@ import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
-import java.io.IOException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 // Thread-Safety: any public method can be called on any thread
 class WebRtcPublication {
@@ -56,7 +51,7 @@ class WebRtcPublication {
     void open(MediaStream mediaStream) {
         this.mediaStream = mediaStream;
         context.execute(() -> {
-            Function<Exception, Void> recover = (exception) -> {
+            Function<Throwable, Void> recover = (exception) -> {
                 Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` will be recovered in " + recoveryDelay +  " seconds after a failure", exception);
                 abort();
                 recoveryFuture = context.schedule(() -> open(this.mediaStream), this.recoveryDelay, TimeUnit.SECONDS);
@@ -72,61 +67,41 @@ class WebRtcPublication {
                             context.execute(() -> {
                                 if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        JSONObject data = new JSONObject();
-                                        data.put("type", "offer");
-                                        data.put("sdp", pc.getLocalDescription().description);
-                                        httpPost = context.newHttpPost(publishURI, data);
-                                        httpPost.enqueue(new Callback() {
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
+                                        context.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> context.execute(() -> {
+                                            try {
+                                                SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
+                                                pc.setRemoteDescription(new SdpObserver() {
 
-                                            @Override
-                                            public void onResponse(Call call, Response response) {
-                                                context.execute(() -> {
-                                                    try (ResponseBody body = response.body()) {
-                                                        if (response.isSuccessful()) {
-                                                            final JSONObject dto = new JSONObject(body.string());
-                                                            SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, dto.getString("sdp"));
-                                                            pc.setRemoteDescription(new SdpObserver() {
+                                                    @Override
+                                                    public void onCreateSuccess(SessionDescription description) {}
 
-                                                                @Override
-                                                                public void onCreateSuccess(SessionDescription description) {}
+                                                    @Override
+                                                    public void onSetSuccess() {}
 
-                                                                @Override
-                                                                public void onSetSuccess() {}
-
-                                                                @Override
-                                                                public void onCreateFailure(String error) {
-                                                                    context.execute(() -> {
-                                                                        recover.apply(new RuntimeException("Can't create remote session description: " + error));
-                                                                    });
-                                                                }
-
-                                                                @Override
-                                                                public void onSetFailure(String error) {
-                                                                    context.execute(() -> {
-                                                                        recover.apply(new RuntimeException("Can't set remote session description: " + error));
-                                                                    });
-                                                                }
-
-                                                            }, description);
-                                                        } else {
-                                                            throw new IOException("Can't exchange session descriptions: " + response.code());
-                                                        }
+                                                    @Override
+                                                    public void onCreateFailure(String error) {
+                                                        context.execute(() -> {
+                                                            recover.apply(new RuntimeException("Can't create remote session description: " + error));
+                                                        });
                                                     }
-                                                    catch (Exception exception) {
-                                                        recover.apply(exception);
+
+                                                    @Override
+                                                    public void onSetFailure(String error) {
+                                                        context.execute(() -> {
+                                                            recover.apply(new RuntimeException("Can't set remote session description: " + error));
+                                                        });
                                                     }
-                                                });
+
+                                                }, description);
+                                            } catch (Exception exception) {
+                                                recover.apply(exception);
                                             }
-
-                                            @Override
-                                            public void onFailure(Call call, IOException exception) {
-                                                context.execute(() -> {
-                                                    if (!call.isCanceled()) {
-                                                        recover.apply(exception);
-                                                    }
-                                                });
-                                            }
-
+                                        })).exceptionally((exception) -> {
+                                            context.execute(() -> {
+                                                recover.apply(exception);
+                                            });
+                                            return null;
                                         });
                                     } catch (JSONException exception) {
                                         recover.apply(exception);
@@ -234,18 +209,7 @@ class WebRtcPublication {
         context.execute(() -> {
             abort();
             if (explicitly) {
-                httpPost = context.newHttpPost(unpublishURI, new JSONObject());
-                httpPost.enqueue(new Callback() {
-
-                    @Override
-                    public void onResponse(Call call, Response response) {
-                        response.close();
-                    }
-
-                    @Override
-                    public void onFailure(Call call, IOException exception) {}
-
-                });
+                context.newHttpPost(unpublishURI, new JSONObject(), httpPost -> WebRtcPublication.this.httpPost = httpPost);
             }
             this.recoveryDelay = 0;
         });

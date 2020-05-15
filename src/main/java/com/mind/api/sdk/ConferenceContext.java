@@ -5,17 +5,22 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.AnyThread;
 import java9.util.concurrent.CompletableFuture;
+import java9.util.function.Consumer;
 import okhttp3.Call;
+import okhttp3.Callback;
 import okhttp3.CipherSuite;
 import okhttp3.ConnectionSpec;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -107,16 +112,115 @@ class ConferenceContext {
         new Handler(listenerLooper).postDelayed(runnable, unit.toMillis(delay));
     }
 
-    Call newHttpGet(String relativeURI) {
-        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
+    CompletableFuture<JSONObject> newHttpGet(String relativeURI) {
+        return newHttpGet(relativeURI, null);
     }
 
-    Call newHttpPost(String relativeURI, JSONObject dto) {
-        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+    CompletableFuture<JSONObject> newHttpGet(String relativeURI, Consumer<Call> cancellation) {
+        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
+        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
+        if (cancellation != null) {
+            cancellation.accept(call);
+        }
+        call.enqueue(new Callback() {
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try (ResponseBody body = response.body()) {
+                    if (response.isSuccessful()) {
+                        String content = body.string().trim();
+                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                    } else {
+                        throw new IOException("Can't GET " + conferenceURI + relativeURI + ": " + response.code());
+                    }
+                } catch (Exception exception) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+            @Override
+            public void onFailure(Call call, IOException exception) {
+                if (!call.isCanceled()) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+        });
+        return result;
     }
 
-    Call newHttpPatch(String relativeURI, JSONObject dto) {
-        return httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+    CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto) {
+        return newHttpPost(relativeURI, dto, null);
+    }
+
+    CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
+        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
+        if (cancellation != null) {
+            cancellation.accept(call);
+        }
+        call.enqueue(new Callback() {
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try (ResponseBody body = response.body()) {
+                    if (response.isSuccessful()) {
+                        String content = body.string().trim();
+                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                    } else {
+                        throw new IOException("Can't POST to " + conferenceURI + relativeURI + ": " + response.code());
+                    }
+                } catch (Exception exception) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+            @Override
+            public void onFailure(Call call, IOException exception) {
+                if (!call.isCanceled()) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+        });
+        return result;
+    }
+
+    CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto) {
+        return newHttpPatch(relativeURI, dto, null);
+    }
+
+    CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
+        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
+        if (cancellation != null) {
+            cancellation.accept(call);
+        }
+        call.enqueue(new Callback() {
+
+            @Override
+            public void onResponse(Call call, Response response) {
+                try (ResponseBody body = response.body()) {
+                    if (response.isSuccessful()) {
+                        String content = body.string().trim();
+                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                    } else {
+                        throw new IOException("Can't PATCH " + conferenceURI + relativeURI + ": " + response.code());
+                    }
+                } catch (Exception exception) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+            @Override
+            public void onFailure(Call call, IOException exception) {
+                if (!call.isCanceled()) {
+                    result.completeExceptionally(exception);
+                }
+            }
+
+        });
+        return result;
     }
 
     WebSocket newWebSocket(WebSocketListener listener) {

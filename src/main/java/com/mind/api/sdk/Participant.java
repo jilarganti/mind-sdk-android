@@ -2,14 +2,9 @@ package com.mind.api.sdk;
 
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.IOException;
 import java.util.Objects;
 
 /**
@@ -93,43 +88,14 @@ public class Participant {
      * @return The {@link CompletableFuture} that resolves when renaming is completed.
      */
     public CompletableFuture<Void> setName(String name) {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            try {
-                JSONObject dto = new JSONObject();
-                dto.put("name", name);
-                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
-
-                    @Override
-                    public void onResponse(Call call, Response response) {
-                        context.executeOnMainThread(() -> {
-                            try (ResponseBody body = response.body()) {
-                                if (response.isSuccessful()) {
-                                    Participant.this.name = name;
-                                    result.complete(null);
-                                } else {
-                                    throw new IOException("Can't set participant name: " + response.code());
-                                }
-                            }
-                            catch (Exception exception) {
-                                result.completeExceptionally(exception);
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onFailure(Call call, IOException exception) {
-                        context.execute(() -> {
-                            result.completeExceptionally(exception);
-                        });
-                    }
-
-                });
-            } catch (JSONException exception) {
-                result.completeExceptionally(exception);
-            }
-        });
-        return result;
+        try {
+            JSONObject requestDTO = new JSONObject().put("name", name);
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+                Participant.this.name = name;
+            }));
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
     }
 
     /**
@@ -151,43 +117,14 @@ public class Participant {
      * @return The {@link CompletableFuture} that resolves when role changing is completed.
      */
     public CompletableFuture<Void> setRole(ParticipantRole role) {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            try {
-                JSONObject dto = new JSONObject();
-                dto.put("role", role);
-                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
-
-                    @Override
-                    public void onResponse(Call call, Response response) {
-                        context.executeOnMainThread(() -> {
-                            try (ResponseBody body = response.body()) {
-                                if (response.isSuccessful()) {
-                                    Participant.this.role = role;
-                                    result.complete(null);
-                                } else {
-                                    throw new IOException("Can't set participant role: " + response.code());
-                                }
-                            }
-                            catch (Exception exception) {
-                                result.completeExceptionally(exception);
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onFailure(Call call, IOException exception) {
-                        context.execute(() -> {
-                            result.completeExceptionally(exception);
-                        });
-                    }
-
-                });
-            } catch (JSONException exception) {
-                result.completeExceptionally(exception);
-            }
-        });
-        return result;
+        try {
+            JSONObject requestDTO = new JSONObject().put("role", role);
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+                Participant.this.role = role;
+            }));
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
     }
 
     /**
@@ -210,43 +147,14 @@ public class Participant {
      * @return The {@link CompletableFuture} that resolves when layout changing is completed.
      */
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            try {
-                JSONObject dto = new JSONObject();
-                dto.put("layout", layout);
-                context.newHttpPatch("/participants/" + id, dto).enqueue(new Callback() {
-
-                    @Override
-                    public void onResponse(Call call, Response response) {
-                        context.executeOnMainThread(() -> {
-                            try (ResponseBody body = response.body()) {
-                                if (response.isSuccessful()) {
-                                    Participant.this.layout = layout;
-                                    result.complete(null);
-                                } else {
-                                    throw new IOException("Can't set participant layout: " + response.code());
-                                }
-                            }
-                            catch (Exception exception) {
-                                result.completeExceptionally(exception);
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onFailure(Call call, IOException exception) {
-                        context.execute(() -> {
-                            result.completeExceptionally(exception);
-                        });
-                    }
-
-                });
-            } catch (JSONException exception) {
-                result.completeExceptionally(exception);
-            }
-        });
-        return result;
+        try {
+            JSONObject requestDTO = new JSONObject().put("layout", layout);
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+                Participant.this.layout = layout;
+            }));
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
     }
 
     /**
