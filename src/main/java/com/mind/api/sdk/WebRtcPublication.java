@@ -65,7 +65,6 @@ class WebRtcPublication {
             };
             try {
                 if (this.pc == null) {
-                    abort();
                     pc = MindSDK.createPeerConnection(new PeerConnection.Observer() {
 
                         @Override
