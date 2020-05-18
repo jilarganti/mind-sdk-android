@@ -56,9 +56,9 @@ public class Participant {
         this.role = role;
         this.layout = layout;
         this.media = media;
-        this.subscription = new WebRtcSubscription("/participants/" + id + "/media", context);
+        this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media");
         this.secondaryMedia = secondaryMedia;
-        this.secondarySubscription = new WebRtcSubscription("/participants/" + id + "/secondaryMedia", context);
+        this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia");
     }
 
     /**

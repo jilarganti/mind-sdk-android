@@ -54,7 +54,7 @@ class WebRtcSubscription {
     private RtpTransceiver videoTransceiver;
     private StreamingMode mode;
 
-    WebRtcSubscription(String mediaURI, ConferenceContext context) {
+    WebRtcSubscription(ConferenceContext context, String mediaURI) {
         this.subscribeURI = mediaURI + "/subscribe";
         this.context = context;
         this.mode = new StreamingMode(false, false);

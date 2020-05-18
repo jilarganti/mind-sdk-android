@@ -34,8 +34,8 @@ public class Me extends Participant {
 
     private Me(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
         super(context, id, name, role, layout, media, secondaryMedia);
-        this.publication = new WebRtcPublication("/participants/" + id + "/media", context);
-        this.secondaryPublication = new WebRtcPublication("/participants/" + id + "/secondaryMedia", context);
+        this.publication = new WebRtcPublication(context, "/participants/" + id + "/media");
+        this.secondaryPublication = new WebRtcPublication(context, "/participants/" + id + "/secondaryMedia");
     }
 
     @Override

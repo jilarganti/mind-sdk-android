@@ -42,7 +42,7 @@ class WebRtcPublication {
     private RtpTransceiver videoTransceiver;
     private MediaStream mediaStream;
 
-    WebRtcPublication(String mediaURI, ConferenceContext context) {
+    WebRtcPublication(ConferenceContext context, String mediaURI) {
         this.publishURI = mediaURI + "/publish";
         this.unpublishURI = mediaURI + "/unpublish";
         this.context = context;
