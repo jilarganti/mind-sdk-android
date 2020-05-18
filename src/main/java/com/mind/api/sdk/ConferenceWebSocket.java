@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import androidx.annotation.MainThread;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
@@ -8,11 +9,13 @@ import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-// Thread-Safety: any public method can be called on any thread
+@MainThread
 class ConferenceWebSocket {
 
+    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceContext context;
 
+    // Thread-Safety: accessed on the main thread only
     private WebSocket ws;
     private Future<?> pingFuture;
     private boolean stagnated;
@@ -32,56 +35,64 @@ class ConferenceWebSocket {
     void onClosed(int code) {}
 
     void open() {
-        context.execute(() -> {
-            close(false);
-            ws = context.newWebSocket(new WebSocketListener() {
+        close(false);
+        ws = context.newWebSocket(new WebSocketListener() {
 
-                @Override
-                public void onOpen(WebSocket ws, Response response) {
-                    context.execute(() -> {
-                        if (ConferenceWebSocket.this.ws == ws) {
-                            onMessage(ws, "pong");
-                            ConferenceWebSocket.this.onOpened();
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+                context.executeOnMainThread(() -> {
+                    if (ConferenceWebSocket.this.ws == ws) {
+                        onMessage(ws, "pong");
+                        ConferenceWebSocket.this.onOpened();
+                    }
+                });
+            }
+
+            @Override
+            public void onMessage(WebSocket ws, String text) {
+                context.executeOnMainThread(() -> {
+                    if (ConferenceWebSocket.this.ws == ws) {
+                        if (stagnated) {
+                            stagnated = false;
+                            ConferenceWebSocket.this.onRecovered();
                         }
-                    });
-                }
-
-                @Override
-                public void onMessage(WebSocket ws, String text) {
-                    context.execute(() -> {
-                        if (ConferenceWebSocket.this.ws == ws) {
-                            if (stagnated) {
-                                stagnated = false;
-                                ConferenceWebSocket.this.onRecovered();
-                            }
-                            if (pingFuture != null) {
-                                pingFuture.cancel(false);
-                            }
-                            pingFuture = context.schedule(() -> {
-                                ws.send("ping");
-                                pingFuture = context.schedule(() -> {
-                                    stagnated = true;
-                                    ConferenceWebSocket.this.onStagnated();
-                                }, 5, TimeUnit.SECONDS);
+                        if (pingFuture != null) {
+                            pingFuture.cancel(false);
+                        }
+                        pingFuture = context.scheduleOnMainThread(() -> {
+                            ws.send("ping");
+                            pingFuture = context.scheduleOnMainThread(() -> {
+                                stagnated = true;
+                                ConferenceWebSocket.this.onStagnated();
                             }, 5, TimeUnit.SECONDS);
-                            if (!Objects.equals(text, "pong")) {
-                                ConferenceWebSocket.this.onMessageReceived(text);
-                            }
+                        }, 5, TimeUnit.SECONDS);
+                        if (!Objects.equals(text, "pong")) {
+                            ConferenceWebSocket.this.onMessageReceived(text);
                         }
-                    });
-                }
+                    }
+                });
+            }
 
-                @Override
-                public void onClosing(WebSocket ws, int code, String reason) {
-                    context.execute(() -> {
-                        if (ConferenceWebSocket.this.ws == ws) {
-                            close(false);
-                            ConferenceWebSocket.this.onClosed(code);
-                        }
-                    });
-                }
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+                context.executeOnMainThread(() -> {
+                    if (ConferenceWebSocket.this.ws == ws) {
+                        close(false);
+                        ConferenceWebSocket.this.onClosed(code);
+                    }
+                });
+            }
 
-            });
+            @Override
+            public void onFailure(WebSocket ws, Throwable exception, Response response) {
+                context.executeOnMainThread(() -> {
+                    if (ConferenceWebSocket.this.ws == ws) {
+                        close(false);
+                        ConferenceWebSocket.this.onClosed(1006);
+                    }
+                });
+            }
+
         });
     }
 
@@ -90,18 +101,16 @@ class ConferenceWebSocket {
     }
 
     private void close(boolean close) {
-        context.execute(() -> {
-            if (ws != null) {
-                if (pingFuture != null) {
-                    pingFuture.cancel(false);
-                    pingFuture = null;
-                }
-                if (close) {
-                    ws.close(1000, null);
-                }
-                ws = null;
+        if (ws != null) {
+            if (pingFuture != null) {
+                pingFuture.cancel(false);
+                pingFuture = null;
             }
-        });
+            if (close) {
+                ws.close(1000, null);
+            }
+            ws = null;
+        }
     }
 
 }

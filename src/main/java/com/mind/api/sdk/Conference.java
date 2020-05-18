@@ -3,7 +3,7 @@ package com.mind.api.sdk;
 import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
-import java9.util.function.Function;
+import java9.util.function.Consumer;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <pre>
  *     // The `conference` isn't fully operational till we join it
- *     conference.join(participantToken).thenAccept((me) -> runOnUiThread(() -> {
+ *     conference.join(participantToken).thenAccept((me) -> {
  *         Video primaryVideo = findViewById(R.id.primaryVideo);
  *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO);
  *         primaryVideo.setMediaStream(primaryStream);
@@ -74,16 +74,16 @@ public class Conference {
 
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
-    private final ConferenceContext context; // We "prepare" and "release" context on the main thread only
     private final WebRtcSubscription subscription;
 
-    // Thread-Safety: accessed only on the context thread
+    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
+    private final ConferenceContext context;
+
+    // Thread-Safety: accessed on the main thread only
     private ConferenceWebSocket ws;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
     private final List<String> notifications;
-
-    // Thread-Safety: accessed only on the main thread
     private String name;
     private Me me;
     private final List<Participant> participants;
@@ -124,108 +124,93 @@ public class Conference {
      * till we {@link Conference#exit() exit} the conference.
      *
      * @param token The token of the participant on behalf of whom we are joining the conference.
-     * @return The {@link CompletableFuture} that resolves to {@link Me}.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) to {@link Me}.
      */
     public CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
         recordingURL = this.uri + "/recording?access_token=" + token;
         context.prepare(token);
-        context.execute(() -> {
-            final AtomicBoolean joined = new AtomicBoolean();
-            Function<Throwable, Void> recover = (exception) -> {
-                context.execute(() -> {
-                    if (joined.get()) {
-                        Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
-                        notifications.clear();
-                        recoveryFuture = context.schedule(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
-                        recoveryDelay = Math.min(recoveryDelay + 1, 10);
-                    } else {
-                        result.completeExceptionally(exception);
+        final AtomicBoolean joined = new AtomicBoolean();
+        Consumer<Throwable> recover = (exception) -> {
+            if (joined.get()) {
+                Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
+                notifications.clear();
+                recoveryFuture = context.scheduleOnMainThread(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
+                recoveryDelay = Math.min(recoveryDelay + 1, 10);
+            } else {
+                result.completeExceptionally(exception);
+            }
+        };
+        ws = new ConferenceWebSocket(context) {
+
+            @Override
+            public void onOpened() {
+                Log.d(LOGGER_TAG, "Participant session opened");
+                context.newHttpGet("/?detailed=true").thenAccept((responseDTO) -> {
+                    try {
+                        if (me == null) {
+                            me = Me.fromDTO(context, responseDTO.getJSONArray("participants").getJSONObject(0));
+                            index.put("/participants/" + me.getId(), me);
+                            updateEntireModel(responseDTO, false);
+                        } else {
+                            updateEntireModel(responseDTO, true);
+                        }
+                        recoveryDelay = 0;
+                        if (!joined.get()) {
+                            joined.set(true);
+                            result.complete(me);
+                            processNotifications();
+                        }
                     }
+                    catch (Exception exception) {
+                        recover.accept(exception);
+                    }
+                }).exceptionally((exception) -> {
+                    recover.accept(exception);
+                    return null;
                 });
-                return null;
-            };
-            ws = new ConferenceWebSocket(context) {
+            }
 
-                @Override
-                public void onOpened() {
-                    Log.d(LOGGER_TAG, "Participant session opened");
-                    context.newHttpGet("/?detailed=true").thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
-                        try {
-                            if (me == null) {
-                                me = Me.fromDTO(context, responseDTO.getJSONArray("participants").getJSONObject(0));
-                                index.put("/participants/" + me.getId(), me);
-                                updateEntireModel(responseDTO, false);
-                            } else {
-                                updateEntireModel(responseDTO, true);
-                            }
-                            context.execute(() -> {
-                                recoveryDelay = 0;
-                                if (!joined.get()) {
-                                    joined.set(true);
-                                    result.complete(me);
-                                    processNotifications();
-                                }
-                            });
-                        }
-                        catch (Exception exception) {
-                            recover.apply(exception);
-                        }
-                    })).exceptionally((exception) -> {
-                        recover.apply(exception);
-                        return null;
-                    });
+            @Override
+            public void onMessageReceived(String notification) {
+                notifications.add(notification);
+                if (joined.get()) {
+                    processNotifications();
                 }
+            }
 
-                @Override
-                public void onMessageReceived(String notification) {
-                    context.executeOnMainThread(() -> {
-                        notifications.add(notification);
+            @Override
+            public void onStagnated() {
+                Log.w(LOGGER_TAG, "Participant session stagnated");
+            }
+
+            @Override
+            public void onRecovered() {
+                Log.w(LOGGER_TAG, "Participant session recovered");
+            }
+
+            @Override
+            public void onClosed(int code) {
+                switch (code) {
+                    case 4000:
+                        notifications.add("{\"type\":\"deleted\",\"location\":\"/\"}");
                         if (joined.get()) {
                             processNotifications();
                         }
-                    });
-                }
-
-                @Override
-                public void onStagnated() {
-                    context.execute(() -> {
-                        Log.w(LOGGER_TAG, "Participant session stagnated");
-                    });
-                }
-
-                @Override
-                public void onRecovered() {
-                    context.execute(() -> {
-                        Log.w(LOGGER_TAG, "Participant session recovered");
-                    });
-                }
-
-                @Override
-                public void onClosed(int code) {
-                    context.execute(() -> {
-                        switch (code) {
-                            case 4000:
-                                notifications.add("{\"type\":\"deleted\",\"location\":\"/\"}");
-                                if (joined.get()) {
-                                    processNotifications();
-                                }
-                                break;
-                            case 4001:
-                                notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
-                                if (joined.get()) {
-                                    processNotifications();
-                                }
-                                break;
-                            default:
-                                recover.apply(new IOException("WebSocket closed: " + code));
+                        break;
+                    case 4001:
+                        notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+                        if (joined.get()) {
+                            processNotifications();
                         }
-                    });
+                        break;
+                    default:
+                        recover.accept(new IOException("WebSocket closed: " + code));
                 }
+            }
 
-            };
-            ws.open();
-        });
+        };
+        ws.open();
         return result;
     }
 
@@ -234,33 +219,33 @@ public class Conference {
      * operation which assumes closing all connections with the server and freeing all allocated resources. The method
      * returns a {@link CompletableFuture} that either resolves (if leaving succeed) or throws an exception (if leaving
      * failed). After leaving all the objects related to the conference shouldn't be used again.
+     *
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when the exiting is completed.
      */
-    public CompletableFuture<Void> exit() {
+    public CompletableFuture<Void> exit() { // TODO: Should return void
         final CompletableFuture<Void> result = new CompletableFuture<>();
-        context.execute(() -> {
-            try {
-                if (recoveryFuture != null) {
-                    recoveryFuture.cancel(false);
-                    recoveryFuture = null;
-                }
-                if (me != null) {
-                    me.destroy();
-                    me = null;
-                }
-                for (Participant participant : participants) {
-                    participant.destroy();
-                }
-                subscription.close();
-                if (ws != null) {
-                    ws.close();
-                    ws = null;
-                }
-                context.destroy();
-                result.complete(null);
-            } catch (Exception exception) {
-                result.completeExceptionally(exception);
+        try {
+            if (recoveryFuture != null) {
+                recoveryFuture.cancel(false);
+                recoveryFuture = null;
             }
-        });
+            if (me != null) {
+                me.destroy();
+                me = null;
+            }
+            for (Participant participant : participants) {
+                participant.destroy();
+            }
+            subscription.close();
+            if (ws != null) {
+                ws.close();
+                ws = null;
+            }
+            context.destroy();
+            result.complete(null);
+        } catch (Exception exception) {
+            result.completeExceptionally(exception);
+        }
         return result;
     }
 
@@ -288,14 +273,14 @@ public class Conference {
      * that resolves when the name changing is completed.
      *
      * @param name The new name for the conference
-     * @return The {@link CompletableFuture} that resolves when the renaming is completed
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when the renaming is completed
      */
     public CompletableFuture<Void> setName(String name) {
         try {
             JSONObject requestDTO = new JSONObject().put("name", name);
-            return context.newHttpPatch("/", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            return context.newHttpPatch("/", requestDTO).thenAccept((responseDTO) -> {
                 Conference.this.name = name;
-            }));
+            });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -343,13 +328,13 @@ public class Conference {
      * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
      * completed.
      *
-     * @return The {@link CompletableFuture} that resolves when the operation is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when the operation is completed.
      */
     public CompletableFuture<Void> startRecording() {
         JSONObject requestDTO = new JSONObject();
-        return context.newHttpPost("/recording/start", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+        return context.newHttpPost("/recording/start", requestDTO).thenAccept((responseDTO) -> {
             recordingStarted = true;
-        }));
+        });
     }
 
     /**
@@ -358,13 +343,13 @@ public class Conference {
      * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
      * completed.
      *
-     * @return The {@link CompletableFuture} that resolves when the operation is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when the operation is completed.
      */
     public CompletableFuture<Void> stopRecording() {
         JSONObject requestDTO = new JSONObject();
-        return context.newHttpPost("/recording/stop", requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+        return context.newHttpPost("/recording/stop", requestDTO).thenAccept((responseDTO) -> {
             recordingStarted = false;
-        }));
+        });
     }
 
     /**
@@ -475,10 +460,10 @@ public class Conference {
     private void deleteModelItem(String location, boolean fire) {
         if (location.equals("/")) {
             context.fireOnConferenceEnded(Conference.this);
-            context.executeOnMainThread(this::exit);
+            exit();
         } else if (location.startsWith("/participants/me")) {
             context.fireOnParticipantExpelled(me);
-            context.executeOnMainThread(this::exit);
+            exit();
         } else if (location.startsWith("/participants/") && index.containsKey(location)) {
             Participant participant = (Participant) index.get(location);
             int participantIndex = participants.indexOf(participant);

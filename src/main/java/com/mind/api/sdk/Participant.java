@@ -34,12 +34,14 @@ public class Participant {
         return new Participant(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), ParticipantMedia.fromDTO(dto.getJSONObject("media")), ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")));
     }
 
-    // Thread-Safety: immutable references to thread-safe objects
+    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
     final ConferenceContext context;
+
+    // Thread-Safety: immutable references to thread-safe objects
     private final WebRtcSubscription subscription;
     private final WebRtcSubscription secondarySubscription;
 
-    // Thread-Safety: accessed only on the main thread
+    // Thread-Safety: accessed on the main thread only
     private final String id;
     private String name;
     private ParticipantRole role;
@@ -85,14 +87,14 @@ public class Participant {
      * operation, that's why this method returns a {@link CompletableFuture} that resolves when renaming is completed.
      *
      * @param name The new name for the participant.
-     * @return The {@link CompletableFuture} that resolves when renaming is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when renaming is completed.
      */
     public CompletableFuture<Void> setName(String name) {
         try {
             JSONObject requestDTO = new JSONObject().put("name", name);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.name = name;
-            }));
+            });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -114,14 +116,14 @@ public class Participant {
      * role changing is completed.
      *
      * @param role The new role for the participant.
-     * @return The {@link CompletableFuture} that resolves when role changing is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when role changing is completed.
      */
     public CompletableFuture<Void> setRole(ParticipantRole role) {
         try {
             JSONObject requestDTO = new JSONObject().put("role", role);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.role = role;
-            }));
+            });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -144,14 +146,14 @@ public class Participant {
      * {@link CompletableFuture} that resolves when layout changing is completed.
      *
      * @param layout The layout for the participant
-     * @return The {@link CompletableFuture} that resolves when layout changing is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when layout changing is completed.
      */
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
         try {
             JSONObject requestDTO = new JSONObject().put("layout", layout);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> context.executeOnMainThread(() -> {
+            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.layout = layout;
-            }));
+            });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }

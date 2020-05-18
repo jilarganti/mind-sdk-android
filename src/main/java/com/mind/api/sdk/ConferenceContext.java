@@ -4,6 +4,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.AnyThread;
+import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Consumer;
 import okhttp3.Call;
@@ -22,38 +23,41 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
-@AnyThread
 class ConferenceContext {
 
-    private final ThreadLocal<ConferenceContext> currentThreadContext = new ThreadLocal<>();
-
-    private final Looper listenerLooper = Looper.getMainLooper();
+    // Thread-Safety: immutable references to thread-safe objects
+    private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
     private final String conferenceURI;
     private final ConferenceListener listener;
 
-    private volatile ScheduledExecutorService executorService;
+    // Thread-Safety: accessed on the main thread only
     private volatile OkHttpClient httpClient;
+    private boolean destroyed;
 
+    @MainThread
     ConferenceContext(String conferenceURI, ConferenceListener listener) {
         this.conferenceURI = conferenceURI;
         this.listener = listener;
+        this.destroyed = true;
     }
 
+    @MainThread
     String getApplicationId() {
         return conferenceURI.split("/")[3];
 
     }
 
+    @MainThread
     String getConferenceId() {
         return conferenceURI.split("/")[4];
     }
 
-    synchronized void prepare(String token) {
+    @MainThread
+    void prepare(String token) {
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).build()));
         // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
         // key exchange algorithm (see https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
@@ -64,58 +68,61 @@ class ConferenceContext {
             httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
         }
         httpClient = httpClientBuilder.build();
-        executorService = Executors.newSingleThreadScheduledExecutor();
-        try {
-            executorService.submit(() -> {
-                currentThreadContext.set(this);
-            }).get();
-        } catch (Exception exception) {
-            throw new RuntimeException("Can't prepare conference context:", exception);
-        }
+        destroyed = false;
     }
 
-    synchronized void destroy() {
-        executorService.shutdown();
+    @MainThread
+    void destroy() {
+        destroyed = true;
     }
 
-    Future<?> execute(Runnable runnable) {
-        if (currentThreadContext.get() == this) {
-            try {
-                runnable.run();
-                return CompletableFuture.completedFuture(null);
-            } catch (Exception exception) {
-                return CompletableFuture.failedFuture(exception);
-            }
-        }
-        synchronized (this) {
-            if (executorService.isShutdown()) {
-                return CompletableFuture.completedFuture(null);
-            } else {
-                return executorService.submit(runnable);
-            }
-        }
-    }
-
-    synchronized Future<?> schedule(Runnable runnable, long delay, TimeUnit unit) {
-        if (executorService.isShutdown()) {
-            return CompletableFuture.completedFuture(null);
-        } else {
-            return executorService.schedule(runnable, delay, unit);
-        }
-    }
-
+    @AnyThread
     void executeOnMainThread(Runnable runnable) {
-        new Handler(listenerLooper).post(runnable);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (!destroyed) {
+                runnable.run();
+            }
+        } else {
+            mainLooperHandler.post(() -> {
+                if (!destroyed) {
+                    runnable.run();
+                }
+            });
+        }
     }
 
-    void scheduleOnMainThread(Runnable runnable, long delay, TimeUnit unit) {
-        new Handler(listenerLooper).postDelayed(runnable, unit.toMillis(delay));
+    @MainThread
+    Future<?> scheduleOnMainThread(Runnable runnable, long delay, TimeUnit unit) {
+        final AtomicReference<Runnable> runnableReference = new AtomicReference<>();
+        final CompletableFuture<Void> result = new CompletableFuture<Void>() {
+
+            @Override
+            public boolean cancel(boolean mayInterruptIfRunning) {
+                mainLooperHandler.removeCallbacks(runnableReference.get());
+                return true;
+            }
+
+        };
+        runnableReference.set(() -> {
+            try {
+                if (!destroyed) {
+                    runnable.run();
+                }
+                result.complete(null);
+            } catch (Exception exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        mainLooperHandler.postDelayed(runnableReference.get(), unit.toMillis(delay));
+        return result;
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpGet(String relativeURI) {
         return newHttpGet(relativeURI, null);
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpGet(String relativeURI, Consumer<Call> cancellation) {
         final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
@@ -129,19 +136,26 @@ class ConferenceContext {
                 try (ResponseBody body = response.body()) {
                     if (response.isSuccessful()) {
                         String content = body.string().trim();
-                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                        executeOnMainThread(() -> {
+                            result.complete(responseDTO);
+                        });
                     } else {
                         throw new IOException("Can't GET " + conferenceURI + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
             @Override
             public void onFailure(Call call, IOException exception) {
                 if (!call.isCanceled()) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
@@ -149,10 +163,12 @@ class ConferenceContext {
         return result;
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto) {
         return newHttpPost(relativeURI, dto, null);
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
         final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
@@ -166,19 +182,26 @@ class ConferenceContext {
                 try (ResponseBody body = response.body()) {
                     if (response.isSuccessful()) {
                         String content = body.string().trim();
-                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                        executeOnMainThread(() -> {
+                            result.complete(responseDTO);
+                        });
                     } else {
                         throw new IOException("Can't POST to " + conferenceURI + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
             @Override
             public void onFailure(Call call, IOException exception) {
                 if (!call.isCanceled()) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
@@ -186,10 +209,12 @@ class ConferenceContext {
         return result;
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto) {
         return newHttpPatch(relativeURI, dto, null);
     }
 
+    @MainThread
     CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
         final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
@@ -203,19 +228,26 @@ class ConferenceContext {
                 try (ResponseBody body = response.body()) {
                     if (response.isSuccessful()) {
                         String content = body.string().trim();
-                        result.complete(content.length() > 0 ? new JSONObject(content) : new JSONObject());
+                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                        executeOnMainThread(() -> {
+                            result.complete(responseDTO);
+                        });
                     } else {
                         throw new IOException("Can't PATCH " + conferenceURI + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
             @Override
             public void onFailure(Call call, IOException exception) {
                 if (!call.isCanceled()) {
-                    result.completeExceptionally(exception);
+                    executeOnMainThread(() -> {
+                        result.completeExceptionally(exception);
+                    });
                 }
             }
 
@@ -223,60 +255,74 @@ class ConferenceContext {
         return result;
     }
 
+    @MainThread
     WebSocket newWebSocket(WebSocketListener listener) {
         return httpClient.newWebSocket(new Request.Builder().url(conferenceURI).build(), listener);
     }
 
+    @MainThread
     void fireOnConferenceNameChanged(Conference conference) {
-        executeOnMainThread(() -> listener.onConferenceNameChanged(conference.getName()));
+        listener.onConferenceNameChanged(conference.getName());
     }
 
+    @MainThread
     void fireOnConferenceRecordingStarted(Conference conference) {
-        executeOnMainThread(() -> listener.onConferenceRecordingStarted());
+        listener.onConferenceRecordingStarted();
     }
 
+    @MainThread
     void fireOnConferenceRecordingStopped(Conference conference) {
-        executeOnMainThread(() -> listener.onConferenceRecordingStopped());
+        listener.onConferenceRecordingStopped();
     }
 
+    @MainThread
     void fireOnConferenceEnded(Conference conference) {
-        executeOnMainThread(() -> listener.onConferenceEnded());
+        listener.onConferenceEnded();
     }
 
+    @MainThread
     void fireOnParticipantJoined(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantJoined(participant));
+        listener.onParticipantJoined(participant);
     }
 
+    @MainThread
     void fireOnParticipantExited(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantExited(participant));
+        listener.onParticipantExited(participant);
     }
 
+    @MainThread
     void fireOnParticipantExpelled(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantExpelled(participant));
+        listener.onParticipantExpelled(participant);
     }
 
+    @MainThread
     void fireOnParticipantNameChanged(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantNameChanged(participant, participant.getName()));
+        listener.onParticipantNameChanged(participant, participant.getName());
     }
 
+    @MainThread
     void fireOnParticipantRoleChanged(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantRoleChanged(participant, participant.getRole()));
+        listener.onParticipantRoleChanged(participant, participant.getRole());
     }
 
+    @MainThread
     void fireOnParticipantLayoutChanged(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantLayoutChanged(participant, participant.getLayout()));
+        listener.onParticipantLayoutChanged(participant, participant.getLayout());
     }
 
+    @MainThread
     void fireOnParticipantMediaChanged(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantMediaChanged(participant, participant.isStreamingVideo(), participant.isStreamingAudio()));
+        listener.onParticipantMediaChanged(participant, participant.isStreamingVideo(), participant.isStreamingAudio());
     }
 
+    @MainThread
     void fireOnParticipantSecondaryMediaChanged(Participant participant) {
-        executeOnMainThread(() -> listener.onParticipantSecondaryMediaChanged(participant, participant.isStreamingSecondaryVideo(), participant.isStreamingSecondaryAudio()));
+        listener.onParticipantSecondaryMediaChanged(participant, participant.isStreamingSecondaryVideo(), participant.isStreamingSecondaryAudio());
     }
 
+    @MainThread
     void fireOnMessageReceived(Message message) {
-        executeOnMainThread(() -> listener.onConferenceMessageReceived(message));
+        listener.onConferenceMessageReceived(message);
     }
 
 }

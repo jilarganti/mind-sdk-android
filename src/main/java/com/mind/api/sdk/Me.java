@@ -87,7 +87,7 @@ public class Me extends Participant {
      * Sends a text message to the application.
      *
      * @param message The text of the message.
-     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
      */
     public CompletableFuture<Void> sendMessageToApplication(String message) {
         try {
@@ -103,7 +103,7 @@ public class Me extends Participant {
      *
      * @param message The text of the message.
      * @param participant The participant which the message should be sent to.
-     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
      */
     public CompletableFuture<Void> sendMessageToParticipant(String message, Participant participant) {
         try {
@@ -118,7 +118,7 @@ public class Me extends Participant {
      * Sends a text message to all in the conference, i.e. to the application and to all participants at once.
      *
      * @param message The text of the message.
-     * @return The {@link CompletableFuture} that resolves when sending is completed.
+     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
      */
     public CompletableFuture<Void> sendMessageToAll(String message) {
         try {
