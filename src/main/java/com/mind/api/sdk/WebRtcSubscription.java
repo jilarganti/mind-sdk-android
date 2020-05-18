@@ -21,6 +21,7 @@ import org.webrtc.VideoTrack;
 
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 @MainThread
 class WebRtcSubscription {
@@ -76,50 +77,61 @@ class WebRtcSubscription {
             recoveryDelay = Math.min(recoveryDelay + 1, 10);
         };
         try {
-            if (this.pc == null) {
+            if (pc == null) {
+                final AtomicReference<PeerConnection> PC = new AtomicReference<>();
                 pc = MindSDK.createPeerConnection(new PeerConnection.Observer() {
 
                     @Override
                     public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
                         context.executeOnMainThread(() -> {
-                            if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
-                                try {
-                                    JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
-                                    context.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
-                                        try {
-                                            SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
-                                            pc.setRemoteDescription(new SdpObserver() {
+                            if (pc == PC.get()) {
+                                if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
+                                    try {
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
+                                        context.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
+                                            if (pc == PC.get()) {
+                                                try {
+                                                    SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
+                                                    pc.setRemoteDescription(new SdpObserver() {
 
-                                                @Override
-                                                public void onCreateSuccess(SessionDescription description) {}
+                                                        @Override
+                                                        public void onCreateSuccess(SessionDescription description) {}
 
-                                                @Override
-                                                public void onSetSuccess() {}
+                                                        @Override
+                                                        public void onSetSuccess() {}
 
-                                                @Override
-                                                public void onCreateFailure(String error) {
-                                                    context.executeOnMainThread(() -> {
-                                                        recover.accept(new RuntimeException("Can't create remote session description: " + error));
-                                                    });
+                                                        @Override
+                                                        public void onCreateFailure(String error) {
+                                                            context.executeOnMainThread(() -> {
+                                                                if (pc == PC.get()) {
+                                                                    recover.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                }
+                                                            });
+                                                        }
+
+                                                        @Override
+                                                        public void onSetFailure(String error) {
+                                                            context.executeOnMainThread(() -> {
+                                                                if (pc == PC.get()) {
+                                                                    recover.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                }
+                                                            });
+                                                        }
+
+                                                    }, description);
+                                                } catch (Exception exception) {
+                                                    recover.accept(exception);
                                                 }
-
-                                                @Override
-                                                public void onSetFailure(String error) {
-                                                    context.executeOnMainThread(() -> {
-                                                        recover.accept(new RuntimeException("Can't set remote session description: " + error));
-                                                    });
-                                                }
-
-                                            }, description);
-                                        } catch (Exception exception) {
-                                            recover.accept(exception);
-                                        }
-                                    }).exceptionally((exception) -> {
+                                            }
+                                        }).exceptionally((exception) -> {
+                                            if (pc == PC.get()) {
+                                                recover.accept(exception);
+                                            }
+                                            return null;
+                                        });
+                                    } catch (JSONException exception) {
                                         recover.accept(exception);
-                                        return null;
-                                    });
-                                } catch (JSONException exception) {
-                                    recover.accept(exception);
+                                    }
                                 }
                             }
                         });
@@ -128,13 +140,15 @@ class WebRtcSubscription {
                     @Override
                     public void onConnectionChange(PeerConnection.PeerConnectionState connectionState) {
                         context.executeOnMainThread(() -> {
-                            switch (connectionState) {
-                                case CONNECTED:
-                                    recoveryDelay = 0;
-                                    break;
-                                case FAILED:
-                                    recover.accept(new RuntimeException("Connection failed"));
-                                    break;
+                            if (pc == PC.get()) {
+                                switch (connectionState) {
+                                    case CONNECTED:
+                                        recoveryDelay = 0;
+                                        break;
+                                    case FAILED:
+                                        recover.accept(new RuntimeException("Connection failed"));
+                                        break;
+                                }
                             }
                         });
                     }
@@ -142,39 +156,49 @@ class WebRtcSubscription {
                     @Override
                     public void onRenegotiationNeeded() {
                         context.executeOnMainThread(() -> {
-                            pc.createOffer(new SdpObserver() {
+                            if (pc == PC.get()) {
+                                pc.createOffer(new SdpObserver() {
 
-                                @Override
-                                public void onCreateSuccess(SessionDescription description) {
-                                    context.executeOnMainThread(() -> {
-                                        pc.setLocalDescription(this, description);
-                                    });
-                                }
+                                    @Override
+                                    public void onCreateSuccess(SessionDescription description) {
+                                        context.executeOnMainThread(() -> {
+                                            if (pc == PC.get()) {
+                                                pc.setLocalDescription(this, description);
+                                            }
+                                        });
+                                    }
 
-                                @Override
-                                public void onSetSuccess() {
-                                    context.executeOnMainThread(() -> {
-                                        if (pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) {
-                                            onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
-                                        }
-                                    });
-                                }
+                                    @Override
+                                    public void onSetSuccess() {
+                                        context.executeOnMainThread(() -> {
+                                            if (pc == PC.get()) {
+                                                if (pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) {
+                                                    onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
+                                                }
+                                            }
+                                        });
+                                    }
 
-                                @Override
-                                public void onCreateFailure(String error) {
-                                    context.executeOnMainThread(() -> {
-                                        recover.accept(new RuntimeException("Can't create local session description: " + error));
-                                    });
-                                }
+                                    @Override
+                                    public void onCreateFailure(String error) {
+                                        context.executeOnMainThread(() -> {
+                                            if (pc == PC.get()) {
+                                                recover.accept(new RuntimeException("Can't create local session description: " + error));
+                                            }
+                                        });
+                                    }
 
-                                @Override
-                                public void onSetFailure(String error) {
-                                    context.executeOnMainThread(() -> {
-                                        recover.accept(new RuntimeException("Can't set local session description: " + error));
-                                    });
-                                }
+                                    @Override
+                                    public void onSetFailure(String error) {
+                                        context.executeOnMainThread(() -> {
+                                            if (pc == PC.get()) {
+                                                recover.accept(new RuntimeException("Can't set local session description: " + error));
+                                            }
+                                        });
+                                    }
 
-                            }, new MediaConstraints());
+                                }, new MediaConstraints());
+                            }
                         });
                     }
 
@@ -206,6 +230,7 @@ class WebRtcSubscription {
                     public void onDataChannel(DataChannel dataChannel) {}
 
                 });
+                PC.set(pc);
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
             }
