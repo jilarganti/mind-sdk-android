@@ -73,40 +73,44 @@ class WebRtcPublication {
                                     try {
                                         JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
                                         context.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> {
-                                            if (pc == PC.get()) {
-                                                try {
-                                                    SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
-                                                    pc.setRemoteDescription(new SdpObserver() {
+                                            AsyncTask.execute(() -> {
+                                                if (pc == PC.get()) {
+                                                    try {
+                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
+                                                        pc.setRemoteDescription(new SdpObserver() {
 
-                                                        @Override
-                                                        public void onCreateSuccess(SessionDescription description) {}
+                                                            @Override
+                                                            public void onCreateSuccess(SessionDescription description) {}
 
-                                                        @Override
-                                                        public void onSetSuccess() {}
+                                                            @Override
+                                                            public void onSetSuccess() {}
 
-                                                        @Override
-                                                        public void onCreateFailure(String error) {
-                                                            context.executeOnMainThread(() -> {
-                                                                if (pc == PC.get()) {
-                                                                    recover.accept(new RuntimeException("Can't create remote session description: " + error));
-                                                                }
-                                                            });
-                                                        }
+                                                            @Override
+                                                            public void onCreateFailure(String error) {
+                                                                context.executeOnMainThread(() -> {
+                                                                    if (pc == PC.get()) {
+                                                                        recover.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                    }
+                                                                });
+                                                            }
 
-                                                        @Override
-                                                        public void onSetFailure(String error) {
-                                                            context.executeOnMainThread(() -> {
-                                                                if (pc == PC.get()) {
-                                                                    recover.accept(new RuntimeException("Can't set remote session description: " + error));
-                                                                }
-                                                            });
-                                                        }
+                                                            @Override
+                                                            public void onSetFailure(String error) {
+                                                                context.executeOnMainThread(() -> {
+                                                                    if (pc == PC.get()) {
+                                                                        recover.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                    }
+                                                                });
+                                                            }
 
-                                                    }, description);
-                                                } catch (Exception exception) {
-                                                    recover.accept(exception);
+                                                        }, description);
+                                                    } catch (Exception exception) {
+                                                        context.executeOnMainThread(() -> {
+                                                            recover.accept(exception);
+                                                        });
+                                                    }
                                                 }
-                                            }
+                                            });
                                         }).exceptionally((exception) -> {
                                             if (pc == PC.get()) {
                                                 recover.accept(exception);
@@ -146,9 +150,11 @@ class WebRtcPublication {
                                     @Override
                                     public void onCreateSuccess(SessionDescription description) {
                                         context.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                pc.setLocalDescription(this, description);
-                                            }
+                                            AsyncTask.execute(() -> {
+                                                if (pc == PC.get()) {
+                                                    pc.setLocalDescription(this, description);
+                                                }
+                                            });
                                         });
                                     }
 
