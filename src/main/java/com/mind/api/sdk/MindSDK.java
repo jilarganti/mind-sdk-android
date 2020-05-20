@@ -49,9 +49,16 @@ public class MindSDK {
     }
 
     public static synchronized void release() {
-        peerConnectionFactory.dispose();
-        eglBase.release();
-        audioDeviceModule.release();
+        if (MindSDK.application != null) {
+            mediaDeviceRegistry = null;
+            peerConnectionFactory.dispose();
+            peerConnectionFactory = null;
+            eglBase.release();
+            eglBase = null;
+            audioDeviceModule.release();
+            audioDeviceModule = null;
+            MindSDK.application = null;
+        }
     }
 
     static synchronized PeerConnection createPeerConnection(Observer observer) {
