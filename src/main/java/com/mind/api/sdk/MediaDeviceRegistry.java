@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import androidx.annotation.AnyThread;
 
 @AnyThread
+@Deprecated
 public class MediaDeviceRegistry {
 
     private final Camera frontCamera;
@@ -15,14 +16,26 @@ public class MediaDeviceRegistry {
         this.microphone = microphone;
     }
 
+    /**
+     * @deprecated Use {@link MindSDK#getCamera()} instead.
+     */
+    @Deprecated
     public Camera getFrontCamera() {
         return frontCamera;
     }
 
+    /**
+     * @deprecated Use {@link MindSDK#getCamera()} instead.
+     */
+    @Deprecated
     public Camera getBackCamera() {
         return backCamera;
     }
 
+    /**
+     * @deprecated Use {@link MindSDK#getMicrophone()} instead.
+     */
+    @Deprecated
     public Microphone getMicrophone() {
         return microphone;
     }

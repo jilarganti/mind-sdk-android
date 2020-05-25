@@ -22,6 +22,8 @@ public class MindSDK {
     private static EglBase eglBase;
     private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
+    private static Microphone microphone;
+    private static Camera camera;
     private static MediaDeviceRegistry mediaDeviceRegistry;
 
     private MindSDK() {}
@@ -37,13 +39,27 @@ public class MindSDK {
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
+            microphone = new Microphone(application, peerConnectionFactory);
+            camera = new Camera(application, peerConnectionFactory, eglBaseContext);
             mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
                                                           new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
-                                                          new Microphone(application, peerConnectionFactory));
+                                                          microphone);
 
         }
     }
 
+    public synchronized static Microphone getMicrophone() {
+        return microphone;
+    }
+
+    public synchronized static Camera getCamera() {
+        return camera;
+    }
+
+    /**
+     * @deprecated Use {@link #getCamera()} and {@link #getMicrophone()} directly instead.
+     */
+    @Deprecated
     public static synchronized MediaDeviceRegistry getMediaDeviceRegistry() {
         return mediaDeviceRegistry;
     }
@@ -51,6 +67,8 @@ public class MindSDK {
     public static synchronized void release() {
         if (MindSDK.application != null) {
             mediaDeviceRegistry = null;
+            camera = null;
+            microphone = null;
             peerConnectionFactory.dispose();
             peerConnectionFactory = null;
             eglBase.release();
