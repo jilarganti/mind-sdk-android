@@ -83,10 +83,12 @@ public class Camera {
         if (height <= 0) {
             throw new IllegalArgumentException("Invalid height value: " + height);
         }
-        this.width = width;
-        this.height = height;
-        if (acquisitions > 0) {
-            cameraCapturer.changeCaptureFormat(width, height, fps);
+        if (this.width != width || this.height != height) {
+            this.width = width;
+            this.height = height;
+            if (acquisitions > 0) {
+                cameraCapturer.changeCaptureFormat(width, height, fps);
+            }
         }
     }
 
@@ -94,9 +96,11 @@ public class Camera {
         if (fps <= 0) {
             throw new IllegalArgumentException("Invalid fps value: " + height);
         }
-        this.fps = fps;
-        if (acquisitions > 0) {
-            cameraCapturer.changeCaptureFormat(width, height, fps);
+        if (this.fps != fps) {
+            this.fps = fps;
+            if (acquisitions > 0) {
+                cameraCapturer.changeCaptureFormat(width, height, fps);
+            }
         }
     }
 
