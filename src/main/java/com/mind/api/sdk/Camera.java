@@ -77,12 +77,27 @@ public class Camera {
     }
 
     public synchronized void setResolution(int width, int height) {
+        if (width <= 0) {
+            throw new IllegalArgumentException("Invalid width value: " + width);
+        }
+        if (height <= 0) {
+            throw new IllegalArgumentException("Invalid height value: " + height);
+        }
         this.width = width;
         this.height = height;
+        if (acquisitions > 0) {
+            cameraCapturer.changeCaptureFormat(width, height, fps);
+        }
     }
 
     public synchronized void setFps(int fps) {
+        if (fps <= 0) {
+            throw new IllegalArgumentException("Invalid fps value: " + height);
+        }
         this.fps = fps;
+        if (acquisitions > 0) {
+            cameraCapturer.changeCaptureFormat(width, height, fps);
+        }
     }
 
     synchronized void acquire() {
