@@ -16,7 +16,7 @@ import org.webrtc.VideoFrame;
 import org.webrtc.VideoSink;
 import org.webrtc.VideoTrack;
 
-public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoSink, RendererCommon.RendererEvents, MediaStreamListener {
+public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoSink, RendererCommon.RendererEvents, MediaStreamConsumer {
 
     private final RendererCommon.VideoLayoutMeasure videoLayoutMeasure = new RendererCommon.VideoLayoutMeasure();
     private final SurfaceEglRenderer eglRenderer;
@@ -51,7 +51,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
             if (this.stream.getAudioTrack() != null) {
                 this.stream.getAudioTrack().setEnabled(false);
             }
-            this.stream.removeListener(this);
+            this.stream.release(this);
         }
         if (stream == null) {
             release();
@@ -60,7 +60,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
             if (this.stream == null) {
                 prepare(MindSDK.getEglBaseContext());
             }
-            stream.addListener(this);
+            stream.acquire(this);
             if (stream.getVideoTrack() != null) {
                 stream.getVideoTrack().addSink(this);
             }

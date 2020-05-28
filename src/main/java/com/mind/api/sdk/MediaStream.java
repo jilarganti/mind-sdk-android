@@ -35,7 +35,7 @@ public class MediaStream {
         };
     }
 
-    private Set<MediaStreamListener> listeners = new HashSet<>();
+    private final Set<MediaStreamConsumer> consumers = new HashSet<>();
 
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
@@ -60,8 +60,8 @@ public class MediaStream {
         AudioTrack oldAudioTrack = audioTrack;
         if (newAudioTrack != oldAudioTrack) {
             audioTrack = newAudioTrack;
-            for (MediaStreamListener listener : listeners) {
-                listener.onAudioTrackReplaced(newAudioTrack, oldAudioTrack);
+            for (MediaStreamConsumer consumer : consumers) {
+                consumer.onAudioTrackReplaced(newAudioTrack, oldAudioTrack);
             }
         }
     }
@@ -74,18 +74,18 @@ public class MediaStream {
         VideoTrack oldVideoTrack = videoTrack;
         if (newVideoTrack != oldVideoTrack) {
             videoTrack = newVideoTrack;
-            for (MediaStreamListener listener : listeners) {
-                listener.onVideoTrackReplaced(newVideoTrack, oldVideoTrack);
+            for (MediaStreamConsumer consumer : consumers) {
+                consumer.onVideoTrackReplaced(newVideoTrack, oldVideoTrack);
             }
         }
     }
 
-    synchronized void addListener(MediaStreamListener listener) {
-        listeners.add(listener);
+    synchronized void acquire(MediaStreamConsumer consumer) {
+        consumers.add(consumer);
     }
 
-    synchronized void removeListener(MediaStreamListener listener) {
-        listeners.remove(listener);
+    synchronized void release(MediaStreamConsumer consumer) {
+        consumers.remove(consumer);
     }
 
 }
