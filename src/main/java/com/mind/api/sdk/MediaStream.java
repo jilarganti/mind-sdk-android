@@ -11,49 +11,12 @@ import java.util.Set;
 @MainThread
 public abstract class MediaStream {
 
+    /**
+     * @deprecated Use {@link MindSDK#createMediaStream(Microphone, Camera)} instead.
+     */
+    @Deprecated
     public static MediaStream of(Microphone microphone, Camera camera) {
-        MediaStream stream = new MediaStream() {
-
-            @Override
-            public void onConsumptionStarted() {
-                if (microphone != null) {
-                    if (getMode().isAudio()) {
-                        microphone.acquire();
-                        setAudioTrack(microphone.getAudioTrack());
-                    }
-                }
-                if (camera != null) {
-                    if (getMode().isVideo()) {
-                        camera.acquire();
-                        setVideoTrack(camera.getVideoTrack());
-                    }
-                }
-            }
-
-            @Override
-            public void onModeChanged() {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public void onConsumptionStopped() {
-                if (microphone != null) {
-                    if (getMode().isAudio()) {
-                        setAudioTrack(null);
-                        microphone.release();
-                    }
-                }
-                if (camera != null) {
-                    if (getMode().isVideo()) {
-                        setVideoTrack(null);
-                        camera.release();
-                    }
-                }
-            }
-
-        };
-        stream.setMode(new StreamingMode(camera != null, microphone != null));
-        return stream;
+        return MindSDK.createMediaStream(microphone, camera);
     }
 
     private final Set<MediaStreamConsumer> consumers = new HashSet<>();

@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.AnyThread;
+import androidx.annotation.MainThread;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
@@ -54,6 +55,52 @@ public class MindSDK {
 
     public synchronized static Camera getCamera() {
         return camera;
+    }
+
+    @MainThread
+    public synchronized static MediaStream createMediaStream(Microphone microphone, Camera camera) {
+        MediaStream stream = new MediaStream() {
+
+            @Override
+            public void onConsumptionStarted() {
+                if (microphone != null) {
+                    if (getMode().isAudio()) {
+                        microphone.acquire();
+                        setAudioTrack(microphone.getAudioTrack());
+                    }
+                }
+                if (camera != null) {
+                    if (getMode().isVideo()) {
+                        camera.acquire();
+                        setVideoTrack(camera.getVideoTrack());
+                    }
+                }
+            }
+
+            @Override
+            public void onModeChanged() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void onConsumptionStopped() {
+                if (microphone != null) {
+                    if (getMode().isAudio()) {
+                        setAudioTrack(null);
+                        microphone.release();
+                    }
+                }
+                if (camera != null) {
+                    if (getMode().isVideo()) {
+                        setVideoTrack(null);
+                        camera.release();
+                    }
+                }
+            }
+
+        };
+        stream.setMode(new StreamingMode(camera != null, microphone != null));
+        return stream;
     }
 
     /**
