@@ -48,9 +48,6 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
             if (this.stream.getVideoTrack() != null) {
                 this.stream.getVideoTrack().removeSink(this);
             }
-            if (this.stream.getAudioTrack() != null) {
-                this.stream.getAudioTrack().setEnabled(false);
-            }
             this.stream.release(this);
         }
         if (stream == null) {
@@ -63,9 +60,6 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
             stream.acquire(this);
             if (stream.getVideoTrack() != null) {
                 stream.getVideoTrack().addSink(this);
-            }
-            if (stream.getAudioTrack() != null) {
-                stream.getAudioTrack().setEnabled(true);
             }
             this.stream = stream;
         }
@@ -90,14 +84,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
 
     @UiThread
     @Override
-    public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {
-        if (oldAudioTrack != null) {
-            oldAudioTrack.setEnabled(false);
-        }
-        if (newAudioTrack != null) {
-            newAudioTrack.setEnabled(true);
-        }
-    }
+    public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {}
 
     @UiThread
     @Override

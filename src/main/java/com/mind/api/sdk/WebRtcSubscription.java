@@ -226,7 +226,6 @@ class WebRtcSubscription {
                     }
                     if (stream.getMode().isAudio()) {
                         audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                        audioTransceiver.getReceiver().track().setEnabled(false);
                         stream.setAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
                     } else {
                         audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
