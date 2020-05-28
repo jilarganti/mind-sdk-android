@@ -52,13 +52,8 @@ public class Me extends Participant {
      * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
      */
     public void setMediaStream(MediaStream stream) {
-        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
-            this.publication.close(true);
-            this.media = new ParticipantMedia(false, false);
-        } else {
-            this.publication.open(stream);
-            this.media = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
-        }
+        this.publication.setMediaStream(stream);
+        this.media = new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
     }
 
     @Override
@@ -74,13 +69,8 @@ public class Me extends Participant {
      * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
      */
     public void setSecondaryMediaStream(MediaStream stream) {
-        if (stream == null || stream.getAudioTrack() == null && stream.getVideoTrack() == null) {
-            this.secondaryPublication.close(true);
-            this.secondaryMedia = new ParticipantMedia(false, false);
-        } else {
-            this.secondaryPublication.open(stream);
-            this.secondaryMedia = new ParticipantMedia(stream.getAudioTrack() != null, stream.getVideoTrack() != null);
-        }
+        this.secondaryPublication.setMediaStream(stream);
+        this.secondaryMedia = new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
     }
 
     /**
@@ -131,8 +121,8 @@ public class Me extends Participant {
 
     @Override
     void destroy() {
-        publication.close(false);
-        secondaryPublication.close(false);
+        publication.destroy();
+        secondaryPublication.destroy();
         super.destroy();
     }
 

@@ -206,10 +206,9 @@ public class Participant {
      * @return The primary {@link MediaStream} which participant is streaming to the conference at the moment.
      */
     public MediaStream getMediaStream(StreamingMode mode) {
-        if (!Objects.equals(subscription.getMode(), mode) ) {
-            subscription.open(mode);
-        }
-        return subscription.getMediaStream();
+        MediaStream mediaStream = subscription.getMediaStream();
+        mediaStream.setMode(mode);
+        return mediaStream;
     }
 
     /**
@@ -260,10 +259,9 @@ public class Participant {
      * @return The secondary {@link MediaStream} which participant is streaming to the conference at the moment.
      */
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
-        if (!Objects.equals(secondarySubscription.getMode(), mode) ) {
-            secondarySubscription.open(mode);
-        }
-        return secondarySubscription.getMediaStream();
+        MediaStream secondaryMediaStream = secondarySubscription.getMediaStream();
+        secondaryMediaStream.setMode(mode);
+        return secondaryMediaStream;
     }
 
     void update(JSONObject dto, boolean fire) throws JSONException {
@@ -305,8 +303,8 @@ public class Participant {
     }
 
     void destroy() {
-        subscription.close();
-        secondarySubscription.close();
+        subscription.destroy();
+        secondarySubscription.destroy();
     }
 
 }

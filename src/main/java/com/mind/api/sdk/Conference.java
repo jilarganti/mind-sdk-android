@@ -236,7 +236,7 @@ public class Conference {
             for (Participant participant : participants) {
                 participant.destroy();
             }
-            subscription.close();
+            subscription.destroy();
             if (ws != null) {
                 ws.close();
                 ws = null;
@@ -376,10 +376,9 @@ public class Conference {
      * @return The {@link MediaStream} of the conference.
      */
     public MediaStream getMediaStream(StreamingMode mode) {
-        if (!Objects.equals(subscription.getMode(), mode)) {
-            subscription.open(mode);
-        }
-        return subscription.getMediaStream();
+        MediaStream mediaStream = subscription.getMediaStream();
+        mediaStream.setMode(mode);
+        return mediaStream;
     }
 
     private void updateEntireModel(JSONObject dto, boolean fire) throws JSONException {

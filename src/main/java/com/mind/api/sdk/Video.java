@@ -88,6 +88,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
         requestLayout();
     }
 
+    @UiThread
     @Override
     public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {
         if (oldAudioTrack != null) {
@@ -98,6 +99,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
         }
     }
 
+    @UiThread
     @Override
     public void onVideoTrackReplaced(VideoTrack newVideoTrack, VideoTrack oldVideoTrack) {
         if (oldVideoTrack != null) {

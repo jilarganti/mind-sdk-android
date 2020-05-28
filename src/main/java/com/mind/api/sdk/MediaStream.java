@@ -1,38 +1,59 @@
 package com.mind.api.sdk;
 
-import androidx.annotation.AnyThread;
+import androidx.annotation.MainThread;
 import org.webrtc.AudioTrack;
 import org.webrtc.VideoTrack;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
-@AnyThread
-public class MediaStream {
+@MainThread
+public abstract class MediaStream {
 
     public static MediaStream of(Microphone microphone, Camera camera) {
-        if (microphone != null) {
-            microphone.acquire();
-        }
-        if (camera != null) {
-            camera.acquire();
-        }
-        AudioTrack audioTrack = microphone != null ? microphone.getAudioTrack() : null;
-        VideoTrack videoTrack = camera != null ? camera.getVideoTrack() : null;
-        return new MediaStream(audioTrack, videoTrack) {
+        MediaStream stream = new MediaStream() {
 
             @Override
-            public void close() {
-                super.close();
+            public void onConsumptionStarted() {
                 if (microphone != null) {
-                    microphone.release();
+                    if (getMode().isAudio()) {
+                        microphone.acquire();
+                        setAudioTrack(microphone.getAudioTrack());
+                    }
                 }
                 if (camera != null) {
-                    camera.release();
+                    if (getMode().isVideo()) {
+                        camera.acquire();
+                        setVideoTrack(camera.getVideoTrack());
+                    }
+                }
+            }
+
+            @Override
+            public void onModeChanged() {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void onConsumptionStopped() {
+                if (microphone != null) {
+                    if (getMode().isAudio()) {
+                        setAudioTrack(null);
+                        microphone.release();
+                    }
+                }
+                if (camera != null) {
+                    if (getMode().isVideo()) {
+                        setVideoTrack(null);
+                        camera.release();
+                    }
                 }
             }
 
         };
+        stream.setMode(new StreamingMode(camera != null, microphone != null));
+        return stream;
     }
 
     private final Set<MediaStreamConsumer> consumers = new HashSet<>();
@@ -40,23 +61,38 @@ public class MediaStream {
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
 
+    private StreamingMode mode;
+
     MediaStream() {}
 
-    MediaStream(AudioTrack audioTrack, VideoTrack videoTrack) {
-        this.audioTrack = audioTrack;
-        this.videoTrack = videoTrack;
+    abstract void onConsumptionStarted();
+    abstract void onModeChanged();
+    abstract void onConsumptionStopped();
+
+    StreamingMode getMode() {
+        return mode;
     }
 
-    public void close() {
-        setAudioTrack(null);
-        setVideoTrack(null);
+    void setMode(StreamingMode mode) {
+        if (!Objects.equals(mode, this.mode)) {
+            this.mode = mode;
+            if (consumers.size() > 0) {
+                onModeChanged();
+            }
+        }
     }
 
-    synchronized AudioTrack getAudioTrack() {
+    /**
+     * @deprecated There is no need to close MediaStream explicitly anymore because now it is closed automatically when the last consumer stops consuming the MediaStream.
+     */
+    @Deprecated
+    public void close() {}
+
+    AudioTrack getAudioTrack() {
         return audioTrack;
     }
 
-    synchronized void setAudioTrack(AudioTrack newAudioTrack) {
+    void setAudioTrack(AudioTrack newAudioTrack) {
         AudioTrack oldAudioTrack = audioTrack;
         if (newAudioTrack != oldAudioTrack) {
             audioTrack = newAudioTrack;
@@ -66,11 +102,11 @@ public class MediaStream {
         }
     }
 
-    synchronized VideoTrack getVideoTrack() {
+    VideoTrack getVideoTrack() {
         return videoTrack;
     }
 
-    synchronized void setVideoTrack(VideoTrack newVideoTrack) {
+    void setVideoTrack(VideoTrack newVideoTrack) {
         VideoTrack oldVideoTrack = videoTrack;
         if (newVideoTrack != oldVideoTrack) {
             videoTrack = newVideoTrack;
@@ -80,12 +116,21 @@ public class MediaStream {
         }
     }
 
-    synchronized void acquire(MediaStreamConsumer consumer) {
-        consumers.add(consumer);
+    boolean isEmpty() {
+        return audioTrack == null && videoTrack == null;
     }
 
-    synchronized void release(MediaStreamConsumer consumer) {
-        consumers.remove(consumer);
+    void acquire(MediaStreamConsumer consumer) {
+        if (consumers.isEmpty()) {
+            onConsumptionStarted();
+            consumers.add(consumer);
+        }
+    }
+
+    void release(MediaStreamConsumer consumer) {
+        if (consumers.remove(consumer) && consumers.isEmpty()) {
+            onConsumptionStopped();
+        }
     }
 
 }
