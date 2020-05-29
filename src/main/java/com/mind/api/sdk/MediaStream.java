@@ -5,7 +5,6 @@ import org.webrtc.AudioTrack;
 import org.webrtc.VideoTrack;
 
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 
 @MainThread
@@ -24,20 +23,30 @@ public abstract class MediaStream {
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
 
-    private StreamingMode mode;
+    private MediaStreamMode mode;
 
     MediaStream() {}
 
-    abstract void onConsumptionStarted();
-    abstract void onModeChanged();
-    abstract void onConsumptionStopped();
-
-    StreamingMode getMode() {
+    /**
+     * Returns the current {@link MediaStreamMode mode} of the media stream. The mode determines a set of tracks which
+     * the stream should transmit to its consumers.
+     *
+     * @return The current mode of the media stream.
+     */
+    public MediaStreamMode getMode() {
         return mode;
     }
 
-    void setMode(StreamingMode mode) {
-        if (!Objects.equals(mode, this.mode)) {
+    /**
+     * Changes the {@link MediaStreamMode mode} of the media stream. The mode determines a set of tracks which the
+     * stream should transmit to its consumers, i.e. it can be used to disable and enable video- or/and audio-track of
+     * the stream, but it can not be used to force the stream to transmit the track which the stream has never had. The
+     * mode can be changed at any time, even while the stream is being consumed.
+     *
+     * @param mode The mode which determines the sets of tracks which the stream should transmit to its consumers.
+     */
+    public void setMode(MediaStreamMode mode) {
+        if (this.mode != mode) {
             this.mode = mode;
             if (consumers.size() > 0) {
                 onModeChanged();
@@ -50,6 +59,10 @@ public abstract class MediaStream {
      */
     @Deprecated
     public void close() {}
+
+    abstract void onConsumptionStarted();
+    abstract void onModeChanged();
+    abstract void onConsumptionStopped();
 
     AudioTrack getAudioTrack() {
         return audioTrack;

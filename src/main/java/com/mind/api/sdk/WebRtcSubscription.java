@@ -224,14 +224,14 @@ class WebRtcSubscription {
                         audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                         videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                     }
-                    if (stream.getMode().isAudio()) {
+                    if (stream.getMode().isStreamingAudio()) {
                         audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                         stream.setAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
                     } else {
                         audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                         stream.setAudioTrack(null);
                     }
-                    if (stream.getMode().isVideo()) {
+                    if (stream.getMode().isStreamingVideo()) {
                         videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                         stream.setVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
                     } else {

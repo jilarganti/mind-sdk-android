@@ -46,8 +46,8 @@ public class Participant {
     private String name;
     private ParticipantRole role;
     private ConferenceLayout layout;
-    ParticipantMedia media;
-    ParticipantMedia secondaryMedia;
+    private ParticipantMedia media;
+    private ParticipantMedia secondaryMedia;
 
     Participant(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
         this.context = context;
@@ -140,10 +140,10 @@ public class Participant {
 
     /**
      * Changes the {@link ConferenceLayout} layout of the participant. The layout determines arrangement of videos in
-     * {@link Conference#getMediaStream(StreamingMode) conference MediaStream}. The local participant can change his
-     * layout without any restrictions, whereas the layout of a remote participant can be changed by an application or
-     * {@link ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method returns a
-     * {@link CompletableFuture} that resolves when layout changing is completed.
+     * {@link Conference#getMediaStream() conference media stream}. The local participant can change his layout without
+     * any restrictions, whereas the layout of a remote participant can be changed by an application or {@link
+     * ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method returns a {@link
+     * CompletableFuture} that resolves when layout changing is completed.
      *
      * @param layout The layout for the participant
      * @return The {@link CompletableFuture} that resolves (on the main thread) when layout changing is completed.
@@ -192,22 +192,24 @@ public class Participant {
     }
 
     /**
-     * Returns primary {@link MediaStream} of the participant. The primary media stream is intended to be used for
-     * streaming participant's video taken from his camera and participant's voice taken from his microphone, thereby
-     * the returned stream could include one video track and one audio track. The set of the tracks depends on the
-     * specified {@link StreamingMode} and the participant himself: whether he is at the moment streaming video and
-     * audio. Note that the set of tracks in the returned `MediaStream` might be changed afterwards: video or audio
-     * tracks can be added or removed if the participant started or stopped streaming primary video or audio,
-     * respectively, but the track would be never added if it was beyond the specified streaming mode.
+     * Returns {@link MediaStream primary media stream} of the participant. The primary media stream is intended to be
+     * used for streaming participant's video taken from his camera and participant's voice taken from his microphone.
+     * The returned stream can be played with a help of {@link Video video view}. The primary media stream is available
+     * at any time, even if the participant is not streaming neither primary video nor primary audio at the moment.
      *
-     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
-     *             and video tracks.
-     *
-     * @return The primary {@link MediaStream} which participant is streaming to the conference at the moment.
+     * @return The primary media stream of the participant.
      */
+    public MediaStream getMediaStream() {
+        return subscription.getMediaStream();
+    }
+
+    /**
+     * @deprecated Use {@link #getMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     */
+    @Deprecated
     public MediaStream getMediaStream(StreamingMode mode) {
         MediaStream mediaStream = subscription.getMediaStream();
-        mediaStream.setMode(mode);
+        mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return mediaStream;
     }
 
@@ -244,23 +246,24 @@ public class Participant {
     }
 
     /**
-     * Returns secondary {@link MediaStream} which the participant is streaming to the conference at the moment. The
-     * secondary media stream is intended be used for streaming an arbitrary audio/video content, e.g. for sharing a
-     * screen of participant's computer, thereby the returned stream could include one video track and one audio track.
-     * The set of the tracks depends on the specified {@link StreamingMode} and the participant himself: whether he is
-     * at the moment streaming video and audio. Note that the set of tracks in the returned {@link MediaStream} might
-     * be changed afterwards: video or audio tracks can be added or removed if the participant started or stopped
-     * streaming secondary video or audio, respectively, but the track would be never added if it was beyond the
-     * specified streaming mode.
+     * Returns {@link MediaStream secondary media stream} of the participant. The secondary media stream is intended be
+     * used for streaming an arbitrary audio/video content, e.g. for sharing a screen of participant's computer. The
+     * returned stream can be played with a help of {@link Video video view}. The secondary media stream is available
+     * at any time, even if the participant is not streaming neither secondary video nor secondary audio at the moment.
      *
-     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
-     *             and video tracks.
-     *
-     * @return The secondary {@link MediaStream} which participant is streaming to the conference at the moment.
+     * @return The secondary media stream of the participant.
      */
+    public MediaStream getSecondaryMediaStream() {
+        return secondarySubscription.getMediaStream();
+    }
+
+    /**
+     * @deprecated Use {@link #getSecondaryMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     */
+    @Deprecated
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
         MediaStream secondaryMediaStream = secondarySubscription.getMediaStream();
-        secondaryMediaStream.setMode(mode);
+        secondaryMediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return secondaryMediaStream;
     }
 

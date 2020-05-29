@@ -3,41 +3,53 @@ package com.mind.api.sdk;
 import java.util.Objects;
 
 /**
- * StreamingMode enumerates all available modes that the local participant can use to receive media streams of the
- * conference and remote participants. There are three streaming mode: `VIDEO_AND_AUDIO`, `VIDEO_ONLY` and `AUDIO_ONLY`.
+ * @deprecated Is not in use any more.
  */
+@Deprecated
 public class StreamingMode {
 
     /**
-     * The `AUDIO_ONLY` streaming mode assumes that the local participant will receive `MediaStream` of the conference
-     * or remote participant without video track.
+     * @deprecated Is not in use any more.
      */
+    @Deprecated
     public static final StreamingMode AUDIO_ONLY = new StreamingMode(false, true);
 
     /**
-     * The `VIDEO_ONLY` streaming mode assumes that the local participant will receive `MediaStream` of the conference
-     * or remote participant without audio track.
+     * @deprecated Is not in use any more.
      */
+    @Deprecated
     public static final StreamingMode VIDEO_ONLY = new StreamingMode(true, false);
 
     /**
-     * The `VIDEO_AND_AUDIO` streaming mode assumes that the local participant want to receive `MediaStream` of the
-     * conference or remote participant with audio and video tracks.
+     * @deprecated Is not in use any more.
      */
+    @Deprecated
     public static final StreamingMode VIDEO_AND_AUDIO = new StreamingMode(true, true);
 
     private final boolean video;
     private final boolean audio;
 
+    /**
+     * @deprecated Is not in use any more.
+     */
+    @Deprecated
     public StreamingMode(boolean video, boolean audio) {
         this.video = video;
         this.audio = audio;
     }
 
+    /**
+     * @deprecated Is not in use any more.
+     */
+    @Deprecated
     public boolean isVideo() {
         return video;
     }
 
+    /**
+     * @deprecated Is not in use any more.
+     */
+    @Deprecated
     public boolean isAudio() {
         return audio;
     }

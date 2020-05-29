@@ -39,21 +39,65 @@ public class Me extends Participant {
     }
 
     @Override
+    public ParticipantMedia getMedia() {
+        MediaStream stream = publication.getMediaStream();
+        return new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+    }
+
+    @Override
+    public boolean isStreamingAudio() {
+        MediaStream stream = publication.getMediaStream();
+        return stream != null && stream.getAudioTrack() != null;
+    }
+
+    @Override
+    public boolean isStreamingVideo() {
+        MediaStream stream = publication.getMediaStream();
+        return stream != null && stream.getVideoTrack() != null;
+    }
+
+    @Override
+    public MediaStream getMediaStream() {
+        return publication.getMediaStream();
+    }
+
+    @Override
     public MediaStream getMediaStream(StreamingMode mode) {
         return publication.getMediaStream();
     }
 
     /**
-     * Sets primary {@link MediaStream} for streaming on behalf of the participant. The primary media stream is
-     * intended for streaming video and voice taken from camera and microphone, respectively, which participant is
-     * using at the moment. If primary media stream is already set, then it will replaced with the passed one. Setting
-     * `null` stops streaming.
+     * Sets {@link MediaStream primary media stream} for streaming on behalf of the participant. The primary media
+     * stream is intended for streaming video and voice taken from camera and microphone, respectively. If primary
+     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
      *
-     * @param stream The {@link MediaStream} for streaming on behalf of the participant as primary media stream.
+     * @param stream The media stream for streaming on behalf of the participant as primary media stream.
      */
     public void setMediaStream(MediaStream stream) {
-        this.publication.setMediaStream(stream);
-        this.media = new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+        publication.setMediaStream(stream);
+    }
+
+    @Override
+    public ParticipantMedia getSecondaryMedia() {
+        MediaStream stream = secondaryPublication.getMediaStream();
+        return new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+    }
+
+    @Override
+    public boolean isStreamingSecondaryAudio() {
+        MediaStream stream = secondaryPublication.getMediaStream();
+        return stream != null && stream.getAudioTrack() != null;
+    }
+
+    @Override
+    public boolean isStreamingSecondaryVideo() {
+        MediaStream stream = secondaryPublication.getMediaStream();
+        return stream != null && stream.getVideoTrack() != null;
+    }
+
+    @Override
+    public MediaStream getSecondaryMediaStream() {
+        return secondaryPublication.getMediaStream();
     }
 
     @Override
@@ -62,15 +106,14 @@ public class Me extends Participant {
     }
 
     /**
-     * Sets secondary {@link MediaStream} for streaming on behalf of the participant. The secondary media stream is
-     * intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If secondary
-     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
+     * Sets {@link MediaStream secondary media stream} for streaming on behalf of the participant. The secondary media
+     * stream is intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If
+     * secondary media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
      *
-     * @param stream The {@link MediaStream} for streaming on behalf of the participant as secondary media stream.
+     * @param stream The media stream for streaming on behalf of the participant as secondary media stream.
      */
     public void setSecondaryMediaStream(MediaStream stream) {
-        this.secondaryPublication.setMediaStream(stream);
-        this.secondaryMedia = new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+        secondaryPublication.setMediaStream(stream);
     }
 
     /**

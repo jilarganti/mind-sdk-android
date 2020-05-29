@@ -64,13 +64,13 @@ public class MindSDK {
             @Override
             public void onConsumptionStarted() {
                 if (microphone != null) {
-                    if (getMode().isAudio()) {
+                    if (getMode().isStreamingAudio()) {
                         microphone.acquire();
                         setAudioTrack(microphone.getAudioTrack());
                     }
                 }
                 if (camera != null) {
-                    if (getMode().isVideo()) {
+                    if (getMode().isStreamingVideo()) {
                         camera.acquire();
                         setVideoTrack(camera.getVideoTrack());
                     }
@@ -79,19 +79,44 @@ public class MindSDK {
 
             @Override
             public void onModeChanged() {
-                throw new UnsupportedOperationException();
+                if (microphone != null) {
+                    if (getMode().isStreamingAudio()) {
+                        if (getAudioTrack() == null) {
+                            microphone.acquire();
+                            setAudioTrack(microphone.getAudioTrack());
+                        }
+                    } else {
+                        if (getAudioTrack() != null) {
+                            setAudioTrack(null);
+                            microphone.release();
+                        }
+                    }
+                }
+                if (camera != null) {
+                    if (getMode().isStreamingVideo()) {
+                        if (getVideoTrack() == null) {
+                            camera.acquire();
+                            setVideoTrack(camera.getVideoTrack());
+                        }
+                    } else {
+                        if (getVideoTrack() != null) {
+                            setVideoTrack(null);
+                            camera.release();
+                        }
+                    }
+                }
             }
 
             @Override
             public void onConsumptionStopped() {
                 if (microphone != null) {
-                    if (getMode().isAudio()) {
+                    if (getMode().isStreamingAudio()) {
                         setAudioTrack(null);
                         microphone.release();
                     }
                 }
                 if (camera != null) {
-                    if (getMode().isVideo()) {
+                    if (getMode().isStreamingVideo()) {
                         setVideoTrack(null);
                         camera.release();
                     }
@@ -99,7 +124,7 @@ public class MindSDK {
             }
 
         };
-        stream.setMode(new StreamingMode(camera != null, microphone != null));
+        stream.setMode(MediaStreamMode.of(microphone != null, camera != null));
         return stream;
     }
 

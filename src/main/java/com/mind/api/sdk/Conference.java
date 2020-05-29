@@ -364,21 +364,16 @@ public class Conference {
     }
 
     /**
-     * This method returns {@link MediaStream} of the conference. The returned stream is a mix of all audios and videos
-     * (excluding an audio of the local participant) that participants are at the moment streaming to the conference.
-     * The videos in the {@link MediaStream} are arranged using {@link Participant#getLayout() current layout} of the
-     * local participant. The returned stream could include one video track and one audio track. The track set depends
-     * on the {@link StreamingMode} given as the first argument.
+     * This method returns {@link MediaStream media stream} of the conference. The returned stream is a mix of all
+     * audios and videos (excluding an audio of the local participant) that participants are at the moment streaming to
+     * the conference. The videos in the media stream are arranged using {@link Participant#getLayout() current layout}
+     * of the local participant. The returned stream can be played with a help of {@link Video video view}. The stream
+     * is available at any time.
      *
-     * @param mode The streaming mode which determines whether the returned {@link MediaStream} should include audio
-     *             and video tracks.
-     *
-     * @return The {@link MediaStream} of the conference.
+     * @return The media steam of the conference.
      */
-    public MediaStream getMediaStream(StreamingMode mode) {
-        MediaStream mediaStream = subscription.getMediaStream();
-        mediaStream.setMode(mode);
-        return mediaStream;
+    public MediaStream getMediaStream() {
+        return subscription.getMediaStream();
     }
 
     private void updateEntireModel(JSONObject dto, boolean fire) throws JSONException {
@@ -415,6 +410,16 @@ public class Conference {
             JSONObject messageDTO = messageDTOs.getJSONObject(i);
             createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
         }
+    }
+
+    /**
+     * @deprecated Use {@link #getMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     */
+    @Deprecated
+    public MediaStream getMediaStream(StreamingMode mode) {
+        MediaStream mediaStream = subscription.getMediaStream();
+        mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
+        return mediaStream;
     }
 
     private void createModelItem(String location, JSONObject dto, boolean fire) throws JSONException {
