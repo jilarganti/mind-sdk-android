@@ -13,7 +13,6 @@ import org.webrtc.EglBase;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
-import org.webrtc.VideoTrack;
 
 import java.util.UUID;
 
@@ -27,7 +26,6 @@ public class Camera {
     private SurfaceTextureHelper surfaceTextureHelper;
     private Camera2Capturer cameraCapturer;
     private VideoSource videoSource;
-    private VideoTrack videoTrack;
 
     private int facing = CameraMetadata.LENS_FACING_FRONT;
     private int width = 640;
@@ -112,7 +110,6 @@ public class Camera {
                 videoSource = peerConnectionFactory.createVideoSource(false);
                 cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
                 cameraCapturer.startCapture(width, height, fps);
-                videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
             }
         }
         acquisitions++;
@@ -124,9 +121,7 @@ public class Camera {
         }
         acquisitions--;
         if (acquisitions == 0) {
-            if (videoTrack != null) {
-                videoTrack.dispose();
-                videoTrack = null;
+            if (cameraCapturer != null) {
                 cameraCapturer.dispose();
                 cameraCapturer = null;
                 videoSource.dispose();
@@ -137,8 +132,8 @@ public class Camera {
         }
     }
 
-    synchronized VideoTrack getVideoTrack() {
-        return videoTrack;
+    synchronized VideoSource getVideoSource() {
+        return videoSource;
     }
 
     private String findCamera() {

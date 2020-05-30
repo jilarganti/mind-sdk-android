@@ -4,16 +4,19 @@ import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
+import org.webrtc.AudioTrack;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.VideoTrack;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
+import java.util.UUID;
 
 @AnyThread
 public class MindSDK {
@@ -66,13 +69,13 @@ public class MindSDK {
                 if (microphone != null) {
                     if (getMode().isStreamingAudio()) {
                         microphone.acquire();
-                        setAudioTrack(microphone.getAudioTrack());
+                        setAudioTrack(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), microphone.getAudioSource()));
                     }
                 }
                 if (camera != null) {
                     if (getMode().isStreamingVideo()) {
                         camera.acquire();
-                        setVideoTrack(camera.getVideoTrack());
+                        setVideoTrack(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), camera.getVideoSource()));
                     }
                 }
             }
@@ -83,11 +86,13 @@ public class MindSDK {
                     if (getMode().isStreamingAudio()) {
                         if (getAudioTrack() == null) {
                             microphone.acquire();
-                            setAudioTrack(microphone.getAudioTrack());
+                            setAudioTrack(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), microphone.getAudioSource()));
                         }
                     } else {
-                        if (getAudioTrack() != null) {
+                        AudioTrack audioTrack = getAudioTrack();
+                        if (audioTrack != null) {
                             setAudioTrack(null);
+                            audioTrack.dispose();
                             microphone.release();
                         }
                     }
@@ -96,11 +101,13 @@ public class MindSDK {
                     if (getMode().isStreamingVideo()) {
                         if (getVideoTrack() == null) {
                             camera.acquire();
-                            setVideoTrack(camera.getVideoTrack());
+                            setVideoTrack(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), camera.getVideoSource()));
                         }
                     } else {
-                        if (getVideoTrack() != null) {
+                        VideoTrack videoTrack = getVideoTrack();
+                        if (videoTrack != null) {
                             setVideoTrack(null);
+                            videoTrack.dispose();
                             camera.release();
                         }
                     }
@@ -110,14 +117,18 @@ public class MindSDK {
             @Override
             public void onConsumptionStopped() {
                 if (microphone != null) {
-                    if (getMode().isStreamingAudio()) {
+                    AudioTrack audioTrack = getAudioTrack();
+                    if (audioTrack != null) {
                         setAudioTrack(null);
+                        audioTrack.dispose();
                         microphone.release();
                     }
                 }
                 if (camera != null) {
-                    if (getMode().isStreamingVideo()) {
+                    VideoTrack videoTrack = getVideoTrack();
+                    if (videoTrack != null) {
                         setVideoTrack(null);
+                        videoTrack.dispose();
                         camera.release();
                     }
                 }

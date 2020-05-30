@@ -6,7 +6,6 @@ import android.content.pm.PackageManager;
 import android.os.Process;
 import androidx.annotation.AnyThread;
 import org.webrtc.AudioSource;
-import org.webrtc.AudioTrack;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnectionFactory;
 
@@ -19,7 +18,6 @@ public class Microphone {
     private final PeerConnectionFactory peerConnectionFactory;
 
     private AudioSource audioSource;
-    private AudioTrack audioTrack;
 
     private int acquisitions;
 
@@ -32,7 +30,6 @@ public class Microphone {
         if (acquisitions == 0) {
             if (application.checkPermission(Manifest.permission.RECORD_AUDIO, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
                 audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
-                audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
             }
         }
         acquisitions++;
@@ -44,17 +41,15 @@ public class Microphone {
         }
         acquisitions--;
         if (acquisitions == 0) {
-            if (audioTrack != null) {
-                audioTrack.dispose();
-                audioTrack = null;
+            if (audioSource != null) {
                 audioSource.dispose();
                 audioSource = null;
             }
         }
     }
 
-    synchronized AudioTrack getAudioTrack() {
-        return audioTrack;
+    synchronized AudioSource getAudioSource() {
+        return audioSource;
     }
 
 }
