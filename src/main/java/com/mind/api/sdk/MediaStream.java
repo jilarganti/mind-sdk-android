@@ -23,6 +23,9 @@ public abstract class MediaStream {
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
 
+    private boolean audioMuted;
+    private boolean videoMuted;
+
     private MediaStreamMode mode;
 
     MediaStream() {}
@@ -54,6 +57,28 @@ public abstract class MediaStream {
         }
     }
 
+    public boolean isAudioMuted() {
+        return audioMuted;
+    }
+
+    public void setAudioMuted(boolean audioMuted) {
+        this.audioMuted = audioMuted;
+        if (audioTrack != null) {
+            audioTrack.setEnabled(!audioMuted);
+        }
+    }
+
+    public boolean isVideoMuted() {
+        return videoMuted;
+    }
+
+    public void setVideoMuted(boolean videoMuted) {
+        this.videoMuted = videoMuted;
+        if (videoTrack != null) {
+            videoTrack.setEnabled(!videoMuted);
+        }
+    }
+
     /**
      * @deprecated There is no need to close MediaStream explicitly anymore because now it is closed automatically when the last consumer stops consuming the MediaStream.
      */
@@ -72,6 +97,9 @@ public abstract class MediaStream {
         AudioTrack oldAudioTrack = audioTrack;
         if (newAudioTrack != oldAudioTrack) {
             audioTrack = newAudioTrack;
+            if (audioTrack != null) {
+                audioTrack.setEnabled(!audioMuted);
+            }
             for (MediaStreamConsumer consumer : consumers) {
                 consumer.onAudioTrackReplaced(newAudioTrack, oldAudioTrack);
             }
@@ -86,6 +114,9 @@ public abstract class MediaStream {
         VideoTrack oldVideoTrack = videoTrack;
         if (newVideoTrack != oldVideoTrack) {
             videoTrack = newVideoTrack;
+            if (videoTrack != null) {
+                videoTrack.setEnabled(!videoMuted);
+            }
             for (MediaStreamConsumer consumer : consumers) {
                 consumer.onVideoTrackReplaced(newVideoTrack, oldVideoTrack);
             }
