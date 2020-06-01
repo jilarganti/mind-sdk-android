@@ -95,15 +95,14 @@ public abstract class MediaStream {
         return audioTrack;
     }
 
-    void setAudioTrack(AudioTrack newAudioTrack) {
-        AudioTrack oldAudioTrack = audioTrack;
-        if (newAudioTrack != oldAudioTrack) {
-            audioTrack = newAudioTrack;
-            if (audioTrack != null) {
-                audioTrack.setEnabled(!audioMuted);
+    void setAudioTrack(AudioTrack audioTrack) {
+        if (this.audioTrack != audioTrack) {
+            this.audioTrack = audioTrack;
+            if (this.audioTrack != null) {
+                this.audioTrack.setEnabled(!audioMuted);
             }
             for (MediaStreamConsumer consumer : consumers) {
-                consumer.onAudioTrackReplaced(newAudioTrack, oldAudioTrack);
+                consumer.onMediaStreamChanged(this);
             }
         }
     }
@@ -112,15 +111,14 @@ public abstract class MediaStream {
         return videoTrack;
     }
 
-    void setVideoTrack(VideoTrack newVideoTrack) {
-        VideoTrack oldVideoTrack = videoTrack;
-        if (newVideoTrack != oldVideoTrack) {
-            videoTrack = newVideoTrack;
-            if (videoTrack != null) {
-                videoTrack.setEnabled(!videoMuted);
+    void setVideoTrack(VideoTrack videoTrack) {
+        if (this.videoTrack != videoTrack) {
+            this.videoTrack = videoTrack;
+            if (this.videoTrack != null) {
+                this.videoTrack.setEnabled(!videoMuted);
             }
             for (MediaStreamConsumer consumer : consumers) {
-                consumer.onVideoTrackReplaced(newVideoTrack, oldVideoTrack);
+                consumer.onMediaStreamChanged(this);
             }
         }
     }

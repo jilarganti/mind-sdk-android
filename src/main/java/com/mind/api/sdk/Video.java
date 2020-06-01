@@ -7,7 +7,6 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import androidx.annotation.UiThread;
-import org.webrtc.AudioTrack;
 import org.webrtc.EglBase;
 import org.webrtc.GlRectDrawer;
 import org.webrtc.RendererCommon;
@@ -92,20 +91,9 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
         requestLayout();
     }
 
-    @UiThread
     @Override
-    public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {}
-
-    @UiThread
-    @Override
-    public void onVideoTrackReplaced(VideoTrack newVideoTrack, VideoTrack oldVideoTrack) {
-        if (oldVideoTrack != null) {
-            oldVideoTrack.removeSink(Video.this);
-        }
-        if (newVideoTrack != null) {
-            newVideoTrack.addSink(Video.this);
-        }
-        videoTrack = newVideoTrack;
+    public void onMediaStreamChanged(MediaStream stream) {
+        setMediaStream(stream);
     }
 
     @Override

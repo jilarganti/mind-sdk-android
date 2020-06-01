@@ -7,7 +7,6 @@ import java9.util.function.Consumer;
 import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.AudioTrack;
 import org.webrtc.DataChannel;
 import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
@@ -17,7 +16,6 @@ import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
-import org.webrtc.VideoTrack;
 
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -259,13 +257,8 @@ class WebRtcPublication implements MediaStreamConsumer {
     }
 
     @Override
-    public void onAudioTrackReplaced(AudioTrack newAudioTrack, AudioTrack oldAudioTrack) {
-        setMediaStream(this.stream);
-    }
-
-    @Override
-    public void onVideoTrackReplaced(VideoTrack newVideoTrack, VideoTrack oldVideoTrack) {
-        setMediaStream(this.stream);
+    public void onMediaStreamChanged(MediaStream stream) {
+        setMediaStream(stream);
     }
 
     void destroy() {
