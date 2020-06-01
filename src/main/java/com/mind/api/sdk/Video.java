@@ -23,7 +23,9 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
 
     private int rotatedFrameWidth;
     private int rotatedFrameHeight;
+
     private MediaStream stream;
+    private VideoTrack videoTrack;
 
     @UiThread
     public Video(Context context) {
@@ -44,25 +46,33 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
      */
     @UiThread
     public void setMediaStream(MediaStream stream) {
-        if (this.stream != null) {
-            if (this.stream.getVideoTrack() != null) {
-                this.stream.getVideoTrack().removeSink(this);
-            }
-            this.stream.release(this);
+        if (stream != null && stream != this.stream) {
+            stream.acquire(this);
         }
         if (stream == null) {
+            if (videoTrack != null) {
+                videoTrack.removeSink(this);
+                videoTrack = null;
+            }
             release();
-            this.stream = null;
         } else {
             if (this.stream == null) {
-                prepare(MindSDK.getEglBaseContext());
+                prepare();
             }
-            stream.acquire(this);
-            if (stream.getVideoTrack() != null) {
-                stream.getVideoTrack().addSink(this);
+            if (videoTrack != stream.getVideoTrack()) {
+                if (videoTrack != null) {
+                    videoTrack.removeSink(this);
+                }
+                videoTrack = stream.getVideoTrack();
+                if (videoTrack != null) {
+                    videoTrack.addSink(this);
+                }
             }
-            this.stream = stream;
         }
+        if (this.stream != null && this.stream != stream) {
+            this.stream.release(this);
+        }
+        this.stream = stream;
     }
 
     /**
@@ -95,6 +105,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
         if (newVideoTrack != null) {
             newVideoTrack.addSink(Video.this);
         }
+        videoTrack = newVideoTrack;
     }
 
     @Override
@@ -138,10 +149,10 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
         });
     }
 
-    private void prepare(EglBase.Context sharedContext) {
+    private void prepare() {
         rotatedFrameWidth = 0;
         rotatedFrameHeight = 0;
-        eglRenderer.init(sharedContext, this, EglBase.CONFIG_PLAIN, new GlRectDrawer());
+        eglRenderer.init(MindSDK.getEglBaseContext(), this, EglBase.CONFIG_PLAIN, new GlRectDrawer());
     }
 
     private void release() {
