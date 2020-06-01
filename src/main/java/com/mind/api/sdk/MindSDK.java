@@ -62,7 +62,7 @@ public class MindSDK {
 
     @MainThread
     public synchronized static MediaStream createMediaStream(Microphone microphone, Camera camera) {
-        MediaStream stream = new MediaStream() {
+        return new MediaStream() {
 
             @Override
             public void onConsumptionStarted() {
@@ -135,8 +135,6 @@ public class MindSDK {
             }
 
         };
-        stream.setMode(MediaStreamMode.of(microphone != null, camera != null));
-        return stream;
     }
 
     /**

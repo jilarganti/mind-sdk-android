@@ -28,7 +28,9 @@ public abstract class MediaStream {
 
     private MediaStreamMode mode;
 
-    MediaStream() {}
+    MediaStream() {
+        mode = MediaStreamMode.AUDIO_AND_VIDEO;
+    }
 
     /**
      * Returns the current {@link MediaStreamMode mode} of the media stream. The mode determines a set of tracks which
