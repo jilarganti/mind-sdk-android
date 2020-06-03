@@ -16,9 +16,8 @@ import org.json.JSONObject;
  * media streams to be streamed on behalf of the participant:
  * <pre>
  *     Me me = conference.getMe();
- *     MediaDeviceRegistry registry = MindSDK.getMediaDeviceRegistry();
- *     MediaStream stream = MediaStream.of(registry.getMicrophone(), registry.getFrontCamera());
- *     me.setMediaStream(stream);
+ *     MediaStream myStream = MindSDK.createMediaStream(MindSDK.getMicrophone(), MindSDK.getCamera());
+ *     me.setMediaStream(myStream);
  * </pre>
  */
 @MainThread

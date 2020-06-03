@@ -56,9 +56,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <pre>
  *     // The `conference` isn't fully operational till we join it
  *     conference.join(participantToken).thenAccept((me) -> {
- *         Video primaryVideo = findViewById(R.id.primaryVideo);
- *         MediaStream primaryStream = conference.getMediaStream(StreamingMode.VIDEO_AND_AUDIO);
- *         primaryVideo.setMediaStream(primaryStream);
+ *         Video conferenceVideo = findViewById(R.id.conferenceVideo);
+ *         MediaStream conferenceStream = conference.getMediaStream();
+ *         conferenceVideo.setMediaStream(conferenceStream);
  *     }));
  *     ...
  *
