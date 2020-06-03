@@ -202,7 +202,7 @@ class WebRtcSubscription {
                             public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {}
 
                             @Override
-                            public void onIceConnectionReceivingChange(boolean b) {}
+                            public void onIceConnectionReceivingChange(boolean receiving) {}
 
                             @Override
                             public void onIceCandidate(IceCandidate candidate) {}

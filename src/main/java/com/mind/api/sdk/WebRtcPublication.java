@@ -87,12 +87,10 @@ class WebRtcPublication implements MediaStreamConsumer {
                                                             pc.setRemoteDescription(new SdpObserver() {
 
                                                                 @Override
-                                                                public void onCreateSuccess(SessionDescription description) {
-                                                                }
+                                                                public void onCreateSuccess(SessionDescription description) {}
 
                                                                 @Override
-                                                                public void onSetSuccess() {
-                                                                }
+                                                                public void onSetSuccess() {}
 
                                                                 @Override
                                                                 public void onCreateFailure(String error) {
@@ -202,40 +200,31 @@ class WebRtcPublication implements MediaStreamConsumer {
                         }
 
                         @Override
-                        public void onAddTrack(RtpReceiver rtpReceiver, org.webrtc.MediaStream[] mediaStreams) {
-                        }
+                        public void onAddTrack(RtpReceiver rtpReceiver, org.webrtc.MediaStream[] mediaStreams) {}
 
                         @Override
-                        public void onSignalingChange(PeerConnection.SignalingState signalingState) {
-                        }
+                        public void onSignalingChange(PeerConnection.SignalingState signalingState) {}
 
                         @Override
-                        public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {
-                        }
+                        public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {}
 
                         @Override
-                        public void onIceConnectionReceivingChange(boolean b) {
-                        }
+                        public void onIceConnectionReceivingChange(boolean receiving) {}
 
                         @Override
-                        public void onIceCandidate(IceCandidate candidate) {
-                        }
+                        public void onIceCandidate(IceCandidate candidate) {}
 
                         @Override
-                        public void onIceCandidatesRemoved(IceCandidate[] iceCandidates) {
-                        }
+                        public void onIceCandidatesRemoved(IceCandidate[] iceCandidates) {}
 
                         @Override
-                        public void onAddStream(org.webrtc.MediaStream mediaStream) {
-                        }
+                        public void onAddStream(org.webrtc.MediaStream mediaStream) {}
 
                         @Override
-                        public void onRemoveStream(org.webrtc.MediaStream mediaStream) {
-                        }
+                        public void onRemoveStream(org.webrtc.MediaStream mediaStream) {}
 
                         @Override
-                        public void onDataChannel(DataChannel dataChannel) {
-                        }
+                        public void onDataChannel(DataChannel dataChannel) {}
 
                     });
                     PC.set(pc);
