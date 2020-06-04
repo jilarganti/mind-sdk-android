@@ -4,14 +4,12 @@ import android.Manifest;
 import android.app.Application;
 import android.content.pm.PackageManager;
 import android.os.Process;
-import androidx.annotation.AnyThread;
+import androidx.annotation.MainThread;
 import org.webrtc.AudioSource;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnectionFactory;
 
-import java.util.UUID;
-
-@AnyThread
+@MainThread
 public class Microphone {
 
     private final Application application;
@@ -26,7 +24,7 @@ public class Microphone {
         this.peerConnectionFactory = peerConnectionFactory;
     }
 
-    synchronized void acquire() {
+    void acquire() {
         if (acquisitions == 0) {
             if (application.checkPermission(Manifest.permission.RECORD_AUDIO, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
                 audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
@@ -35,7 +33,7 @@ public class Microphone {
         acquisitions++;
     }
 
-    synchronized void release() {
+    void release() {
         if (acquisitions == 0) {
             throw new IllegalStateException(getClass().getSimpleName() + " should be acquired first");
         }
@@ -48,7 +46,7 @@ public class Microphone {
         }
     }
 
-    synchronized AudioSource getAudioSource() {
+    AudioSource getAudioSource() {
         return audioSource;
     }
 

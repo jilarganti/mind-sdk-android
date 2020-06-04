@@ -4,8 +4,10 @@ import android.Manifest;
 import android.app.Application;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraMetadata;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
-import androidx.annotation.AnyThread;
+import androidx.annotation.MainThread;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
 import org.webrtc.CameraVideoCapturer;
@@ -16,7 +18,7 @@ import org.webrtc.VideoSource;
 
 import java.util.UUID;
 
-@AnyThread
+@MainThread
 public class Camera {
 
     private final Application application;
@@ -48,7 +50,7 @@ public class Camera {
         this.facing = facing;
     }
 
-    public synchronized void setFacing(int facing) {
+    public void setFacing(int facing) {
         if (facing != CameraMetadata.LENS_FACING_FRONT && facing != CameraMetadata.LENS_FACING_BACK) {
             throw new IllegalArgumentException("Invalid facing value: " + facing);
         }
@@ -59,11 +61,11 @@ public class Camera {
 
                     @Override
                     public void onCameraSwitchDone(boolean facingFront) {
-                        synchronized (Camera.this) {
-                            if (Camera.this.facing != (facingFront ? CameraMetadata.LENS_FACING_FRONT : CameraMetadata.LENS_FACING_BACK)) {
+                        new Handler(Looper.getMainLooper()).post(() -> { // TODO: Main looper shouldn't be used directly
+                            if (Camera.this.facing != (facingFront ? CameraMetadata.LENS_FACING_FRONT : CameraMetadata.LENS_FACING_BACK) && cameraCapturer != null) {
                                 cameraCapturer.switchCamera(this);
                             }
-                        }
+                        });
                     }
 
                     @Override
@@ -74,7 +76,7 @@ public class Camera {
         }
     }
 
-    public synchronized void setResolution(int width, int height) {
+    public void setResolution(int width, int height) {
         if (width <= 0) {
             throw new IllegalArgumentException("Invalid width value: " + width);
         }
@@ -90,7 +92,7 @@ public class Camera {
         }
     }
 
-    public synchronized void setFps(int fps) {
+    public void setFps(int fps) {
         if (fps <= 0) {
             throw new IllegalArgumentException("Invalid fps value: " + height);
         }
@@ -102,7 +104,7 @@ public class Camera {
         }
     }
 
-    synchronized void acquire() {
+    void acquire() {
         if (acquisitions == 0) {
             if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
                 surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
@@ -115,7 +117,7 @@ public class Camera {
         acquisitions++;
     }
 
-    synchronized void release() {
+    void release() {
         if (acquisitions == 0) {
             throw new IllegalStateException(getClass().getSimpleName() + " should be acquired first");
         }
@@ -132,7 +134,7 @@ public class Camera {
         }
     }
 
-    synchronized VideoSource getVideoSource() {
+    VideoSource getVideoSource() {
         return videoSource;
     }
 
