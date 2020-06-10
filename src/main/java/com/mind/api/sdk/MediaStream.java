@@ -130,8 +130,8 @@ public abstract class MediaStream {
     void acquire(MediaStreamConsumer consumer) {
         if (consumers.isEmpty()) {
             onConsumptionStarted();
-            consumers.add(consumer);
         }
+        consumers.add(consumer);
     }
 
     void release(MediaStreamConsumer consumer) {
