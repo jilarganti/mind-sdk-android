@@ -17,6 +17,7 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 @AnyThread
 public class MindSDK {
@@ -61,76 +62,64 @@ public class MindSDK {
     }
 
     @MainThread
-    public synchronized static MediaStream createMediaStream(Microphone microphone, Camera camera) {
+    public synchronized static MediaStream createMediaStream(MediaStreamSupplier... suppliers) {
+        AtomicReference<MediaStreamSupplier> audioSupplier = new AtomicReference<>();
+        AtomicReference<MediaStreamSupplier> videoSupplier = new AtomicReference<>();
+        for (MediaStreamSupplier supplier : suppliers) {
+            if (supplier.isSupplyingAudio()) {
+                if (audioSupplier.get() != null) {
+                    throw new Error("Can't create MediaStream with multiple audio suppliers");
+                }
+                audioSupplier.set(supplier);
+            }
+            if (supplier.isSupplyingVideo()) {
+                if (videoSupplier.get() != null) {
+                    throw new Error("Can't create MediaStream with multiple video suppliers");
+                }
+                videoSupplier.set(supplier);
+            }
+        }
         return new MediaStream() {
 
             @Override
             public void onConsumptionStarted() {
-                if (microphone != null) {
+                if (audioSupplier.get() != null) {
                     if (getMode().isStreamingAudio()) {
-                        microphone.acquire();
-                        setAudioTrack(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), microphone.getAudioSource()));
+                        audioSupplier.get().addMediaStream(this);
                     }
                 }
-                if (camera != null) {
+                if (videoSupplier.get() != null) {
                     if (getMode().isStreamingVideo()) {
-                        camera.acquire();
-                        setVideoTrack(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), camera.getVideoSource()));
+                        videoSupplier.get().addMediaStream(this);
                     }
                 }
             }
 
             @Override
             public void onModeChanged() {
-                if (microphone != null) {
+                if (audioSupplier.get() != null) {
                     if (getMode().isStreamingAudio()) {
-                        if (getAudioTrack() == null) {
-                            microphone.acquire();
-                            setAudioTrack(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), microphone.getAudioSource()));
-                        }
+                        audioSupplier.get().addMediaStream(this);
                     } else {
-                        AudioTrack audioTrack = getAudioTrack();
-                        if (audioTrack != null) {
-                            setAudioTrack(null);
-                            audioTrack.dispose();
-                            microphone.release();
-                        }
+                        audioSupplier.get().removeMediaStream(this);
                     }
                 }
-                if (camera != null) {
+                if (videoSupplier.get() != null) {
                     if (getMode().isStreamingVideo()) {
-                        if (getVideoTrack() == null) {
-                            camera.acquire();
-                            setVideoTrack(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), camera.getVideoSource()));
-                        }
+                        videoSupplier.get().addMediaStream(this);
                     } else {
-                        VideoTrack videoTrack = getVideoTrack();
-                        if (videoTrack != null) {
-                            setVideoTrack(null);
-                            videoTrack.dispose();
-                            camera.release();
-                        }
+                        videoSupplier.get().removeMediaStream(this);
                     }
                 }
             }
 
             @Override
             public void onConsumptionStopped() {
-                if (microphone != null) {
-                    AudioTrack audioTrack = getAudioTrack();
-                    if (audioTrack != null) {
-                        setAudioTrack(null);
-                        audioTrack.dispose();
-                        microphone.release();
-                    }
+                if (audioSupplier.get() != null) {
+                    audioSupplier.get().removeMediaStream(this);
                 }
-                if (camera != null) {
-                    VideoTrack videoTrack = getVideoTrack();
-                    if (videoTrack != null) {
-                        setVideoTrack(null);
-                        videoTrack.dispose();
-                        camera.release();
-                    }
+                if (videoSupplier.get() != null) {
+                    videoSupplier.get().removeMediaStream(this);
                 }
             }
 

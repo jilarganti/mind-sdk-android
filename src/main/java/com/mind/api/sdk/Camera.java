@@ -15,11 +15,12 @@ import org.webrtc.EglBase;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
+import org.webrtc.VideoTrack;
 
 import java.util.UUID;
 
 @MainThread
-public class Camera {
+public class Camera extends MediaStreamSupplier {
 
     private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
@@ -28,15 +29,15 @@ public class Camera {
     private SurfaceTextureHelper surfaceTextureHelper;
     private Camera2Capturer cameraCapturer;
     private VideoSource videoSource;
+    private VideoTrack videoTrack;
 
     private int facing = CameraMetadata.LENS_FACING_FRONT;
     private int width = 640;
     private int height = 480;
     private int fps = 30;
 
-    private int acquisitions;
-
     Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext) {
+        super(false, true);
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
@@ -44,6 +45,7 @@ public class Camera {
 
     @Deprecated
     Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext, int facing) {
+        super(false, true);
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
@@ -56,7 +58,7 @@ public class Camera {
         }
         if (this.facing != facing) {
             this.facing = facing;
-            if (acquisitions > 0) {
+            if (cameraCapturer != null) {
                 cameraCapturer.switchCamera(new CameraVideoCapturer.CameraSwitchHandler() {
 
                     @Override
@@ -86,7 +88,7 @@ public class Camera {
         if (this.width != width || this.height != height) {
             this.width = width;
             this.height = height;
-            if (acquisitions > 0) {
+            if (cameraCapturer != null) {
                 cameraCapturer.changeCaptureFormat(width, height, fps);
             }
         }
@@ -94,48 +96,49 @@ public class Camera {
 
     public void setFps(int fps) {
         if (fps <= 0) {
-            throw new IllegalArgumentException("Invalid fps value: " + height);
+            throw new IllegalArgumentException("Invalid fps value: " + fps);
         }
         if (this.fps != fps) {
             this.fps = fps;
-            if (acquisitions > 0) {
+            if (cameraCapturer != null) {
                 cameraCapturer.changeCaptureFormat(width, height, fps);
             }
         }
     }
 
+    @Override
     void acquire() {
-        if (acquisitions == 0) {
-            if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
+        if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
+            if (cameraCapturer == null) {
                 surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
                 cameraCapturer = new Camera2Capturer(application, findCamera(), null);
                 videoSource = peerConnectionFactory.createVideoSource(false);
                 cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
                 cameraCapturer.startCapture(width, height, fps);
+                videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+                fireVideoTrack(videoTrack);
             }
         }
-        acquisitions++;
     }
 
+    @Override
     void release() {
-        if (acquisitions == 0) {
-            throw new IllegalStateException(getClass().getSimpleName() + " should be acquired first");
-        }
-        acquisitions--;
-        if (acquisitions == 0) {
-            if (cameraCapturer != null) {
-                cameraCapturer.dispose();
-                cameraCapturer = null;
-                videoSource.dispose();
-                videoSource = null;
-                surfaceTextureHelper.dispose();
-                surfaceTextureHelper = null;
-            }
+        if (videoTrack != null) {
+            fireVideoTrack(null);
+            videoTrack.dispose();
+            videoTrack = null;
+            cameraCapturer.dispose();
+            cameraCapturer = null;
+            videoSource.dispose();
+            videoSource = null;
+            surfaceTextureHelper.dispose();
+            surfaceTextureHelper = null;
         }
     }
 
-    VideoSource getVideoSource() {
-        return videoSource;
+    @Override
+    VideoTrack getVideoTrack() {
+        return videoTrack;
     }
 
     private String findCamera() {
