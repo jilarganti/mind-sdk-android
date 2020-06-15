@@ -4,20 +4,16 @@ import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
-import org.webrtc.AudioTrack;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
-import org.webrtc.VideoTrack;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 @AnyThread
 public class MindSDK {
@@ -62,64 +58,48 @@ public class MindSDK {
     }
 
     @MainThread
-    public synchronized static MediaStream createMediaStream(MediaStreamSupplier... suppliers) {
-        AtomicReference<MediaStreamSupplier> audioSupplier = new AtomicReference<>();
-        AtomicReference<MediaStreamSupplier> videoSupplier = new AtomicReference<>();
-        for (MediaStreamSupplier supplier : suppliers) {
-            if (supplier.isSupplyingAudio()) {
-                if (audioSupplier.get() != null) {
-                    throw new Error("Can't create MediaStream with multiple audio suppliers");
-                }
-                audioSupplier.set(supplier);
-            }
-            if (supplier.isSupplyingVideo()) {
-                if (videoSupplier.get() != null) {
-                    throw new Error("Can't create MediaStream with multiple video suppliers");
-                }
-                videoSupplier.set(supplier);
-            }
-        }
+    public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         return new MediaStream() {
 
             @Override
             public void onConsumptionStarted() {
-                if (audioSupplier.get() != null) {
+                if (audioSupplier != null) {
                     if (getMode().isStreamingAudio()) {
-                        audioSupplier.get().addMediaStream(this);
+                        audioSupplier.addAudioConsumer(this);
                     }
                 }
-                if (videoSupplier.get() != null) {
+                if (videoSupplier != null) {
                     if (getMode().isStreamingVideo()) {
-                        videoSupplier.get().addMediaStream(this);
+                        videoSupplier.addVideoConsumer(this);
                     }
                 }
             }
 
             @Override
             public void onModeChanged() {
-                if (audioSupplier.get() != null) {
+                if (audioSupplier != null) {
                     if (getMode().isStreamingAudio()) {
-                        audioSupplier.get().addMediaStream(this);
+                        audioSupplier.addAudioConsumer(this);
                     } else {
-                        audioSupplier.get().removeMediaStream(this);
+                        audioSupplier.removeAudioConsumer(this);
                     }
                 }
-                if (videoSupplier.get() != null) {
+                if (videoSupplier != null) {
                     if (getMode().isStreamingVideo()) {
-                        videoSupplier.get().addMediaStream(this);
+                        videoSupplier.addVideoConsumer(this);
                     } else {
-                        videoSupplier.get().removeMediaStream(this);
+                        videoSupplier.removeVideoConsumer(this);
                     }
                 }
             }
 
             @Override
             public void onConsumptionStopped() {
-                if (audioSupplier.get() != null) {
-                    audioSupplier.get().removeMediaStream(this);
+                if (audioSupplier != null) {
+                    audioSupplier.removeAudioConsumer(this);
                 }
-                if (videoSupplier.get() != null) {
-                    videoSupplier.get().removeMediaStream(this);
+                if (videoSupplier != null) {
+                    videoSupplier.removeVideoConsumer(this);
                 }
             }
 

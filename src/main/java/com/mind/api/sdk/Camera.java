@@ -17,10 +17,14 @@ import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
 import org.webrtc.VideoTrack;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @MainThread
-public class Camera extends MediaStreamSupplier {
+public class Camera implements MediaStreamVideoSupplier {
+
+    private final Set<MediaStream> consumers = new HashSet<>();
 
     private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
@@ -37,7 +41,6 @@ public class Camera extends MediaStreamSupplier {
     private int fps = 30;
 
     Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext) {
-        super(false, true);
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
@@ -45,7 +48,6 @@ public class Camera extends MediaStreamSupplier {
 
     @Deprecated
     Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext, int facing) {
-        super(false, true);
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
@@ -106,7 +108,6 @@ public class Camera extends MediaStreamSupplier {
         }
     }
 
-    @Override
     void acquire() {
         if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED) {
             if (cameraCapturer == null) {
@@ -121,7 +122,6 @@ public class Camera extends MediaStreamSupplier {
         }
     }
 
-    @Override
     void release() {
         if (videoTrack != null) {
             fireVideoTrack(null);
@@ -137,8 +137,29 @@ public class Camera extends MediaStreamSupplier {
     }
 
     @Override
-    VideoTrack getVideoTrack() {
-        return videoTrack;
+    public void addVideoConsumer(MediaStream consumer) {
+        if (consumers.isEmpty()) {
+            acquire();
+        }
+        if (consumers.add(consumer)) {
+            consumer.setVideoTrack(videoTrack);
+        }
+    }
+
+    @Override
+    public void removeVideoConsumer(MediaStream consumer) {
+        if (consumers.remove(consumer)) {
+            consumer.setVideoTrack(null);
+        }
+        if (consumers.isEmpty()) {
+            release();
+        }
+    }
+
+    private void fireVideoTrack(VideoTrack videoTrack) {
+        for (MediaStream consumer : consumers) {
+            consumer.setVideoTrack(videoTrack);
+        }
     }
 
     private String findCamera() {

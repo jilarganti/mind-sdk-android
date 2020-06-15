@@ -11,7 +11,7 @@ import java.util.Set;
 public abstract class MediaStream {
 
     /**
-     * @deprecated Use {@link MindSDK#createMediaStream(Microphone, Camera)} instead.
+     * @deprecated Use {@link MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier)} instead.
      */
     @Deprecated
     public static MediaStream of(Microphone microphone, Camera camera) {
