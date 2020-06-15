@@ -75,6 +75,7 @@ public class Conference {
     // Thread-Safety: immutable references to thread-safe objects
     private final String uri;
     private final WebRtcSubscription subscription;
+    private final MediaStream mediaStream;
 
     // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceContext context;
@@ -111,8 +112,9 @@ public class Conference {
         this.messages = new ArrayList<>();
         this.index = new HashMap<>();
         this.notifications = new LinkedList<>();
-        context = new ConferenceContext(this.uri, listener != null ? listener : new ConferenceListener());
-        subscription = new WebRtcSubscription(context, "/media");
+        this.context = new ConferenceContext(this.uri, listener != null ? listener : new ConferenceListener());
+        this.subscription = new WebRtcSubscription(context, "/media");
+        this.mediaStream = MindSDK.createMediaStream(subscription, subscription);
     }
 
     /**
@@ -373,7 +375,7 @@ public class Conference {
      * @return The media steam of the conference.
      */
     public MediaStream getMediaStream() {
-        return subscription.getMediaStream();
+        return mediaStream;
     }
 
     private void updateEntireModel(JSONObject dto, boolean fire) throws JSONException {
@@ -417,7 +419,6 @@ public class Conference {
      */
     @Deprecated
     public MediaStream getMediaStream(StreamingMode mode) {
-        MediaStream mediaStream = subscription.getMediaStream();
         mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return mediaStream;
     }

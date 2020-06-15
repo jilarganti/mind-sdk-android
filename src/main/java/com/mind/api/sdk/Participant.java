@@ -41,6 +41,8 @@ public class Participant {
     // Thread-Safety: immutable references to thread-safe objects
     private final WebRtcSubscription subscription;
     private final WebRtcSubscription secondarySubscription;
+    private final MediaStream mediaStream;
+    private final MediaStream secondaryMediaStream;
 
     // Thread-Safety: accessed on the main thread only
     private final String id;
@@ -58,8 +60,10 @@ public class Participant {
         this.layout = layout;
         this.media = media;
         this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media");
+        this.mediaStream = MindSDK.createMediaStream(subscription, subscription);
         this.secondaryMedia = secondaryMedia;
         this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia");
+        this.secondaryMediaStream = MindSDK.createMediaStream(secondarySubscription, secondarySubscription);
     }
 
     /**
@@ -201,7 +205,7 @@ public class Participant {
      * @return The primary media stream of the participant.
      */
     public MediaStream getMediaStream() {
-        return subscription.getMediaStream();
+        return mediaStream;
     }
 
     /**
@@ -209,7 +213,6 @@ public class Participant {
      */
     @Deprecated
     public MediaStream getMediaStream(StreamingMode mode) {
-        MediaStream mediaStream = subscription.getMediaStream();
         mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return mediaStream;
     }
@@ -255,7 +258,7 @@ public class Participant {
      * @return The secondary media stream of the participant.
      */
     public MediaStream getSecondaryMediaStream() {
-        return secondarySubscription.getMediaStream();
+        return secondaryMediaStream;
     }
 
     /**
@@ -263,7 +266,6 @@ public class Participant {
      */
     @Deprecated
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
-        MediaStream secondaryMediaStream = secondarySubscription.getMediaStream();
         secondaryMediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return secondaryMediaStream;
     }
