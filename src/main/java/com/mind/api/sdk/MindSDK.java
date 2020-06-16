@@ -40,11 +40,11 @@ public class MindSDK {
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
-            microphone = new Microphone(application, peerConnectionFactory);
+            microphone = new Microphone(application, peerConnectionFactory, false);
             camera = new Camera(application, peerConnectionFactory, eglBaseContext);
             mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
                                                           new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
-                                                          microphone);
+                                                          new Microphone(application, peerConnectionFactory, true));
 
         }
     }

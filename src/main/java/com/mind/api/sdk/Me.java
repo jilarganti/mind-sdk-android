@@ -15,9 +15,35 @@ import org.json.JSONObject;
  * class, so that it inherits all public methods of the superclass and adds methods for setting primary and secondary
  * media streams to be streamed on behalf of the participant:
  * <pre>
+ *
+ *     Microphone microphone = MindSDK.getMicrophone();
+ *     Camera camera = MindSDK.getCamera();
  *     Me me = conference.getMe();
- *     MediaStream myStream = MindSDK.createMediaStream(MindSDK.getMicrophone(), MindSDK.getCamera());
+ *     MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
  *     me.setMediaStream(myStream);
+ *
+ *     ...
+ *
+ *     // Acquire camera or/and microphone to start streaming video or/and audio on behalf of `me`
+ *     microphone.acquire().exceptionally((exception) -> {
+ *         if (exception instanceof SecurityException) {
+ *             // Request permission to access to microphone and retry acquiring...
+ *         }
+ *         return null;
+ *     });
+ *     camera.acquire().exceptionally((exception) -> {
+ *         if (exception instanceof SecurityException) {
+ *             // Request permission to access to camera and retry acquiring...
+ *         }
+ *         return null;
+ *     });
+ *
+ *     ...
+ *
+ *     // Release camera or/and microphone to stop streaming video or/and audio on behalf of `me`
+ *     camera.release();
+ *     microphone.release();
+ *
  * </pre>
  */
 @MainThread
