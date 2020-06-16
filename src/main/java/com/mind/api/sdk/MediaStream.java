@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @MainThread
-public abstract class MediaStream {
+public class MediaStream {
 
     /**
      * @deprecated Use {@link MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier)} instead.
@@ -20,6 +20,9 @@ public abstract class MediaStream {
 
     private final Set<MediaStreamConsumer> consumers = new HashSet<>();
 
+    private final MediaStreamAudioSupplier audioSupplier;
+    private final MediaStreamVideoSupplier videoSupplier;
+
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
 
@@ -28,8 +31,10 @@ public abstract class MediaStream {
 
     private MediaStreamMode mode;
 
-    MediaStream() {
-        mode = MediaStreamMode.AUDIO_AND_VIDEO;
+    MediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
+        this.audioSupplier = audioSupplier;
+        this.videoSupplier = videoSupplier;
+        this.mode = MediaStreamMode.AUDIO_AND_VIDEO;
     }
 
     /**
@@ -54,7 +59,20 @@ public abstract class MediaStream {
         if (this.mode != mode) {
             this.mode = mode;
             if (consumers.size() > 0) {
-                onModeChanged();
+                if (audioSupplier != null) {
+                    if (mode.isStreamingAudio()) {
+                        audioSupplier.addAudioConsumer(this);
+                    } else {
+                        audioSupplier.removeAudioConsumer(this);
+                    }
+                }
+                if (videoSupplier != null) {
+                    if (mode.isStreamingVideo()) {
+                        videoSupplier.addVideoConsumer(this);
+                    } else {
+                        videoSupplier.removeVideoConsumer(this);
+                    }
+                }
             }
         }
     }
@@ -86,10 +104,6 @@ public abstract class MediaStream {
      */
     @Deprecated
     public void close() {}
-
-    abstract void onConsumptionStarted();
-    abstract void onModeChanged();
-    abstract void onConsumptionStopped();
 
     AudioTrack getAudioTrack() {
         return audioTrack;
@@ -129,14 +143,28 @@ public abstract class MediaStream {
 
     void acquire(MediaStreamConsumer consumer) {
         if (consumers.isEmpty()) {
-            onConsumptionStarted();
+            if (audioSupplier != null) {
+                if (mode.isStreamingAudio()) {
+                    audioSupplier.addAudioConsumer(this);
+                }
+            }
+            if (videoSupplier != null) {
+                if (mode.isStreamingVideo()) {
+                    videoSupplier.addVideoConsumer(this);
+                }
+            }
         }
         consumers.add(consumer);
     }
 
     void release(MediaStreamConsumer consumer) {
         if (consumers.remove(consumer) && consumers.isEmpty()) {
-            onConsumptionStopped();
+            if (audioSupplier != null) {
+                audioSupplier.removeAudioConsumer(this);
+            }
+            if (videoSupplier != null) {
+                videoSupplier.removeVideoConsumer(this);
+            }
         }
     }
 

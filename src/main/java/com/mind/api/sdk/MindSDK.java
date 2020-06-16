@@ -59,51 +59,7 @@ public class MindSDK {
 
     @MainThread
     public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
-        return new MediaStream() {
-
-            @Override
-            public void onConsumptionStarted() {
-                if (audioSupplier != null) {
-                    if (getMode().isStreamingAudio()) {
-                        audioSupplier.addAudioConsumer(this);
-                    }
-                }
-                if (videoSupplier != null) {
-                    if (getMode().isStreamingVideo()) {
-                        videoSupplier.addVideoConsumer(this);
-                    }
-                }
-            }
-
-            @Override
-            public void onModeChanged() {
-                if (audioSupplier != null) {
-                    if (getMode().isStreamingAudio()) {
-                        audioSupplier.addAudioConsumer(this);
-                    } else {
-                        audioSupplier.removeAudioConsumer(this);
-                    }
-                }
-                if (videoSupplier != null) {
-                    if (getMode().isStreamingVideo()) {
-                        videoSupplier.addVideoConsumer(this);
-                    } else {
-                        videoSupplier.removeVideoConsumer(this);
-                    }
-                }
-            }
-
-            @Override
-            public void onConsumptionStopped() {
-                if (audioSupplier != null) {
-                    audioSupplier.removeAudioConsumer(this);
-                }
-                if (videoSupplier != null) {
-                    videoSupplier.removeVideoConsumer(this);
-                }
-            }
-
-        };
+        return new MediaStream(audioSupplier, videoSupplier);
     }
 
     /**
