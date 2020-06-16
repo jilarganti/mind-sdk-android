@@ -142,14 +142,14 @@ public class Camera implements MediaStreamVideoSupplier {
             acquire();
         }
         if (consumers.add(consumer)) {
-            consumer.setVideoTrack(videoTrack);
+            consumer.onVideoTrack(videoTrack);
         }
     }
 
     @Override
     public void removeVideoConsumer(MediaStream consumer) {
         if (consumers.remove(consumer)) {
-            consumer.setVideoTrack(null);
+            consumer.onVideoTrack(null);
         }
         if (consumers.isEmpty()) {
             release();
@@ -158,7 +158,7 @@ public class Camera implements MediaStreamVideoSupplier {
 
     private void fireVideoTrack(VideoTrack videoTrack) {
         for (MediaStream consumer : consumers) {
-            consumer.setVideoTrack(videoTrack);
+            consumer.onVideoTrack(videoTrack);
         }
     }
 

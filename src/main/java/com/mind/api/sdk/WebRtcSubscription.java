@@ -69,7 +69,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 if (audioConsumers.size() == 1) {
                     acquire();
                 } else {
-                    consumer.setAudioTrack(audioTrack);
+                    consumer.onAudioTrack(audioTrack);
                 }
             }
         }
@@ -79,7 +79,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void removeAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (audioConsumers.remove(consumer)) {
-                consumer.setAudioTrack(null);
+                consumer.onAudioTrack(null);
                 if (audioConsumers.isEmpty()) {
                     if (videoConsumers.isEmpty()) {
                         release();
@@ -98,7 +98,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 if (videoConsumers.size() == 1) {
                     acquire();
                 } else {
-                    consumer.setVideoTrack(videoTrack);
+                    consumer.onVideoTrack(videoTrack);
                 }
             }
         }
@@ -108,7 +108,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void removeVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (videoConsumers.remove(consumer)) {
-                consumer.setVideoTrack(null);
+                consumer.onVideoTrack(null);
                 if (videoConsumers.isEmpty()) {
                     if (audioConsumers.isEmpty()) {
                         release();
@@ -320,13 +320,13 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
     private void fireAudioTrack(AudioTrack audioTrack) {
         for (MediaStream consumer : audioConsumers) {
-            consumer.setAudioTrack(audioTrack);
+            consumer.onAudioTrack(audioTrack);
         }
     }
 
     private void fireVideoTrack(VideoTrack videoTrack) {
         for (MediaStream consumer : videoConsumers) {
-            consumer.setVideoTrack(videoTrack);
+            consumer.onVideoTrack(videoTrack);
         }
     }
 

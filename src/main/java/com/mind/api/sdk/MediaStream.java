@@ -109,7 +109,7 @@ public class MediaStream {
     @Deprecated
     public void close() {}
 
-    void setAudioTrack(AudioTrack audioTrack) {
+    void onAudioTrack(AudioTrack audioTrack) {
         if (this.audioTrack != audioTrack) {
             this.audioTrack = audioTrack;
             if (this.audioTrack != null) {
@@ -121,7 +121,7 @@ public class MediaStream {
         }
     }
 
-    void setVideoTrack(VideoTrack videoTrack) {
+    void onVideoTrack(VideoTrack videoTrack) {
         if (this.videoTrack != videoTrack) {
             this.videoTrack = videoTrack;
             if (this.videoTrack != null) {

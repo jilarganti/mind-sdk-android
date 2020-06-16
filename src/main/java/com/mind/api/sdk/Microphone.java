@@ -56,14 +56,14 @@ public class Microphone implements MediaStreamAudioSupplier {
             acquire();
         }
         if (consumers.add(consumer)) {
-            consumer.setAudioTrack(audioTrack);
+            consumer.onAudioTrack(audioTrack);
         }
     }
 
     @Override
     public void removeAudioConsumer(MediaStream consumer) {
         if (consumers.remove(consumer)) {
-            consumer.setAudioTrack(null);
+            consumer.onAudioTrack(null);
         }
         if (consumers.isEmpty()) {
             release();
@@ -72,7 +72,7 @@ public class Microphone implements MediaStreamAudioSupplier {
 
     private void fireAudioTrack(AudioTrack audioTrack) {
         for (MediaStream consumer : consumers) {
-            consumer.setAudioTrack(audioTrack);
+            consumer.onAudioTrack(audioTrack);
         }
     }
 
