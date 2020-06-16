@@ -7,6 +7,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import androidx.annotation.UiThread;
+import org.webrtc.AudioTrack;
 import org.webrtc.EglBase;
 import org.webrtc.GlRectDrawer;
 import org.webrtc.RendererCommon;
@@ -15,7 +16,7 @@ import org.webrtc.VideoFrame;
 import org.webrtc.VideoSink;
 import org.webrtc.VideoTrack;
 
-public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoSink, RendererCommon.RendererEvents, MediaStreamConsumer {
+public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoSink, RendererCommon.RendererEvents, MediaStreamAudioConsumer, MediaStreamVideoConsumer {
 
     private final RendererCommon.VideoLayoutMeasure videoLayoutMeasure = new RendererCommon.VideoLayoutMeasure();
     private final SurfaceEglRenderer eglRenderer;
@@ -45,33 +46,24 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
      */
     @UiThread
     public void setMediaStream(MediaStream stream) {
-        if (stream != null && stream != this.stream) {
-            stream.acquire(this);
-        }
-        if (stream == null) {
-            if (videoTrack != null) {
-                videoTrack.removeSink(this);
-                videoTrack = null;
+        if (this.stream != stream) {
+            if (this.stream != null) {
+                this.stream.removeAudioConsumer(this);
+                this.stream.removeVideoConsumer(this);
             }
-            release();
-        } else {
-            if (this.stream == null) {
-                prepare();
-            }
-            if (videoTrack != stream.getVideoTrack()) {
-                if (videoTrack != null) {
-                    videoTrack.removeSink(this);
+            if (stream == null) {
+                if (this.stream != null) {
+                    release();
                 }
-                videoTrack = stream.getVideoTrack();
-                if (videoTrack != null) {
-                    videoTrack.addSink(this);
+            } else {
+                if (this.stream == null) {
+                    prepare();
                 }
+                stream.addAudioConsumer(this);
+                stream.addVideoConsumer(this);
             }
+            this.stream = stream;
         }
-        if (this.stream != null && this.stream != stream) {
-            this.stream.release(this);
-        }
-        this.stream = stream;
     }
 
     /**
@@ -92,8 +84,19 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     }
 
     @Override
-    public void onMediaStreamChanged(MediaStream stream) {
-        setMediaStream(stream);
+    public void onAudioTrack(AudioTrack audioTrack) {}
+
+    @Override
+    public void onVideoTrack(VideoTrack videoTrack) {
+        if (this.videoTrack != videoTrack) {
+            if (this.videoTrack != null) {
+                this.videoTrack.removeSink(this);
+            }
+            this.videoTrack = videoTrack;
+            if (this.videoTrack != null) {
+                this.videoTrack.addSink(this);
+            }
+        }
     }
 
     @Override

@@ -56,10 +56,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     void destroy() {
+        destroyed = true;
         release();
         audioConsumers.clear();
         videoConsumers.clear();
-        destroyed = true;
     }
 
     @Override

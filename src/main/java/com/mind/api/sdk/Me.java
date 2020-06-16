@@ -39,20 +39,17 @@ public class Me extends Participant {
 
     @Override
     public ParticipantMedia getMedia() {
-        MediaStream stream = publication.getMediaStream();
-        return new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+        return new ParticipantMedia(publication.hasAudioTrack(), publication.hasVideoTrack());
     }
 
     @Override
     public boolean isStreamingAudio() {
-        MediaStream stream = publication.getMediaStream();
-        return stream != null && stream.getAudioTrack() != null;
+        return publication.hasAudioTrack();
     }
 
     @Override
     public boolean isStreamingVideo() {
-        MediaStream stream = publication.getMediaStream();
-        return stream != null && stream.getVideoTrack() != null;
+        return publication.hasVideoTrack();
     }
 
     @Override
@@ -78,20 +75,17 @@ public class Me extends Participant {
 
     @Override
     public ParticipantMedia getSecondaryMedia() {
-        MediaStream stream = secondaryPublication.getMediaStream();
-        return new ParticipantMedia(stream != null && stream.getAudioTrack() != null, stream != null && stream.getVideoTrack() != null);
+        return new ParticipantMedia(secondaryPublication.hasAudioTrack(), secondaryPublication.hasVideoTrack());
     }
 
     @Override
     public boolean isStreamingSecondaryAudio() {
-        MediaStream stream = secondaryPublication.getMediaStream();
-        return stream != null && stream.getAudioTrack() != null;
+        return secondaryPublication.hasAudioTrack();
     }
 
     @Override
     public boolean isStreamingSecondaryVideo() {
-        MediaStream stream = secondaryPublication.getMediaStream();
-        return stream != null && stream.getVideoTrack() != null;
+        return secondaryPublication.hasVideoTrack();
     }
 
     @Override

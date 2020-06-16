@@ -18,7 +18,8 @@ public class MediaStream {
         return MindSDK.createMediaStream(microphone, camera);
     }
 
-    private final Set<MediaStreamConsumer> consumers = new HashSet<>();
+    private final Set<MediaStreamAudioConsumer> audioConsumers = new HashSet<>();
+    private final Set<MediaStreamVideoConsumer> videoConsumers = new HashSet<>();
 
     private final MediaStreamAudioSupplier audioSupplier;
     private final MediaStreamVideoSupplier videoSupplier;
@@ -58,7 +59,7 @@ public class MediaStream {
     public void setMode(MediaStreamMode mode) {
         if (this.mode != mode) {
             this.mode = mode;
-            if (consumers.size() > 0) {
+            if (audioConsumers.size() > 0) {
                 if (audioSupplier != null) {
                     if (mode.isStreamingAudio()) {
                         audioSupplier.addAudioConsumer(this);
@@ -66,6 +67,8 @@ public class MediaStream {
                         audioSupplier.removeAudioConsumer(this);
                     }
                 }
+            }
+            if (videoConsumers.size() > 0) {
                 if (videoSupplier != null) {
                     if (mode.isStreamingVideo()) {
                         videoSupplier.addVideoConsumer(this);
@@ -74,6 +77,7 @@ public class MediaStream {
                     }
                 }
             }
+
         }
     }
 
@@ -105,24 +109,16 @@ public class MediaStream {
     @Deprecated
     public void close() {}
 
-    AudioTrack getAudioTrack() {
-        return audioTrack;
-    }
-
     void setAudioTrack(AudioTrack audioTrack) {
         if (this.audioTrack != audioTrack) {
             this.audioTrack = audioTrack;
             if (this.audioTrack != null) {
                 this.audioTrack.setEnabled(!audioMuted);
             }
-            for (MediaStreamConsumer consumer : consumers) {
-                consumer.onMediaStreamChanged(this);
+            for (MediaStreamAudioConsumer consumer : audioConsumers) {
+                consumer.onAudioTrack(audioTrack);
             }
         }
-    }
-
-    VideoTrack getVideoTrack() {
-        return videoTrack;
     }
 
     void setVideoTrack(VideoTrack videoTrack) {
@@ -131,38 +127,45 @@ public class MediaStream {
             if (this.videoTrack != null) {
                 this.videoTrack.setEnabled(!videoMuted);
             }
-            for (MediaStreamConsumer consumer : consumers) {
-                consumer.onMediaStreamChanged(this);
+            for (MediaStreamVideoConsumer consumer : videoConsumers) {
+                consumer.onVideoTrack(videoTrack);
             }
         }
     }
 
-    boolean isEmpty() {
-        return audioTrack == null && videoTrack == null;
-    }
-
-    void acquire(MediaStreamConsumer consumer) {
-        if (consumers.isEmpty()) {
-            if (audioSupplier != null) {
-                if (mode.isStreamingAudio()) {
-                    audioSupplier.addAudioConsumer(this);
-                }
-            }
-            if (videoSupplier != null) {
-                if (mode.isStreamingVideo()) {
-                    videoSupplier.addVideoConsumer(this);
-                }
+    void addAudioConsumer(MediaStreamAudioConsumer consumer) {
+        if (audioConsumers.add(consumer)) {
+            if (audioConsumers.size() == 1 && audioSupplier != null && mode.isStreamingAudio()) {
+                audioSupplier.addAudioConsumer(this);
+            } else {
+                consumer.onAudioTrack(audioTrack);
             }
         }
-        consumers.add(consumer);
     }
 
-    void release(MediaStreamConsumer consumer) {
-        if (consumers.remove(consumer) && consumers.isEmpty()) {
-            if (audioSupplier != null) {
+    void removeAudioConsumer(MediaStreamAudioConsumer consumer) {
+        if (audioConsumers.remove(consumer)) {
+            consumer.onAudioTrack(null);
+            if (audioConsumers.isEmpty() && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
             }
-            if (videoSupplier != null) {
+        }
+    }
+
+    void addVideoConsumer(MediaStreamVideoConsumer consumer) {
+        if (videoConsumers.add(consumer)) {
+            if (videoConsumers.size() == 1 && videoSupplier != null && mode.isStreamingVideo()) {
+                videoSupplier.addVideoConsumer(this);
+            } else {
+                consumer.onVideoTrack(videoTrack);
+            }
+        }
+    }
+
+    void removeVideoConsumer(MediaStreamVideoConsumer consumer) {
+        if (videoConsumers.remove(consumer)) {
+            consumer.onVideoTrack(null);
+            if (videoConsumers.isEmpty() && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
             }
         }
