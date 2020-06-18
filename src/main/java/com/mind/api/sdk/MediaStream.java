@@ -39,23 +39,17 @@ public class MediaStream {
     }
 
     /**
-     * Returns the current {@link MediaStreamMode mode} of the media stream. The mode determines a set of tracks which
-     * the stream should transmit to its consumers.
-     *
-     * @return The current mode of the media stream.
+     * @deprecated
      */
+    @Deprecated
     public MediaStreamMode getMode() {
         return mode;
     }
 
     /**
-     * Changes the {@link MediaStreamMode mode} of the media stream. The mode determines a set of tracks which the
-     * stream should transmit to its consumers, i.e. it can be used to disable and enable video- or/and audio-track of
-     * the stream, but it can not be used to force the stream to transmit the track which the stream has never had. The
-     * mode can be changed at any time, even while the stream is being consumed.
-     *
-     * @param mode The mode which determines the sets of tracks which the stream should transmit to its consumers.
+     * @deprecated Now SDK enables and disalbes tracks in all remote streams on its own automatically. To enable disable tracks in local streams you should use `acquire` and `release` methods of corresponding supplier.
      */
+    @Deprecated
     public void setMode(MediaStreamMode mode) {
         if (this.mode != mode) {
             this.mode = mode;

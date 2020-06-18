@@ -40,6 +40,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private final ConferenceContext context;
 
     // Thread-Safety: accessed on the main thread only
+    private boolean receiveAudio;
+    private boolean receiveVideo;
     private PeerConnection pc;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
@@ -53,6 +55,20 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     WebRtcSubscription(ConferenceContext context, String mediaURI) {
         this.subscribeURI = mediaURI + "/subscribe";
         this.context = context;
+        this.receiveAudio = true;
+        this.receiveVideo = true;
+    }
+
+    void setConstraints(boolean receiveAudio, boolean receiveVideo) {
+        if (this.receiveAudio != receiveAudio || this.receiveVideo != receiveVideo) {
+            this.receiveAudio = receiveAudio;
+            this.receiveVideo = receiveVideo;
+            if (!audioConsumers.isEmpty() && receiveAudio || !videoConsumers.isEmpty() && receiveVideo) {
+                acquire();
+            } else {
+                release();
+            }
+        }
     }
 
     void destroy() {
@@ -66,7 +82,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (audioConsumers.add(consumer)) {
-                if (audioConsumers.size() == 1) {
+                if (audioConsumers.size() == 1 && receiveAudio) {
                     acquire();
                 } else {
                     consumer.onAudioTrack(audioTrack);
@@ -80,11 +96,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (audioConsumers.remove(consumer)) {
                 consumer.onAudioTrack(null);
-                if (audioConsumers.isEmpty()) {
-                    if (videoConsumers.isEmpty()) {
+                if (audioConsumers.isEmpty() && receiveAudio) {
+                    if (videoConsumers.isEmpty() || !receiveVideo) {
                         release();
-                    } else {
-                        acquire();
                     }
                 }
             }
@@ -95,7 +109,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (videoConsumers.add(consumer)) {
-                if (videoConsumers.size() == 1) {
+                if (videoConsumers.size() == 1 && receiveVideo) {
                     acquire();
                 } else {
                     consumer.onVideoTrack(videoTrack);
@@ -109,11 +123,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumers.remove(consumer)) {
                 consumer.onVideoTrack(null);
-                if (videoConsumers.isEmpty()) {
-                    if (audioConsumers.isEmpty()) {
+                if (videoConsumers.isEmpty() && receiveVideo) {
+                    if (audioConsumers.isEmpty() || !receiveAudio) {
                         release();
-                    } else {
-                        acquire();
                     }
                 }
             }
@@ -292,22 +304,20 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
             }
-            if (!audioConsumers.isEmpty()) {
+            if (!audioConsumers.isEmpty() && receiveAudio) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                audioTrack = (AudioTrack) audioTransceiver.getReceiver().track();
+                fireAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                audioTrack = null;
+                fireAudioTrack(null);
             }
-            if (!videoConsumers.isEmpty()) {
+            if (!videoConsumers.isEmpty() && receiveVideo) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                videoTrack = (VideoTrack) videoTransceiver.getReceiver().track();
+                fireVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
             } else {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                videoTrack = null;
+                fireVideoTrack(null);
             }
-            fireAudioTrack(audioTrack);
-            fireVideoTrack(videoTrack);
         } catch (Exception exception) {
             recover.accept(exception);
         }
@@ -319,14 +329,20 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     private void fireAudioTrack(AudioTrack audioTrack) {
-        for (MediaStream consumer : audioConsumers) {
-            consumer.onAudioTrack(audioTrack);
+        if (this.audioTrack != audioTrack) {
+            this.audioTrack = audioTrack;
+            for (MediaStream consumer : audioConsumers) {
+                consumer.onAudioTrack(audioTrack);
+            }
         }
     }
 
     private void fireVideoTrack(VideoTrack videoTrack) {
-        for (MediaStream consumer : videoConsumers) {
-            consumer.onVideoTrack(videoTrack);
+        if (this.videoTrack != videoTrack) {
+            this.videoTrack = videoTrack;
+            for (MediaStream consumer : videoConsumers) {
+                consumer.onVideoTrack(videoTrack);
+            }
         }
     }
 
@@ -339,8 +355,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             this.pc = null;
             audioTransceiver = null;
             videoTransceiver = null;
-            audioTrack = null;
-            videoTrack = null;
         }
         if (httpPost != null) {
             httpPost.cancel();

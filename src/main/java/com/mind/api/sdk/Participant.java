@@ -24,7 +24,6 @@ import java.util.Objects;
  *
  *     Video secondaryVideo = findViewById(R.id.primaryVideo);
  *     MediaStream secondaryStream = participant.getSecondaryMediaStream();
- *     secondaryStream.setMode(MediaStreamMode.VIDEO_ONLY);
  *     secondaryVideo.setMediaStream(secondaryStream);
  * </pre>
  */
@@ -60,9 +59,11 @@ public class Participant {
         this.layout = layout;
         this.media = media;
         this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media");
+        this.subscription.setConstraints(media.isAudio(), media.isVideo());
         this.mediaStream = MindSDK.createMediaStream(subscription, subscription);
         this.secondaryMedia = secondaryMedia;
         this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia");
+        this.secondarySubscription.setConstraints(secondaryMedia.isAudio(), secondaryMedia.isVideo());
         this.secondaryMediaStream = MindSDK.createMediaStream(secondarySubscription, secondarySubscription);
     }
 
@@ -209,7 +210,7 @@ public class Participant {
     }
 
     /**
-     * @deprecated Use {@link #getMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     * @deprecated Use {@link #getMediaStream()} instead.
      */
     @Deprecated
     public MediaStream getMediaStream(StreamingMode mode) {
@@ -262,7 +263,7 @@ public class Participant {
     }
 
     /**
-     * @deprecated Use {@link #getSecondaryMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     * @deprecated Use {@link #getSecondaryMediaStream()} instead.
      */
     @Deprecated
     public MediaStream getSecondaryMediaStream(StreamingMode mode) {
@@ -295,6 +296,7 @@ public class Participant {
         ParticipantMedia media = ParticipantMedia.fromDTO(dto.getJSONObject("media"));
         if (!Objects.equals(this.media, media)) {
             this.media = media;
+            this.subscription.setConstraints(media.isAudio(), media.isVideo());
             if (fire) {
                 context.fireOnParticipantMediaChanged(this);
             }
@@ -302,6 +304,7 @@ public class Participant {
         ParticipantMedia secondaryMedia = ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia"));
         if (!Objects.equals(this.secondaryMedia, secondaryMedia)) {
             this.secondaryMedia = secondaryMedia;
+            this.secondarySubscription.setConstraints(secondaryMedia.isAudio(), secondaryMedia.isVideo());
             if (fire) {
                 context.fireOnParticipantSecondaryMediaChanged(this);
             }

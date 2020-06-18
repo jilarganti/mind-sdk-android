@@ -415,7 +415,7 @@ public class Conference {
     }
 
     /**
-     * @deprecated Use {@link #getMediaStream()} and {@link MediaStream#setMode(MediaStreamMode)} instead.
+     * @deprecated Use {@link #getMediaStream()} instead.
      */
     @Deprecated
     public MediaStream getMediaStream(StreamingMode mode) {
