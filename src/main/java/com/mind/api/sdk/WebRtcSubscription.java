@@ -97,7 +97,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (audioConsumers.remove(consumer)) {
                 consumer.onAudioTrack(null);
                 if (audioConsumers.isEmpty() && receiveAudio) {
-                    if (videoConsumers.isEmpty() || !receiveVideo) {
+                    if (videoConsumers.size() > 0 && receiveVideo) {
+                        acquire();
+                    } else {
                         release();
                     }
                 }
@@ -124,7 +126,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (videoConsumers.remove(consumer)) {
                 consumer.onVideoTrack(null);
                 if (videoConsumers.isEmpty() && receiveVideo) {
-                    if (audioConsumers.isEmpty() || !receiveAudio) {
+                    if (audioConsumers.size() > 0 && receiveAudio) {
+                        acquire();
+                    } else {
                         release();
                     }
                 }
