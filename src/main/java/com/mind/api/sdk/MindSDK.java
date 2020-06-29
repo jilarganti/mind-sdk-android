@@ -2,7 +2,6 @@ package com.mind.api.sdk;
 
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
-import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
@@ -29,24 +28,43 @@ public class MindSDK {
 
     private MindSDK() {}
 
-    public static synchronized void prepare(Application application) {
+    public static synchronized void initialize(Application application) {
         if (MindSDK.application == null) {
             MindSDK.application = application;
+        }
+        if (audioDeviceModule == null) {
             audioDeviceModule = JavaAudioDeviceModule.builder(application).createAudioDeviceModule();
+        }
+        if (eglBase == null) {
             eglBase = EglBase.create();
             eglBaseContext = eglBase.getEglBaseContext();
+        }
+        if (peerConnectionFactory == null) {
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
+        }
+        if (microphone == null) {
             microphone = new Microphone(application, peerConnectionFactory, false);
+        }
+        if (camera == null) {
             camera = new Camera(application, peerConnectionFactory, eglBaseContext);
+        }
+        if (mediaDeviceRegistry == null) {
             mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
                                                           new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
                                                           new Microphone(application, peerConnectionFactory, true));
-
         }
+    }
+
+    /**
+     * @deprecated Use {@link #initialize(Application)} instead.
+     */
+    @Deprecated
+    public static synchronized void prepare(Application application) {
+        initialize(application);
     }
 
     public synchronized static Microphone getMicrophone() {
@@ -72,6 +90,10 @@ public class MindSDK {
         return mediaDeviceRegistry;
     }
 
+    /**
+     * @deprecated There is no need to call this method anymore.
+     */
+    @Deprecated
     public static synchronized void release() {
         if (MindSDK.application != null) {
             mediaDeviceRegistry = null;
