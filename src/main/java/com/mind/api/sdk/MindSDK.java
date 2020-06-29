@@ -15,7 +15,7 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
 
-@AnyThread
+@MainThread
 public class MindSDK {
 
     private static Application application;
@@ -57,7 +57,6 @@ public class MindSDK {
         return camera;
     }
 
-    @MainThread
     public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         if (audioSupplier == null && videoSupplier == null) {
             throw new Error("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
