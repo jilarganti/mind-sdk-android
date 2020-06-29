@@ -114,7 +114,7 @@ public class Conference {
         this.notifications = new LinkedList<>();
         this.context = new ConferenceContext(this.uri, listener != null ? listener : new ConferenceListener());
         this.subscription = new WebRtcSubscription(context, "/media");
-        this.mediaStream = MindSDK.createMediaStream(subscription, subscription);
+        this.mediaStream = new MediaStream(subscription, subscription);
     }
 
     /**

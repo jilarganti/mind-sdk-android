@@ -60,11 +60,11 @@ public class Participant {
         this.media = media;
         this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media");
         this.subscription.setConstraints(media.isAudio(), media.isVideo());
-        this.mediaStream = MindSDK.createMediaStream(subscription, subscription);
+        this.mediaStream = new MediaStream(subscription, subscription);
         this.secondaryMedia = secondaryMedia;
         this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia");
         this.secondarySubscription.setConstraints(secondaryMedia.isAudio(), secondaryMedia.isVideo());
-        this.secondaryMediaStream = MindSDK.createMediaStream(secondarySubscription, secondarySubscription);
+        this.secondaryMediaStream = new MediaStream(secondarySubscription, secondarySubscription);
     }
 
     /**
