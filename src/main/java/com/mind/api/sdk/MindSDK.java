@@ -59,6 +59,9 @@ public class MindSDK {
 
     @MainThread
     public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
+        if (audioSupplier == null && videoSupplier == null) {
+            throw new Error("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
+        }
         return new MediaStream(audioSupplier, videoSupplier);
     }
 
