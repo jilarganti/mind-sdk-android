@@ -440,7 +440,11 @@ public class Conference {
                 index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
             }
             if (fire) {
-                context.fireOnMessageReceived(message);
+                if (Objects.equals(message.getSentBy(), this.context.getApplicationId())) {
+                    this.context.fireOnMeReceivedMessageFromApplication(this.me, message.getText());
+                } else {
+                    this.context.fireOnMeReceivedMessageFromParticipant(this.me, message.getText(), this.getParticipantById(message.getSentBy()));
+                }
             }
         }
     }
@@ -467,7 +471,7 @@ public class Conference {
             context.fireOnConferenceEnded(Conference.this);
             exit();
         } else if (location.startsWith("/participants/me")) {
-            context.fireOnParticipantExpelled(me);
+            context.fireOnMeExpelled(me);
             exit();
         } else if (location.startsWith("/participants/") && index.containsKey(location)) {
             Participant participant = (Participant) index.get(location);

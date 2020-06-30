@@ -5,6 +5,8 @@ import java9.util.concurrent.CompletableFuture;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Objects;
+
 /**
  * Participant is a human being which is taking part in the conference and communicating with other participants using
  * either an application based on Mind Web/Android/iOS SDK or SIP-enabled software/hardware. A participant on behalf of
@@ -54,7 +56,7 @@ public class Me extends Participant {
     private final WebRtcPublication secondaryPublication;
 
     static Me fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
-        return new Me(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), ParticipantMedia.fromDTO(dto.getJSONObject("media")), ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")));
+        return new Me(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), new ParticipantMedia(false, false), new ParticipantMedia(false, false));
     }
 
     private Me(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
@@ -178,6 +180,31 @@ public class Me extends Participant {
             return context.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
+        }
+    }
+
+    @Override
+    void update(JSONObject dto, boolean fire) throws JSONException {
+        String name = dto.getString("name");
+        if (!Objects.equals(this.name, name)) {
+            this.name = name;
+            if (fire) {
+                context.fireOnMeNameChanged(this);
+            }
+        }
+        ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
+        if (this.role != role) {
+            this.role = role;
+            if (fire) {
+                context.fireOnMeRoleChanged(this);
+            }
+        }
+        ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
+        if (this.layout != layout) {
+            this.layout = layout;
+            if (fire) {
+                context.fireOnMeLayoutChanged(this);
+            }
         }
     }
 

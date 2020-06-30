@@ -3,14 +3,13 @@ package com.mind.api.sdk;
 import android.util.Log;
 import androidx.annotation.MainThread;
 
+import java.util.UUID;
+
 /**
- * {@link ConferenceListener} interface defines a set of methods which are used for notifying {@link Me local
- * participant} about changes in the {@link Conference}. Notifications are always sent for changes that were caused by
- * the application or by the actions of remote participants, but they are never sent for changes that were caused by
- * the actions of the local participant himself. For example, if the conference was renamed by the remote participant,
- * then {@link ConferenceListener#onConferenceNameChanged(String)} method would be called, but if it was the local
- * participant who renamed the conference by calling {@link Conference#setName(String)} method, then no notification
- * would be sent.
+ * ConferenceListener can be used for getting notifications of all changes in the {@link Conference} that were
+ * made by the application and remote participants. For example, if one of the remote participants who played
+ * a role of a {@link ParticipantRole#MODERATOR moderator} changed the name of the conference, then
+ * {@link #onConferenceNameChanged(Conference) onConferenceNameChanged} method of the listener would be called.
  */
 @MainThread
 public class ConferenceListener {
@@ -18,134 +17,251 @@ public class ConferenceListener {
     private static final String LOGGER_TAG = "MindSDK";
 
     /**
-     * Notifies the local participant about changing the name of the conference. The name of the conference could be
-     * changed by the application or by any remote participant who played a role of MODERATOR.
-     *
-     * @param name The new name of the conference
+     * @deprecated Use {@link #onConferenceNameChanged(Conference)} instead.
      */
-    public void onConferenceNameChanged(String name) {
+    @Deprecated
+    public void onConferenceNameChanged(String name) {}
+
+    /**
+     * This method is called when the name of the conference is changed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param conference The conference which name was changed.
+     */
+    public void onConferenceNameChanged(Conference conference) {
         Log.w(LOGGER_TAG, "Conference listener `onConferenceNameChanged` not overridden");
+        onConferenceNameChanged(conference.getName());
     }
 
     /**
-     * Notifies the local participant about starting or resuming recording of the conference. The conference recording
-     * could be started/resumed by the application or by any remote participant who played a role of MODERATOR.
+     * @deprecated Use {@link #onConferenceRecordingStarted(Conference)} instead.
      */
-    public void onConferenceRecordingStarted() {
+    @Deprecated
+    public void onConferenceRecordingStarted() {}
+
+    /**
+     * This method is called when the recording of the conference is started or resumed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param conference The conference the recording of which was started or resumed.
+     */
+    public void onConferenceRecordingStarted(Conference conference) {
         Log.w(LOGGER_TAG, "Conference listener `onConferenceRecordingStarted` method not overridden");
+        onConferenceRecordingStarted();
     }
 
     /**
-     * Notifies the local participant about stopping or pausing recording of the conference. The conference recording
-     * could be stopped/paused by the application or by any remote participant who played a role of MODERATOR.
+     * @deprecated Use {@link #onConferenceRecordingStopped(Conference)} instead.
      */
-    public void onConferenceRecordingStopped() {
+    @Deprecated
+    public void onConferenceRecordingStopped() {}
+
+    /**
+     * This method is called when the recording of the conference is paused or stopped by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param conference The conference the recording of which was paused or stopped.
+     */
+    public void onConferenceRecordingStopped(Conference conference) {
         Log.w(LOGGER_TAG, "Conference listener `onConferenceRecordingStopped` method not overridden");
+        onConferenceRecordingStopped();
     }
 
     /**
-     * Notifies the local participant about receiving a new message addressed to him or to the all participants in the
-     * conference. The message could be send by any remote participant or by the application.
+     * @deprecated Either {@link #onMeReceivedMessageFromApplication} and {@link #onMeReceivedMessageFromParticipant}
+     *             instead.
+     */
+    @Deprecated
+    public void onConferenceMessageReceived(Message message) {}
+
+    /**
+     * @deprecated Use {@link #onConferenceEnded(Conference)} instead.
+     */
+    @Deprecated
+    public void onConferenceEnded() {}
+
+    /**
+     * This method is called when the conference is ended by the application.
      *
-     * @param message The received message
+     * @param conference The conference that was ended.
      */
-    public void onConferenceMessageReceived(Message message) {
-        Log.w(LOGGER_TAG, "Conference listener `onConferenceMessageReceived` method not overridden");
-    }
-
-    /**
-     * Notifies the local participant about the end of the conference. The conference could be ended by the application
-     * or by any remote participant who played a role of MODERATOR.
-     */
-    public void onConferenceEnded() {
+    public void onConferenceEnded(Conference conference) {
         Log.w(LOGGER_TAG, "Conference listener `onConferenceEnded` method not overridden");
+        onConferenceEnded();
     }
 
     /**
-     * Notifies the local participant about a new remote participant who joined the conference.
+     * This method is called when a remote participant joins the conference.
      *
-     * @param participant The remote participant who joined the conference
+     * @param participant The remote participant who joined the conference.
      */
     public void onParticipantJoined(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantJoined` method not overridden");
     }
 
     /**
-     * Notifies the local participant about a remote participant who left the conference on his own will.
-     * of MODERATOR.
+     * This method is called when a remote participant leaves the conference because of his own will or because the
+     * application expelled him.
      *
-     * @param participant The local or remote participant who left the conference
+     * @param participant The remote participant who left the conference.
      */
     public void onParticipantExited(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantExited` method not overridden");
     }
 
     /**
-     * Notifies the local participant about the local or remote participant who was expelled from the conference for by
-     * the application or by a remote participant who played a role of MODERATOR.
-     *
-     * @param participant The local or remote participant who was expelled from the conference
+     * @deprecated Use {@link #onMeExpelled} instead.
      */
-    public void onParticipantExpelled(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantExpelled` method not overridden");
-    }
+    @Deprecated
+    public void onParticipantExpelled(Participant participant) {}
 
     /**
-     * Notifies the local participant about changing the name of the local or remote participant. The name of the
-     * participant could be changed by himself, by the application or by any remote participant who played a role of
-     * MODERATOR. This notification is fired for the local participant only if his name was changed by somebody else.
-     *
-     * @param participant The local or remote participant whose name was changed
-     * @param name        The new name of the participant
+     * @deprecated Use {@link #onParticipantNameChanged(Participant)} instead.
      */
-    public void onParticipantNameChanged(Participant participant, String name) {
+    @Deprecated
+    public void onParticipantNameChanged(Participant participant, String name) {}
+
+    /**
+     * This method is called when the name of a remote participant is changed by the application or by
+     * a {@link ParticipantRole#MODERATOR moderator} or by the participant himself.
+     *
+     * @param participant The remote participant whose name was changed.
+     */
+    public void onParticipantNameChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantNameChanged` method not overridden");
+        onParticipantNameChanged(participant, participant.getName());
     }
 
     /**
-     * Notifies the local participant about changing the role of the local or remote participant. The role of the
-     * participant could be changed by himself, by the application or by any remote participant who played a role of
-     * MODERATOR. This notification is fired for the local participant only if his role was changed by somebody else.
-     *
-     * @param participant     The local or remote participant whose role was changed
-     * @param participantRole The new role of the participant
+     * @deprecated Use {@link #onParticipantRoleChanged(Participant)} instead.
      */
-    public void onParticipantRoleChanged(Participant participant, ParticipantRole participantRole) {
+    @Deprecated
+    public void onParticipantRoleChanged(Participant participant, ParticipantRole participantRole) {}
+
+    /**
+     * This method is called when the role of a remote participant is changed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param participant The remote participant whose role was changed.
+     */
+    public void onParticipantRoleChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantRoleChanged` method not overridden");
+        onParticipantRoleChanged(participant, participant.getRole());
     }
 
     /**
-     * Notifies the local participant about changing the layout of the local or remote participant. The layout of the
-     * participant could be changed by himself, by the application or by any remote participant who played a role of
-     * MODERATOR. This notification is fired for the local participant only if his layout was changed by somebody else.
-     *
-     * @param participant The local or remote participant whose layout was changed
-     * @param layout The new layout of the participant
+     * @deprecated Use {@link #onParticipantLayoutChanged(Participant)} instead.
      */
-    public void onParticipantLayoutChanged(Participant participant, ConferenceLayout layout) {
+    @Deprecated
+    public void onParticipantLayoutChanged(Participant participant, ConferenceLayout layout) {}
+
+    /**
+     * This method is called when the layout of a remote participant is changed by the application or by
+     * a {@link ParticipantRole#MODERATOR moderator} or by the participant himself.
+     *
+     * @param participant The remote participant whose layout was changed.
+     */
+    public void onParticipantLayoutChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantLayoutChanged` method not overridden");
+        onParticipantLayoutChanged(participant, participant.getLayout());
     }
 
     /**
-     * Notifies the local participant about changes in primary media stream of the remote participant. The notification
-     * could be about starting streaming the new (previously not streamed) video or audio track, or about stopping
-     * streaming the old (previously streamed) video or audio track.
-     *
-     * @param participant The remote participant whose primary media stream was changed
+     * @deprecated Use {@link #onParticipantMediaChanged(Participant)} instead.
      */
-    public void onParticipantMediaChanged(Participant participant, boolean video, boolean audio) {
+    @Deprecated
+    public void onParticipantMediaChanged(Participant participant, boolean video, boolean audio) {}
+
+    /**
+     * This method is called when a remote participant starts or stops streaming his primary audio or/and video.
+     *
+     * @param participant The remote participant who started or stopped streaming his primary audio or/and video.
+     */
+    public void onParticipantMediaChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantMediaChanged` method not overridden");
+        onParticipantMediaChanged(participant, participant.isStreamingVideo(), participant.isStreamingAudio());
     }
 
     /**
-     * Notifies the local participant about changes in secondary Media stream of the remote participant. The
-     * notification could be about starting streaming the new (previously not streamed) video or audio track, or about
-     * stopping streaming the old (previously streamed) video or audio track.
-     *
-     * @param participant The remote participant whose secondary media stream was changed
+     * @deprecated Use {@link #onParticipantSecondaryMediaChanged(Participant)} instead.
      */
-    public void onParticipantSecondaryMediaChanged(Participant participant, boolean video, boolean audio) {
+    @Deprecated
+    public void onParticipantSecondaryMediaChanged(Participant participant, boolean video, boolean audio) {}
+
+    /**
+     * This method is called when a remote participant starts or stops streaming his secondary audio or/and video.
+     *
+     * @param participant The remote participant who started or stopped streaming his secondary audio or/and video.
+     */
+    public void onParticipantSecondaryMediaChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantSecondaryMediaChanged` method not overridden");
+        onParticipantSecondaryMediaChanged(participant, participant.isStreamingSecondaryVideo(), participant.isStreamingSecondaryAudio());
+    }
+
+    /**
+     * This method is called when the local participant is expelled from the conference by the application only.
+     *
+     * @param me The local participant who was expelled from the conference.
+     */
+    public void onMeExpelled(Me me) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeExpelled` method not overridden");
+        this.onParticipantExpelled(me);
+    }
+
+    /**
+     * This method is called when the name of the local participant is changed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param me The local participant whose name was changed.
+     */
+    public void onMeNameChanged(Me me) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeNameChanged` method not overridden");
+        this.onParticipantNameChanged(me, me.getName());
+    }
+
+    /**
+     * This method is called when the role of the local participant is changed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param me The local participant whose role was changed.
+     */
+    public void onMeRoleChanged(Me me) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeRoleChanged` method not overridden");
+        this.onParticipantRoleChanged(me, me.getRole());
+    }
+
+    /**
+     * This method is called when the layout of the local participant is changed by either the application or
+     * a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param me The local participant whose layout was changed.
+     */
+    public void onMeLayoutChanged(Me me) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeLayoutChanged` method not overridden");
+        this.onParticipantLayoutChanged(me, me.getLayout());
+    }
+
+    /**
+     * This method is called when the local participant receives a message from the application.
+     *
+     * @param me The local participant whose received the message.
+     * @param message The text of the message.
+     */
+    public void onMeReceivedMessageFromApplication(Me me, String message) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeReceivedMessageFromApplication` method not overridden");
+        this.onConferenceMessageReceived(new Message(UUID.randomUUID().toString(), me.getId(), me.context.getApplicationId(), System.currentTimeMillis(), message, false));
+    }
+
+    /**
+     * This method is called when the local participant receives a message from a remote participant.
+     *
+     * @param me The local participant whose received the message.
+     * @param message The text of the message.
+     * @param participant The remote participant who sent the message.
+     */
+    public void onMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
+        Log.w(LOGGER_TAG, "Conference listener `onMeReceivedMessageFromParticipant` method not overridden");
+        this.onConferenceMessageReceived(new Message(UUID.randomUUID().toString(), me.getId(), participant.getId(), System.currentTimeMillis(), message, false));
     }
 
 }

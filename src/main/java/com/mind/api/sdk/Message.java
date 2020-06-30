@@ -16,7 +16,7 @@ public class Message {
     private String text;
     private boolean persistent;
 
-    private Message(String id, String sentTo, String sentBy, long sentAt, String text, boolean persistent) {
+    Message(String id, String sentTo, String sentBy, long sentAt, String text, boolean persistent) {
         this.id = id;
         this.sentTo = sentTo;
         this.sentBy = sentBy;

@@ -262,22 +262,22 @@ class ConferenceContext {
 
     @MainThread
     void fireOnConferenceNameChanged(Conference conference) {
-        listener.onConferenceNameChanged(conference.getName());
+        listener.onConferenceNameChanged(conference);
     }
 
     @MainThread
     void fireOnConferenceRecordingStarted(Conference conference) {
-        listener.onConferenceRecordingStarted();
+        listener.onConferenceRecordingStarted(conference);
     }
 
     @MainThread
     void fireOnConferenceRecordingStopped(Conference conference) {
-        listener.onConferenceRecordingStopped();
+        listener.onConferenceRecordingStopped(conference);
     }
 
     @MainThread
     void fireOnConferenceEnded(Conference conference) {
-        listener.onConferenceEnded();
+        listener.onConferenceEnded(conference);
     }
 
     @MainThread
@@ -291,38 +291,58 @@ class ConferenceContext {
     }
 
     @MainThread
-    void fireOnParticipantExpelled(Participant participant) {
-        listener.onParticipantExpelled(participant);
-    }
-
-    @MainThread
     void fireOnParticipantNameChanged(Participant participant) {
-        listener.onParticipantNameChanged(participant, participant.getName());
+        listener.onParticipantNameChanged(participant);
     }
 
     @MainThread
     void fireOnParticipantRoleChanged(Participant participant) {
-        listener.onParticipantRoleChanged(participant, participant.getRole());
+        listener.onParticipantRoleChanged(participant);
     }
 
     @MainThread
     void fireOnParticipantLayoutChanged(Participant participant) {
-        listener.onParticipantLayoutChanged(participant, participant.getLayout());
+        listener.onParticipantLayoutChanged(participant);
     }
 
     @MainThread
     void fireOnParticipantMediaChanged(Participant participant) {
-        listener.onParticipantMediaChanged(participant, participant.isStreamingVideo(), participant.isStreamingAudio());
+        listener.onParticipantMediaChanged(participant);
     }
 
     @MainThread
     void fireOnParticipantSecondaryMediaChanged(Participant participant) {
-        listener.onParticipantSecondaryMediaChanged(participant, participant.isStreamingSecondaryVideo(), participant.isStreamingSecondaryAudio());
+        listener.onParticipantSecondaryMediaChanged(participant);
     }
 
     @MainThread
-    void fireOnMessageReceived(Message message) {
-        listener.onConferenceMessageReceived(message);
+    void fireOnMeExpelled(Me me) {
+        listener.onMeExpelled(me);
+    }
+
+    @MainThread
+    void fireOnMeNameChanged(Me me) {
+        listener.onMeNameChanged(me);
+    }
+
+    @MainThread
+    void fireOnMeRoleChanged(Me me) {
+        listener.onMeRoleChanged(me);
+    }
+
+    @MainThread
+    void fireOnMeLayoutChanged(Me me) {
+        listener.onMeLayoutChanged(me);
+    }
+
+    @MainThread
+    void fireOnMeReceivedMessageFromApplication(Me me, String message) {
+        listener.onMeReceivedMessageFromApplication(me, message);
+    }
+
+    @MainThread
+    void fireOnMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
+        listener.onMeReceivedMessageFromParticipant(me, message, participant);
     }
 
 }

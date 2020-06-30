@@ -45,9 +45,9 @@ public class Participant {
 
     // Thread-Safety: accessed on the main thread only
     private final String id;
-    private String name;
-    private ParticipantRole role;
-    private ConferenceLayout layout;
+    String name;
+    ParticipantRole role;
+    ConferenceLayout layout;
     private ParticipantMedia media;
     private ParticipantMedia secondaryMedia;
 
