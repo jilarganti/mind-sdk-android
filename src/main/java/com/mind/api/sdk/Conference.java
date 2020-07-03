@@ -23,48 +23,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Conference is a virtual space where participants can communicate to each other in real-time using audio, video and
- * text. {@link Conference} class represents an existent conference from point of view of {@link Me local participant}.
- * To instantiate {@link Conference} we need an URI of the conference and optionally {@link ConferenceListener} which
- * will be notified about all the changes in the conference:
+ * A conference is a virtual space with a unique URI where participants can communicate to each other in real-time using
+ * audio, video and text. Mind Web SDK uses Conference class to represent the conference from the point of view of the
+ * {@link Me local participant}, that's why to get a Conference object you should complete
+ * {@link MindSDK#join(String, String, ConferenceListener) joining} on behalf of one of the participants (i.e. using
+ * a token of one of them). Among other things the Conference object gives you an access to {@link Conference#getMe local}
+ * and {@link Conference#getParticipants remote} participants and {@link Conference#getMediaStream conference media stream}:
  *
  * <pre>
- *     String conferenceURI = "https://api.mind.com/<APPLICATION_ID>/<CONFERENCE_ID>";
- *     ConferenceListener conferenceListener = new ConferenceListener() {
- *
- *        {@literal @}Override
- *         public void onParticipantJoined(Participant participant) {
- *             System.out.println(participant.getName() + " has joined the conference");
- *         }
- *
- *        {@literal @}Override
- *         public void onParticipantExited(Participant participant) {
- *             System.out.println(participant.getName() + " has exited the conference");
- *         }
- *
- *         ...
- *
- *     } ;
- *     Conference conference = new Conference(conferenceURI, conferenceListener);
- * </pre>
- *
- * The newly instantiated {@link Conference} object isn't fully operational till we complete {@link
- * Conference#join(String) joining} and after we perform {@link Conference#exit() exiting}. Once {@link Conference} is
- * fully operational it can be used for getting and setting parameters of the conference itself and participants, for
- * starting and stopping recording, and for getting conference media stream:
- *
- * <pre>
- *     // The `conference` isn't fully operational till we join it
- *     conference.join(participantToken).thenAccept((me) -> {
- *         Video conferenceVideo = findViewById(R.id.conferenceVideo);
- *         MediaStream conferenceStream = conference.getMediaStream();
- *         conferenceVideo.setMediaStream(conferenceStream);
- *     }));
- *     ...
- *
- *     conference.exit();
- *     // The `conference` isn't fully operational after we left it
- * });
+ * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
+ * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
+ * ConferenceListener conferenceListener = new ConferenceListener();
+ * MindSDK.join(conferenceURI, participantToken, conferenceListener).thenAccept((me) -> {
+ *     Video conferenceVideo = findViewById(R.id.conferenceVideo);
+ *     MediaStream conferenceStream = conference.getMediaStream();
+ *     conferenceVideo.setMediaStream(conferenceStream);
+ * }));
  * </pre>
  */
 @MainThread
@@ -94,14 +68,9 @@ public class Conference {
     private boolean recordingStarted;
 
     /**
-     * Creates and returns Conference object that represents the conference with a given URI. The second
-     * argument used for registering a conference listener which will notify local participant about all the
-     * actions of the remote participants. The created object isn't operational till local participant {@link
-     * Conference#join joined} conference.
-     *
-     * @param uri The URI of the conference
-     * @param listener The conference listener to get notifications about the actions of remote participants
+     * @deprecated Use {@link MindSDK#join(String, String, ConferenceListener)} instead.
      */
+    @Deprecated
     public Conference(String uri, ConferenceListener listener) {
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new Error("Conference URI is malformed");
@@ -118,16 +87,9 @@ public class Conference {
     }
 
     /**
-     * Joins the conference on behalf of a participant with a given token. The joining is asynchronous operation which
-     * assumes establishing a WebSocket connection with the server and loading the current conference state. The method
-     * returns a {@link CompletableFuture} that either resolves to a {@link Me} (if joining succeed) or throws an
-     * exception (if joining failed). Any failure of the WebSocket connection that happened after the {@link
-     * CompletableFuture} had been resolved, would be recovered automatically, so that the {@link Me} will stay online
-     * till we {@link Conference#exit() exit} the conference.
-     *
-     * @param token The token of the participant on behalf of whom we are joining the conference.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) to {@link Me}.
+     * @deprecated Use {@link MindSDK#join(String, String, ConferenceListener)} instead.
      */
+    @Deprecated
     public CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
         recordingURL = this.uri + "/recording?access_token=" + token;
@@ -217,14 +179,10 @@ public class Conference {
     }
 
     /**
-     * Leaves the conference if it has been {@link Conference#join(String) joined}. The leaving is a asynchronous
-     * operation which assumes closing all connections with the server and freeing all allocated resources. The method
-     * returns a {@link CompletableFuture} that either resolves (if leaving succeed) or throws an exception (if leaving
-     * failed). After leaving all the objects related to the conference shouldn't be used again.
-     *
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when the exiting is completed.
+     * @deprecated Use {@link MindSDK#exit(Conference)} instead.
      */
-    public CompletableFuture<Void> exit() { // TODO: Should return void
+    @Deprecated
+    public CompletableFuture<Void> exit() {
         final CompletableFuture<Void> result = new CompletableFuture<>();
         try {
             if (recoveryFuture != null) {

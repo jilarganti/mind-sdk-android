@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import android.app.Application;
 import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.MainThread;
+import java9.util.concurrent.CompletableFuture;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
@@ -80,6 +81,37 @@ public class MindSDK {
             throw new Error("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
         }
         return new MediaStream(audioSupplier, videoSupplier);
+    }
+
+    /**
+     * Joins the conference on behalf of a participant with a given token. The third argument is a listener which will
+     * be notified about all the changes in the conference. The joining is asynchronous operation which assumes
+     * establishing a connection with Mind API cloud and loading the current conference state. The method returns a
+     * {@link CompletableFuture} that either resolves to a {@link Conference} if joining succeed, or throws an exception
+     * if joining failed. Any failure of the connection that happened after the {@link CompletableFuture} had been
+     * resolved, would be recovered automatically.
+     *
+     * @param uri The URI of the conference.
+     * @param token The token of the participant on behalf of whom we are joining the conference.
+     * @param listener The listener to get notifications about all the changes in the conference.
+     *
+     * @return The {@link CompletableFuture} that resolves to {@link Conference}.
+     */
+    public static CompletableFuture<Conference> join(String uri, String token, ConferenceListener listener) {
+        Conference conference = new Conference(uri, listener);
+        return conference.join(token).thenApply(me -> conference);
+    }
+
+    /**
+     * Leaves the conference if it has been [joined]{@link MindSDK#join(String, String, ConferenceListener)}. The
+     * leaving is a synchronous idempotent operation which assumes closing all connections with the Mind API cloud and
+     * freeing all allocated resources. After the leaving the conference object itself and all other objects related
+     * to the conference aren't functional.
+     *
+     * @param conference The conference which we are leaving.
+     */
+    public static void exit(Conference conference) {
+        conference.exit();
     }
 
     /**
