@@ -23,12 +23,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * A conference is a virtual space with a unique URI where participants can communicate to each other in real-time using
- * audio, video and text. Mind Web SDK uses Conference class to represent the conference from the point of view of the
- * {@link Me local participant}, that's why to get a Conference object you should complete
- * {@link MindSDK#join(String, String, ConferenceListener) joining} on behalf of one of the participants (i.e. using
- * a token of one of them). Among other things the Conference object gives you an access to {@link Conference#getMe local}
- * and {@link Conference#getParticipants remote} participants and {@link Conference#getMediaStream conference media stream}:
+ * Conference class is used for representing a conferences from point of view of the {@link Me local participant}. You
+ * can get a representation of the conference only after {@link MindSDK#join(String, String, ConferenceListener)
+ * joining} it on behalf of one of the participants. Conference class contains methods for getting and setting
+ * parameters of the conference, for {@link Conference#startRecording() starting} and {@link Conference#stopRecording()
+ * stopping} conference recording, for getting {@link Conference#getMe() local} and {@link Conference#getParticipants()
+ * remote} participants, and for getting {@link Conference#getMediaStream() conference media stream}:
  *
  * <pre>
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *     Video conferenceVideo = findViewById(R.id.conferenceVideo);
  *     MediaStream conferenceStream = conference.getMediaStream();
  *     conferenceVideo.setMediaStream(conferenceStream);
- * }));
+ * });
  * </pre>
  */
 @MainThread
@@ -219,21 +219,25 @@ public class Conference {
     }
 
     /**
-     * Returns the current name of the conference.
+     * Returns the current name of the conference. The name of the conference can be shown above the video in the
+     * conference media stream and recording.
      *
-     * @return The current name of the conference
+     * @return The current name of the conference.
      */
     public String getName() {
         return name;
     }
 
     /**
-     * Changes the name of the conference. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the name of
-     * the conference. This is an asynchronous operation, that's why this method returns a {@link CompletableFuture}
-     * that resolves when the name changing is completed.
+     * Changes the name of the conference. The name of the conference can be shown above the video in the conference
+     * media stream and recording. The name changing is an asynchronous operation, that's why this method returns a
+     * {@link CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds)
+     * or an exception (if the operation fails). The operation can succeed only if the {@link Me local participant}
+     * plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @param name The new name for the conference
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when the renaming is completed
+     * @param name The new name for the conference.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> setName(String name) {
         try {
@@ -247,48 +251,49 @@ public class Conference {
     }
 
     /**
-     * Returns the local participant who the conference is tied to.
+     * Returns the {@link Me local participant}.
      *
-     * @return The local participant who the conference is tied to
+     * @return The local participant.
      */
     public Me getMe() {
         return me;
     }
 
     /**
-     * Returns the list of all remote participants.
+     * Returns the list of all online {@link Participant remote participants}.
      *
-     * @return The list of remote participants
+     * @return The list of all remote participants.
      */
     public List<Participant> getParticipants() {
         return Collections.unmodifiableList(participants);
     }
 
     /**
-     * Returns remote participant with the given ID or null, if remote participant with the given ID wasn't found.
+     * Returns {@link Participant remote participant} with the specified ID or `null` value, if it doesn't exists or
+     * if it is offline.
      *
-     * @return The remote participant or null if it wasn't found
+     * @return The remote participant or `null` value, if it doesn't exists or if it is offline.
      */
     public Participant getParticipantById(String participantId) {
         return (Participant) index.get("/participants/" + participantId);
     }
 
     /**
-     * Checks whether the conference is at the moment being recorded or not.
+     * Checks whether the conference is being recorded or not.
      *
-     * @return The boolean value which indicates if the conference is at the moment being recorded or not.
+     * @return The boolean value which indicates if the conference is being recorded or not.
      */
     public boolean isRecording() {
         return recordingStarted;
     }
 
     /**
-     * Starts recording of the conference into a media file on the server. Only a participant who plays a role of
-     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can start the
-     * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
-     * completed.
+     * Starts recording of the conference. This is an asynchronous operation, that's why this method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds) or an
+     * exception (if the operation fails). The operation can succeed only if the {@link Me local participant} plays a
+     * role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when the operation is completed.
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> startRecording() {
         JSONObject requestDTO = new JSONObject();
@@ -298,12 +303,12 @@ public class Conference {
     }
 
     /**
-     * Stops recording of the conference into a media file on the server. Only a participant who plays a role of
-     * {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can close the
-     * recording. The method is asynchronous and returns a {@link CompletableFuture} that resolves when operation is
-     * completed.
+     * Stops recording of the conference. This is an asynchronous operation, that's why this method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds) or an
+     * exception (if the operation fails). The operation can succeed only if the {@link Me local participant} plays a
+     * role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when the operation is completed.
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> stopRecording() {
         JSONObject requestDTO = new JSONObject();
@@ -313,22 +318,20 @@ public class Conference {
     }
 
     /**
-     * Returns personalized URL for downloading recording file. Any participant can get the URL, but only the one who
-     * plays a role of {@link ParticipantRole#MODERATOR MODERATOR} or an application who has created the conference can
-     * actually used it for downloading the recording file.
+     * Returns a URL for downloading the recording of the conference. The returned URL can be used for downloading only
+     * if the {@link Me local participant} plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @return The personalized URL for downloading recording file.
+     * @return The URL for downloading the recording of the conference.
      */
     public String getRecordingURL() {
         return recordingURL;
     }
 
     /**
-     * This method returns {@link MediaStream media stream} of the conference. The returned stream is a mix of all
-     * audios and videos (excluding an audio of the local participant) that participants are at the moment streaming to
-     * the conference. The videos in the media stream are arranged using {@link Participant#getLayout() current layout}
-     * of the local participant. The returned stream can be played with a help of {@link Video video view}. The stream
-     * is available at any time.
+     * Returns {@link MediaStream media stream} of the conference. The returned media stream stream is a mix of all
+     * audios and videos (excluding only audio of the local participant) that participants are streaming at the moment.
+     * The videos in the media stream are arranged using {@link Me#getLayout() current layout} of the
+     * {@link Me local participant}. You can get and play the media stream of the conference at any time.
      *
      * @return The media steam of the conference.
      */

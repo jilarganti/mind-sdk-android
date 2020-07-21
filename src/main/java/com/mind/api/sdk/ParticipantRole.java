@@ -1,27 +1,41 @@
 package com.mind.api.sdk;
 
 /**
- * ParticipantRole enumerates all available roles that can be assigned to {@link Participant}. The role defines a set
- * of permissions that assignee is granted. Currently there are only three roles: {@link ParticipantRole#MODERATOR}, {@link ParticipantRole#SPEAKER} and {@link ParticipantRole#ATTENDEE}.
- * Any of them can be assigned to any participant at any time with a help of {@link Participant#setRole} method but only
- * if it is called by the participant who is already playing the role of `MODERATOR` or by the application.
+ * ParticipantRole enumerates all available roles that can be assigned to participants. The role defines a set of
+ * permissions which the assignee is granted. If the local participant is a {@link ParticipantRole#MODERATOR moderator}
+ * than you can change the role of the local participant with {@link Me#setRole(ParticipantRole) setRole} and the role
+ * of any remote participants with {@link Participant#setRole(ParticipantRole) setRole} method of {@link Participant}
+ * class.
+ *
+ * <pre>
+ * Me me = conference.getMe();
+ * // Turn all remote participants into SPEAKERs if we are permitted to do so
+ * if (me.getRole() == ParticipantRole.MODERATOR) {
+ *     for (Participant participant : conference.getParticipants()) {
+ *         participant.setRole(ParticipantRole.SPEAKER);
+ *     }
+ * }
+ * </pre>
  */
 public enum ParticipantRole {
+
     /**
-     * The `ATTENDEE` can read everything but can write almost nothing: he can join and leave the conference, can
-     * change his own name, and finally can subscribe to and unsubscribe from media streams.
+     * The `ATTENDEE` can join and leave the conference, can change his own name, can choose layout for receiving
+     * conference media stream, can receive media streams (of the conference and other participants), and finally it
+     * can receive messages.
      */
     ATTENDEE,
 
     /**
-     * The `SPEAKER` has all the permissions of `ATTENDEE`. The only difference is that `SPEAKER` not only able to
-     * subscribe to and unsubscribe from media streams, he also allowed to publish and unpublish his own media streams.
+     * The `SPEAKER` can do everything the `ATTENDEE` can, and also it can send messages and can stream primary and
+     * secondary media streams.
      */
     SPEAKER,
 
     /**
-     * The `MODERATOR` is allowed to do whatever he likes: he can invite and expel participants, can change a name and
-     * a role of any body, can control conference recording, can end the conference at any time, etc.
+     * The `MODERATOR` can do everything the `SPEAKER` can, and also it can change the name of the conference, can
+     * change name, role and layout of any participant, and finally it can start/stop and download recording of the
+     * conference.
      */
     MODERATOR;
 

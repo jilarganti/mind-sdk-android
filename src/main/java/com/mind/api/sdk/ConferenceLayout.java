@@ -1,22 +1,30 @@
 package com.mind.api.sdk;
 
 /**
- * ConferenceLayout enumerates all available layouts for arranging videos in the conference's media stream. Currently
- * there are only two layouts: `MOSAIC` and `SELECTOR`. The layout of local participant can be changed with a help of
- * {@link Me#setLayout(ConferenceLayout)} method. If local participant is a {@link ParticipantRole#MODERATOR} than he
- * can change layout of any remote participants with {@link Participant#setLayout(ConferenceLayout)} method.
+ * ConferenceLayout enumerates all available layouts for arranging videos in {@link Conference#getMediaStream()
+ * conference media stream}. The layout of conference media stream for the local participant can be changed with
+ * {@link Me#setLayout(ConferenceLayout) setLayout} method of {@link Me} class. If the local participant is a {@link
+ * ParticipantRole#MODERATOR moderator} than you also can change the layout of conference media stream for any remote
+ * participants with {@link Participant#setLayout(ConferenceLayout) setLayout} method of {@link Participant} class.
+ *
+ * <pre>
+ * Video video = findViewById(R.id.conferenceVideo);
+ * video.setMediaStream(conference.getMediaStream());
+ * // Make the `video` play the conference media stream in SELECTOR layout
+ * me.setLayout(ConferenceLayout.SELECTOR)
+ * </pre>
  */
 public enum ConferenceLayout {
 
     /**
-     * The `MOSAIC` layout assumes displaying videos of all the participants at the same time: the whole video is
-     * divided into equal rectangular areas, each of which is given for video of one of the participants.
+     * The `MOSAIC` layout assumes displaying videos of all participants at the same time: the area is divided into
+     * equal rectangular areas, each of which is given for video of one of the participants.
      */
     MOSAIC,
 
     /**
-     * The `SELECTOR` layout assumes displaying video of only one of the participant at any given moment of time—the
-     * one who currently is the loudest.
+     * The `SELECTOR` layout assumes displaying video of only one participant at any moment—the one who currently is
+     * the loudest.
      */
     SELECTOR;
 

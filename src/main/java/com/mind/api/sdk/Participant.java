@@ -8,25 +8,27 @@ import org.json.JSONObject;
 import java.util.Objects;
 
 /**
- * Participant is a human being which is taking part in the conference and communicating with other participants using
- * either an application based on Mind Web/Android/iOS SDK or SIP-enabled software/hardware. A participant on behalf of
- * whom application is interacting with Mind Web SDK is called local, whereas all other participants are considered to
- * be remote (but each of them is local from its point of view).
- * <p>
- * {@link Participant} class is used for representing remote participant and contains a set of methods for getting and
- * setting participant parameters and for getting primary and secondary media streams of the participant:
+ * Participant class is used for representing remote participants (each instance represents a single remote
+ * participants). The participant on behalf of whom web-application is participating in the conference (aka the local
+ * participant) is represented with {@link Me} class. You can get representations of all remote participants and a
+ * representation of a specific remote participant with {@link Conference#getParticipants() getParticipants} and
+ * {@link Conference#getParticipantById(String) getParticipantById} methods of {@link Conference} class, respectively.
+ * Participant class contains methods for getting and setting parameters of the remote participant and for getting its
+ * primary and secondary media streams:
+ *
  * <pre>
- *     Participant participant = conference.getParticipantById("<PARTICIPANT_ID>");
+ * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
  *
- *     Video primaryVideo = findViewById(R.id.primaryVideo);
- *     MediaStream primaryStream = participant.getMediaStream();
- *     primaryVideo.setMediaStream(primaryStream);
+ * Video primaryVideo = findViewById(R.id.primaryVideo);
+ * MediaStream primaryStream = participant.getMediaStream();
+ * primaryVideo.setMediaStream(primaryStream);
  *
- *     Video secondaryVideo = findViewById(R.id.primaryVideo);
- *     MediaStream secondaryStream = participant.getSecondaryMediaStream();
- *     secondaryVideo.setMediaStream(secondaryStream);
+ * Video secondaryVideo = findViewById(R.id.secondaryVideo);
+ * MediaStream secondaryStream = participant.getSecondaryMediaStream();
+ * secondaryVideo.setMediaStream(secondaryStream);
  * </pre>
  */
+
 @MainThread
 public class Participant {
 
@@ -68,32 +70,34 @@ public class Participant {
     }
 
     /**
-     * Return the ID of the participant. The ID is unique and it never changes.
+     * Return the ID of the remote participant. The ID is unique and never changes.
      *
-     * @return The ID of the participant.
+     * @return The ID of the remote participant.
      */
     public String getId() {
         return id;
     }
 
     /**
-     * Returns the current name of the participant. The name of the participant is shown above his video the conference
-     * media stream and recording.
+     * Returns the current name of the remote participant. The name of the remote participant can be shown above his
+     * video in the conference media stream and recording.
      *
-     * @return The current name of the participant
+     * @return The current name of the remote participant.
      */
     public String getName() {
         return name;
     }
 
     /**
-     * Changes the name of the participant. The name of the participant is shown above his video the conference media
-     * stream and recording. The local participant can change his name without any restrictions, whereas the name of a
-     * remote participant can be changed by a {@link ParticipantRole#MODERATOR MODERATOR} only. This is an asynchronous
-     * operation, that's why this method returns a {@link CompletableFuture} that resolves when renaming is completed.
+     * Changes the name of the remote participant. The name of the remote participant can be shown above his video in
+     * the conference media stream and recording. The name changing is an asynchronous operation, that's why this
+     * method returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the
+     * operation succeeds) or an exception (if the operation fails). The operation can succeed only if the {@link Me
+     * local participant} plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @param name The new name for the participant.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when renaming is completed.
+     * @param name The new name for the remote participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> setName(String name) {
         try {
@@ -107,22 +111,25 @@ public class Participant {
     }
 
     /**
-     * Returns the current role of the participant. The role defines a set of operations which the participant can do.
+     * Returns the current {@link ParticipantRole role} of the remote participant. The role defines a set of
+     * permissions which the remote participant is granted.
      *
-     * @return The current role of the participant
+     * @return The current role of the remote participant.
      */
     public ParticipantRole getRole() {
         return role;
     }
 
     /**
-     * Changes the {@link ParticipantRole role} of the participant. The role defines a set of operations which the
-     * participant can do. Only a {@link ParticipantRole#MODERATOR MODERATOR} can change the role of any participant.
-     * This is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that resolves when
-     * role changing is completed.
+     * Changes the {@link ParticipantRole role} of the remote participant. The role defines a set of permissions which
+     * the remote participant is granted. The role changing is an asynchronous operation, that's why this method
+     * returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the operation
+     * succeeds) or an exception (if the operation fails). The operation can succeed only if the {@link Me local
+     * participant} plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
-     * @param role The new role for the participant.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when role changing is completed.
+     * @param role The new role for the remote participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> setRole(ParticipantRole role) {
         try {
@@ -136,23 +143,26 @@ public class Participant {
     }
 
     /**
-     * Returns current layout of the participant.
+     * Returns the current {@link ConferenceLayout layout} of the remote participant. The layout determines arrangement
+     * of videos in {@link Conference#getMediaStream() conference media stream} which the participant receives.
      *
-     * @return The current layout of the participant
+     * @return The current layout of the remote participant.
      */
     public ConferenceLayout getLayout() {
         return layout;
     }
 
     /**
-     * Changes the {@link ConferenceLayout} layout of the participant. The layout determines arrangement of videos in
-     * {@link Conference#getMediaStream() conference media stream}. The local participant can change his layout without
-     * any restrictions, whereas the layout of a remote participant can be changed by an application or {@link
-     * ParticipantRole MODERATOR} only. This is an asynchronous operation, that's why this method returns a {@link
-     * CompletableFuture} that resolves when layout changing is completed.
+     * Changes the {@link ConferenceLayout layout} of the remote participant. The layout determines arrangement of
+     * videos in {@link Conference#getMediaStream() conference media stream} which the participant receives. The layout
+     * changing is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes
+     * (on the main thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
+     * The operation can succeed only if the {@link Me local participant} plays a role of a {@link
+     * ParticipantRole#MODERATOR moderator}.
      *
-     * @param layout The layout for the participant
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when layout changing is completed.
+     * @param layout The new layout for the remote participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
         try {
@@ -174,36 +184,35 @@ public class Participant {
     }
 
     /**
-     * Checks whether the participant is at the moment streaming primary video (i.e. video taken from his camera). If
-     * both this method and {@link Participant#isStreamingAudio()}  return `false` then the participant is not at the
-     * moment streaming primary media stream to the conference at all.
+     * Checks whether the remote participant is streaming primary audio (i.e. audio taken from his microphone). If both
+     * this method and {@link Participant#isStreamingVideo() isStreamingVideo} return `false` then the participant is
+     * not streaming the primary media stream at all.
      *
-     * @return The boolean value which indicates whether the participant is streaming primary media stream with video
-     *         or not.
-     */
-    public boolean isStreamingVideo() {
-        return media.isVideo();
-    }
-
-    /**
-     * Checks whether the participant is at the moment streaming primary audio (i.e. audio taken from his microphone).
-     * If both this method and {@link Participant#isStreamingVideo()} return `false` then the participant is not at the
-     * moment streaming primary media stream to the conference at all.
-     *
-     * @return The boolean value which indicates whether the participant is streaming primary media stream with audio
-     *         or not.
+     * @return The boolean value which indicates if the remote participant is streaming primary audio or not.
      */
     public boolean isStreamingAudio() {
         return media.isAudio();
     }
 
     /**
-     * Returns {@link MediaStream primary media stream} of the participant. The primary media stream is intended to be
-     * used for streaming participant's video taken from his camera and participant's voice taken from his microphone.
-     * The returned stream can be played with a help of {@link Video video view}. The primary media stream is available
-     * at any time, even if the participant is not streaming neither primary video nor primary audio at the moment.
+     * Checks whether the remote participant is streaming primary video (i.e. video taken from his camera). If both
+     * this method and {@link Participant#isStreamingAudio() isStreamingAudio} return `false` then the participant is
+     * not streaming the primary media stream at all.
      *
-     * @return The primary media stream of the participant.
+     * @return The boolean value which indicates if the remote participant is streaming primary video or not.
+     */
+    public boolean isStreamingVideo() {
+        return media.isVideo();
+    }
+
+    /**
+     * Returns the {@link MediaStream primary media stream} of the remote participant. The primary media stream is
+     * intended for streaming video and audio taken from a camera and a microphone of participant's Android device.
+     * respectively. You can get and play the primary media stream at any moment regardless of whether the participant
+     * is streaming its primary video/audio or not: if the participant started or stopped streaming its primary video
+     * or/and audio, the returned media stream would be updated automatically.
+     *
+     * @return The primary media stream of the remote participant.
      */
     public MediaStream getMediaStream() {
         return mediaStream;
@@ -227,36 +236,35 @@ public class Participant {
     }
 
     /**
-     * Checks whether the participant is at the moment streaming secondary video (i.e. an arbitrary content with video).
-     * If both this method and {@link Participant#isStreamingSecondaryAudio()} return `false` then the participant is
-     * not at the moment streaming secondary media stream to the conference at all.
+     * Checks whether the remote participant is streaming secondary audio (i.e. an arbitrary content with audio). If
+     * both this method and {@link Participant#isStreamingSecondaryVideo() isStreamingSecondaryVideo} return `false`
+     * then the participant is not streaming secondary media stream at all.
      *
-     * @return The boolean value which indicates whether the participant is streaming secondary media stream with video
-     *         or not.
-     */
-    public boolean isStreamingSecondaryVideo() {
-        return secondaryMedia.isVideo();
-    }
-
-    /**
-     * Checks whether the participant is at the moment streaming secondary audio (i.e. an arbitrary content with audio).
-     * If both this method and {@link Participant#isStreamingSecondaryVideo()} return `false` then the participant is
-     * not at the moment streaming secondary media stream to the conference at all.
-     *
-     * @return The boolean value which indicates whether the participant is streaming secondary media stream with audio
-     *         or not.
+     * @return The boolean value which indicates if the remote participant is streaming secondary audio or not.
      */
     public boolean isStreamingSecondaryAudio() {
         return secondaryMedia.isAudio();
     }
 
     /**
-     * Returns {@link MediaStream secondary media stream} of the participant. The secondary media stream is intended be
-     * used for streaming an arbitrary audio/video content, e.g. for sharing a screen of participant's computer. The
-     * returned stream can be played with a help of {@link Video video view}. The secondary media stream is available
-     * at any time, even if the participant is not streaming neither secondary video nor secondary audio at the moment.
+     * Checks whether the remote participant is streaming secondary video (i.e. an arbitrary content with video). If
+     * both this method and {@link Participant#isStreamingSecondaryAudio() isStreamingSecondaryAudio} return `false`
+     * then the participant is not streaming secondary media stream at all.
      *
-     * @return The secondary media stream of the participant.
+     * @return The boolean value which indicates if the remote participant is streaming secondary video or not.
+     */
+    public boolean isStreamingSecondaryVideo() {
+        return secondaryMedia.isVideo();
+    }
+
+    /**
+     * Returns the {@link MediaStream secondary media stream} of the remote participant. The secondary media stream is
+     * intended for streaming an arbitrary audio/video content, e.g. for sharing a screen of the participant's Android
+     * device. You can get and play the secondary media stream at any moment regardless of whether the participant is
+     * streaming its secondary video/audio or not: if the participant started or stopped streaming its secondary video
+     * or/and audio, the returned media stream would be updated automatically.
+     *
+     * @return The secondary media stream of the remote participant.
      */
     public MediaStream getSecondaryMediaStream() {
         return secondaryMediaStream;

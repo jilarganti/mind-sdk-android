@@ -23,6 +23,26 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Camera class is used for representing all cameras of the Android device. Android OS doesn't allow capturing multiple
+ * cameras simultaneously, that's why Mind Android SDK represents all cameras with a single {@link Camera#setFacing(int)
+ * multi-facing} instance of Camera class that can be got with {@link MindSDK#getCamera() getCamera} method of {@link
+ * MindSDK} class. Camera class implements {@link MediaStreamVideoSupplier} interface, so it can be used as a source of
+ * video for local {@link MediaStream}.
+ *
+ * <pre>
+ * Camera camera = MindSDK.getCamera();
+ * camera.setResolution(1280, 720);
+ * camera.setFps(25);
+ * camera.setFacing(CameraMetadata.LENS_FACING_FRONT);
+ * MediaStream myStream = MindSDK.createMediaStream(null, camera);
+ * me.setMediaStream(myStream);
+ * camera.acquire().exceptionally((exception) -> {
+ *     Log.e("MyApplication", "Camera can't be acquired", exception);
+ *     return null;
+ * });
+ * </pre>
+ */
 @MainThread
 public class Camera implements MediaStreamVideoSupplier {
 
@@ -62,6 +82,12 @@ public class Camera implements MediaStreamVideoSupplier {
         this.autoAcquiring = true;
     }
 
+    /**
+     * Sets the facing (i.e. the actual camera device) which the camera should use for capturing video. The facing can
+     * be set at any moment regardless whether the camera is acquired or not.
+     *
+     * @param facing The facing which the camera should use for capturing video.
+     */
     public void setFacing(int facing) {
         if (facing != CameraMetadata.LENS_FACING_FRONT && facing != CameraMetadata.LENS_FACING_BACK) {
             throw new IllegalArgumentException("Invalid facing value: " + facing);
@@ -88,6 +114,13 @@ public class Camera implements MediaStreamVideoSupplier {
         }
     }
 
+    /**
+     * Sets resolution which the camera should use for capturing video. The resolution can be set at any moment
+     * regardless whether the camera is acquired or not.
+     *
+     * @param width The width which the camera should use for capturing video.
+     * @param height The height which the camera should use for capturing video.
+     */
     public void setResolution(int width, int height) {
         if (width <= 0) {
             throw new IllegalArgumentException("Invalid width value: " + width);
@@ -104,6 +137,12 @@ public class Camera implements MediaStreamVideoSupplier {
         }
     }
 
+    /**
+     * Sets frame rate which the camera should use for capturing video. The frame rate can be set at any moment
+     * regardless whether the camera is acquired or not.
+     *
+     * @param fps The frame rate which the camera should use for capturing video.
+     */
     public void setFps(int fps) {
         if (fps <= 0) {
             throw new IllegalArgumentException("Invalid fps value: " + fps);
@@ -116,6 +155,15 @@ public class Camera implements MediaStreamVideoSupplier {
         }
     }
 
+    /**
+     * Starts camera capturing. This is an asynchronous operation which assumes acquiring the underlying camera device
+     * and distributing camera's video among all {@link MediaStream consumers}. This method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the camera capturing starts
+     * successfully) or an exception (if there is no permission to access the camera or if the camera was unplugged).
+     * If the camera capturing has been already started, this method returns a completed {@link CompletableFuture}.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
     public CompletableFuture<Void> acquire() {
         if (videoTrack != null) {
             return CompletableFuture.completedFuture(null);
@@ -133,6 +181,11 @@ public class Camera implements MediaStreamVideoSupplier {
         return CompletableFuture.completedFuture(null);
     }
 
+    /**
+     * Stops camera capturing. This is a synchronous operation which assumes revoking the previously distributed
+     * camera's video and releasing the underlying camera device. The stopping is idempotent: the method does nothing
+     * if the camera is not acquired.
+     */
     public void release() {
         if (videoTrack != null) {
             fireVideoTrack(null);

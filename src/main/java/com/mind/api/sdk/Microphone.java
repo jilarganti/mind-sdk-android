@@ -16,6 +16,22 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Microphone class is used for representing the microphone of the Android device. The instance of Microphone class
+ * that represent the built-in microphone can be got with {@link MindSDK#getMicrophone() getMicrophone} method of
+ * {@link MindSDK} class. Microphone class implements {@link MediaStreamAudioSupplier} interface, so it can be used as
+ * a source of audio for local {@link MediaStream}.
+ *
+ * <pre>
+ * Microphone microphone = MindSDK.getMicrophone();
+ * MediaStream myStream = MindSDK.createMediaStream(microphone, null);
+ * me.setMediaStream(myStream);
+ * microphone.acquire().exceptionally((exception) -> {
+ *     Log.e("MyApplication", "Microphone can't be acquired", exception);
+ *     return null;
+ * });
+ * </pre>
+ */
 @MainThread
 public class Microphone implements MediaStreamAudioSupplier {
 
@@ -37,6 +53,16 @@ public class Microphone implements MediaStreamAudioSupplier {
         this.autoAcquiring = autoAcquiring;
     }
 
+    /**
+     * Starts microphone recording. This is an asynchronous operation which assumes acquiring the underlying microphone
+     * device and distributing microphone's audio among all {@link MediaStream consumers}. This method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the microphone recording starts
+     * successfully) or an exception (if there is no permission to access the microphone or if the microphone was
+     * unplugged). If the microphone recording has been already started, this method returns a completed {@link
+     * CompletableFuture}.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
     public CompletableFuture<Void> acquire() {
         if (audioTrack != null) {
             return CompletableFuture.completedFuture(null);
@@ -50,6 +76,11 @@ public class Microphone implements MediaStreamAudioSupplier {
         return CompletableFuture.completedFuture(null);
     }
 
+    /**
+     * Stops microphone recording. This is a synchronous operation which assumes revoking the previously distributed
+     * microphone's audio and releasing the underlying microphone device. The stopping is idempotent: the method does
+     * nothing if the microphone is not acquired.
+     */
     public void release() {
         if (audioTrack != null) {
             fireAudioTrack(null);

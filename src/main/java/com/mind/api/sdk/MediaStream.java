@@ -7,6 +7,51 @@ import org.webrtc.VideoTrack;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * MediaStream class is used for representing audio/video content which participants can send and receive. It can
+ * contain one audio and one video only. There are two types of media streams: local and remote. The distinction is
+ * nominal — still there is only one class to represent both of them.
+ * <p>
+ * Local media streams are created explicitly with a help of {@link MindSDK#createMediaStream(MediaStreamAudioSupplier,
+ * MediaStreamVideoSupplier) createMediaStream} method of {@link MindSDK} class. They can contains audio/video from
+ * local suppliers only (such as {@link Microphone} and {@link Camera}). Local media streams are intended to be {@link
+ * Me#setMediaStream(MediaStream) streamed on behalf of the local participant} only.
+ * <p>
+ * Remote media streams contain audio/video of remote participants or the conference. The primary and the secondary
+ * media streams of any remote participant can be got with help of {@link Participant#getMediaStream() getMediaStream}
+ * or {@link Participant#getSecondaryMediaStream() getSecondaryMediaStream} methods of {@link Participant} class,
+ * respectively. The media stream of the conference can be got with {@link Participant#getMediaStream() getMediaStream}
+ * method of {@link Conference} class.
+ * <p>
+ * Any media stream can be played with {@link Video} or {@link Audio} classes. Keep in mind that {@link Video} tries to
+ * play (tries to consume) audio and video of the media stream, whereas {@link Audio} tries to play (tries to consumes)
+ * audio only of the media stream. This means that if you want to play only audio of a remote media stream, it is
+ * better to play it with {@link Audio} instead of playing it with invisible {@link Video} because the latter will
+ * force underlying WebRTC connection to receive and decode both audio and video.
+ *
+ * <pre>
+ * Me me = conference.getMe();
+ *
+ * // We assume that microphone and camera have been already acquired or will be acquired later
+ * MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
+ * me.setMediaStream(myStream);
+ * Video myVideo = findViewById(R.id.myVideo);
+ * myVideo.setMediaStream(myStream);
+ *
+ * ...
+ *
+ * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
+ * if (participant != null) {
+ *     Video participantVideo = findViewById(R.id.participantVideo);
+ *     participantVideo.setMediaStream(participant.getMediaStream());
+ * }
+ *
+ * ...
+ *
+ * Audio conferenceAudio = new Audio();
+ * conferenceAudio.setMediaStream(conference.getMediaStream());
+ * </pre>
+ */
 @MainThread
 public class MediaStream {
 

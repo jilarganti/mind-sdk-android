@@ -8,44 +8,34 @@ import org.json.JSONObject;
 import java.util.Objects;
 
 /**
- * Participant is a human being which is taking part in the conference and communicating with other participants using
- * either an application based on Mind Web/Android/iOS SDK or SIP-enabled software/hardware. A participant on behalf of
- * whom application is interacting with Mind Web SDK is called local, whereas all other participants are considered to
- * be remote (but each of them is local from its point of view).
- * <p>
- * {@link Me} class used for representing local participant. Actually {@link Me} is a subclass of {@link Participant}
- * class, so that it inherits all public methods of the superclass and adds methods for setting primary and secondary
- * media streams to be streamed on behalf of the participant:
+ * Me class is used for representing participant on behalf of whom web-application is participating in the conference
+ * (aka the local participant). All other participants are considered to be remote and represented with {@link
+ * Participant} class. You can get a representation of the local participant with {@link Conference#getMe() getMe}
+ * method of {@link Conference} class. Me is a subclass of {@link Participant} class, so that it inherits all public
+ * methods of the superclass and adds methods for setting primary and secondary media streams that should be sent on
+ * behalf of the local participant, and for sending messages from the local participant to other participant(s) or to
+ * the server part of your application:
+ *
  * <pre>
+ * Me me = conference.getMe();
+ * Microphone microphone = MindSDK.getMicrophone();
+ * Camera camera = MindSDK.getCamera();
+ * MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
+ * me.setMediaStream(myStream);
+ * // Acquire camera or/and microphone to start streaming video or/and audio on behalf of `me`
+ * CompletableFuture.allOf(microphone.acquire(), camera.acquire()).exceptionally((exception) -> {
+ *     Log.e("MyApplication", "Can't acquire camera or microphone", exception);
+ *     return null;
+ * });
  *
- *     Microphone microphone = MindSDK.getMicrophone();
- *     Camera camera = MindSDK.getCamera();
- *     Me me = conference.getMe();
- *     MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
- *     me.setMediaStream(myStream);
+ * ...
  *
- *     ...
- *
- *     // Acquire camera or/and microphone to start streaming video or/and audio on behalf of `me`
- *     microphone.acquire().exceptionally((exception) -> {
- *         if (exception instanceof SecurityException) {
- *             // Request permission to access to microphone and retry acquiring...
- *         }
- *         return null;
- *     });
- *     camera.acquire().exceptionally((exception) -> {
- *         if (exception instanceof SecurityException) {
- *             // Request permission to access to camera and retry acquiring...
- *         }
- *         return null;
- *     });
- *
- *     ...
- *
- *     // Release camera or/and microphone to stop streaming video or/and audio on behalf of `me`
- *     camera.release();
- *     microphone.release();
- *
+ * me.sendMessageToAll("Hello, everybody!");
+ * me.sendMessageToApplication("Hello, the server part of the application!");
+ * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
+ * if (participant != null) {
+ *     me.sendMessageToParticipant("Hello, " + participant.getName(), participant);
+ * }
  * </pre>
  */
 @MainThread
@@ -65,21 +55,132 @@ public class Me extends Participant {
         this.secondaryPublication = new WebRtcPublication(context, "/participants/" + id + "/secondaryMedia");
     }
 
+    /**
+     * Return the ID of the local participant. The ID is unique and never changes.
+     *
+     * @return The ID of the local participant.
+     */
+    @Override
+    public String getId() {
+        return super.getId();
+    }
+
+    /**
+     * Returns the current name of the local participant. The name of the local participant can be shown above his
+     * video in the conference media stream and recording.
+     *
+     * @return The current name of the local participant.
+     */
+    @Override
+    public String getName() {
+        return super.getName();
+    }
+
+    /**
+     * Changes the name of the local participant. The name of the local participant can be shown above his video in the
+     * conference media stream and recording. The name changing is an asynchronous operation, that's why this method
+     * returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the operation
+     * succeeds) or an exception (if the operation fails).
+     *
+     * @param name The new name for the local participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    @Override
+    public CompletableFuture<Void> setName(String name) {
+        return super.setName(name);
+    }
+
+    /**
+     * Returns the current {@link ParticipantRole role} of the local participant. The role defines a set of permissions
+     * which the local participant is granted.
+     *
+     * @return The current role of the local participant.
+     */
+    @Override
+    public ParticipantRole getRole() {
+        return super.getRole();
+    }
+
+    /**
+     * Changes the {@link ParticipantRole role} of the local participant. The role defines a set of permissions which
+     * the local participant is granted. The role changing is an asynchronous operation, that's why this method returns
+     * a {@link CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds)
+     * or an exception (if the operation fails). The operation can succeed only if the {@link Me local participant}
+     * plays a role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param role The new role for the local participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    @Override
+    public CompletableFuture<Void> setRole(ParticipantRole role) {
+        return super.setRole(role);
+    }
+
+    /**
+     * Returns the current {@link ConferenceLayout layout} of the local participant. The layout determines arrangement
+     * of videos in {@link Conference#getMediaStream() conference media stream} which the participant receives.
+     *
+     * @return The current layout of the local participant.
+     */
+    @Override
+    public ConferenceLayout getLayout() {
+        return super.getLayout();
+    }
+
+    /**
+     * Changes the {@link ConferenceLayout layout} of the local participant. The layout determines arrangement of
+     * videos in {@link Conference#getMediaStream() conference media stream} which the participant receives. The layout
+     * changing is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes
+     * (on the main thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
+     *
+     * @param layout The new layout for the local participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    @Override
+    public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
+        return super.setLayout(layout);
+    }
+
     @Override
     public ParticipantMedia getMedia() {
         return new ParticipantMedia(publication.hasAudioTrack(), publication.hasVideoTrack());
     }
 
+    /**
+     * Checks whether the local participant is streaming primary audio (i.e. audio taken from his microphone). If both
+     * this method and {@link Me#isStreamingVideo() isStreamingVideo} return `false` then the participant is not
+     * streaming the primary media stream at all.
+     *
+     * @return The boolean value which indicates if the local participant is streaming primary audio or not.
+     */
     @Override
     public boolean isStreamingAudio() {
         return publication.hasAudioTrack();
     }
 
+    /**
+     * Checks whether the local participant is streaming primary video (i.e. video taken from his camera). If both
+     * this method and {@link Me#isStreamingAudio() isStreamingAudio} return `false` then the participant is not
+     * streaming the primary media stream at all.
+     *
+     * @return The boolean value which indicates if the local participant is streaming primary video or not.
+     */
     @Override
     public boolean isStreamingVideo() {
         return publication.hasVideoTrack();
     }
 
+    /**
+     * Returns {@link MediaStream media stream} which is being streamed on behalf of the local participant as the
+     * primary media stream or `null` value if the local participant is not streaming the primary media stream at the
+     * moment. The primary media stream is intended for streaming video and audio taken from a camera and a microphone
+     * of the Android device, respectively.
+     *
+     * @return The current primary media stream of the local participant.
+     */
     @Override
     public MediaStream getMediaStream() {
         return publication.getMediaStream();
@@ -91,11 +192,13 @@ public class Me extends Participant {
     }
 
     /**
-     * Sets {@link MediaStream primary media stream} for streaming on behalf of the participant. The primary media
-     * stream is intended for streaming video and voice taken from camera and microphone, respectively. If primary
-     * media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
+     * Sets {@link MediaStream media stream} for streaming on behalf of the local participant as the primary media
+     * stream. The primary media stream is intended for streaming video and audio taken from a camera and a microphone
+     * of the Android device, respectively. If the primary media stream is already being streamed, then it will be
+     * replaced with the passed one. Set `null` value to stop streaming the primary media stream on behalf of the local
+     * participant.
      *
-     * @param stream The media stream for streaming on behalf of the participant as primary media stream.
+     * @param stream The new primary media stream of the local participant.
      */
     public void setMediaStream(MediaStream stream) {
         publication.setMediaStream(stream);
@@ -106,16 +209,38 @@ public class Me extends Participant {
         return new ParticipantMedia(secondaryPublication.hasAudioTrack(), secondaryPublication.hasVideoTrack());
     }
 
+    /**
+     * Checks whether the local participant is streaming secondary audio (i.e. an arbitrary content with audio). If
+     * both this method and {@link Me#isStreamingSecondaryVideo() isStreamingSecondaryVideo} return `false` then the
+     * participant is not streaming secondary media stream at all.
+     *
+     * @return The boolean value which indicates if the local participant is streaming secondary audio or not.
+     */
     @Override
     public boolean isStreamingSecondaryAudio() {
         return secondaryPublication.hasAudioTrack();
     }
 
+    /**
+     * Checks whether the local participant is streaming secondary video (i.e. an arbitrary content with video). If
+     * both this method and {@link Me#isStreamingSecondaryAudio() isStreamingSecondaryAudio} return `false` then the
+     * participant is not streaming secondary media stream at all.
+     *
+     * @return The boolean value which indicates if the local participant is streaming secondary video or not.
+     */
     @Override
     public boolean isStreamingSecondaryVideo() {
         return secondaryPublication.hasVideoTrack();
     }
 
+    /**
+     * Returns {@link MediaStream media stream} which is being streamed on behalf of the local participant as the
+     * secondary media stream or `null` value if the local participant is not streaming the secondary media stream at
+     * the moment. The secondary media stream is intended for streaming an arbitrary audio/video content, e.g. for
+     * sharing a screen of the Android device.
+     *
+     * @return The current secondary media stream of the local participant.
+     */
     @Override
     public MediaStream getSecondaryMediaStream() {
         return secondaryPublication.getMediaStream();
@@ -127,21 +252,26 @@ public class Me extends Participant {
     }
 
     /**
-     * Sets {@link MediaStream secondary media stream} for streaming on behalf of the participant. The secondary media
-     * stream is intended for streaming an arbitrary audio/video content (e.g. for sharing a screen or window). If
-     * secondary media stream is already set, then it will replaced with the passed one. Setting `null` stops streaming.
+     * Sets {@link MediaStream media stream} for streaming on behalf of the local participant as the secondary media
+     * stream. The secondary media stream is intended for streaming an arbitrary audio/video content, e.g. for sharing
+     * a screen of the Android device. If the secondary media stream is already being streamed, then it will be
+     * replaced with the passed one. Set `null` value to stop streaming the secondary media stream on behalf of the
+     * local participant.
      *
-     * @param stream The media stream for streaming on behalf of the participant as secondary media stream.
+     * @param stream The new secondary media stream of the local participant.
      */
     public void setSecondaryMediaStream(MediaStream stream) {
         secondaryPublication.setMediaStream(stream);
     }
 
     /**
-     * Sends a text message to the application.
+     * Sends a text message on behalf of the local participant to the server part of your application. The message
+     * sending is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes
+     * (on the main thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
      *
      * @param message The text of the message.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> sendMessageToApplication(String message) {
         try {
@@ -153,11 +283,14 @@ public class Me extends Participant {
     }
 
     /**
-     * Sends a text message to a participant.
+     * Sends a text message on behalf of the local participant to the specified participant. The message sending is an
+     * asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes (on the main
+     * thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
      *
      * @param message The text of the message.
      * @param participant The participant which the message should be sent to.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> sendMessageToParticipant(String message, Participant participant) {
         try {
@@ -169,10 +302,14 @@ public class Me extends Participant {
     }
 
     /**
-     * Sends a text message to all in the conference, i.e. to the application and to all participants at once.
+     * Sends a text message on behalf of the local participant to all in the conference, i.e. to the server part of
+     * your application and to all participants at once. The message sending is an asynchronous operation, that's why
+     * this method returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the
+     * operation succeeds) or an exception (if the operation fails).
      *
      * @param message The text of the message.
-     * @return The {@link CompletableFuture} that resolves (on the main thread) when sending is completed.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> sendMessageToAll(String message) {
         try {

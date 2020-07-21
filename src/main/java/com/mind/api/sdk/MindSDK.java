@@ -15,6 +15,26 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
 
+/**
+ * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join(String,
+ * String, ConferenceListener) joining} and {@link MindSDK#exit(Conference)} leaving} conferences, for getting {@link
+ * MindSDK#getCamera() camera} and {@link MindSDK#getMicrophone() microphone}, and for {@link
+ * MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier) creating local media streams}. But
+ * before you can do all this, the SDK should be initialized:
+ *
+ * <pre>
+ * public class MyApplication extends Application {
+ *
+ *     &#064;Override
+ *     public void onCreate() {
+ *         super.onCreate();
+ *         MindSDK.initialize(getApplication());
+ *         // Initialization of Mind SDK is completed, now you can participate in conferences.
+ *     }
+ *
+ * }
+ * </pre>
+ */
 @MainThread
 public class MindSDK {
 
@@ -29,6 +49,10 @@ public class MindSDK {
 
     private MindSDK() {}
 
+    /**
+     * Initializes Mind Android SDK. The initialization should be completed only once before calling any other method
+     * of the MindSDK class.
+     */
     public static synchronized void initialize(Application application) {
         if (MindSDK.application == null) {
             MindSDK.application = application;
@@ -68,14 +92,36 @@ public class MindSDK {
         initialize(application);
     }
 
+    /**
+     * Returns the {@link Microphone microphone} of the Android device.
+     *
+     * @return The microphone of the Android device.
+     */
     public synchronized static Microphone getMicrophone() {
         return microphone;
     }
 
+    /**
+     * Returns the {@link Camera camera} of the Android device.
+     *
+     * @return The camera of the Android device.
+     */
     public synchronized static Camera getCamera() {
         return camera;
     }
 
+    /**
+     * Creates {@link MediaStream local media stream} with audio and video from the specified suppliers. The `null`
+     * value can be passed instead of one of the suppliers to create audio-only or video-only media stream. Even if
+     * audio/video supplier wasn't `null` it doesn't mean that the result media stream would automatically contain
+     * audio/video, e.g. {@link Microphone} (as a supplier of audio) and {@link Camera} (as a supplier of video) supply
+     * no audio and no video, respectively, till they are acquired and after they were released.
+     *
+     * @param audioSupplier The audio supplier or `null` to create video-only media stream.
+     * @param videoSupplier The video supplier or `null` to create audio-only media stream.
+     *
+     * @return The created media stream.
+     */
     public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         if (audioSupplier == null && videoSupplier == null) {
             throw new Error("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
@@ -84,18 +130,17 @@ public class MindSDK {
     }
 
     /**
-     * Joins the conference on behalf of a participant with a given token. The third argument is a listener which will
-     * be notified about all the changes in the conference. The joining is asynchronous operation which assumes
-     * establishing a connection with Mind API cloud and loading the current conference state. The method returns a
-     * {@link CompletableFuture} that either resolves to a {@link Conference} if joining succeed, or throws an exception
-     * if joining failed. Any failure of the connection that happened after the {@link CompletableFuture} had been
-     * resolved, would be recovered automatically.
+     * Joins the conference on behalf of the participant with the specified token. The third argument is a listener
+     * which will be notified about all the changes in the conference. The joining is an asynchronous operation, that's
+     * why this method returns a {@link CompletableFuture} that completes (on the main thread) with either a {@link
+     * Conference} (if the operation succeeded) or an exception (if the operation failed).
      *
      * @param uri The URI of the conference.
      * @param token The token of the participant on behalf of whom we are joining the conference.
-     * @param listener The listener to get notifications about all the changes in the conference.
+     * @param listener The listener that should notifications about all the changes in the conference.
      *
-     * @return The {@link CompletableFuture} that resolves to {@link Conference}.
+     * @return The completable future that completes (on the main thread) with either a {@link Conference} or an
+     *         exception.
      */
     public static CompletableFuture<Conference> join(String uri, String token, ConferenceListener listener) {
         Conference conference = new Conference(uri, listener);
@@ -103,10 +148,9 @@ public class MindSDK {
     }
 
     /**
-     * Leaves the conference if it has been [joined]{@link MindSDK#join(String, String, ConferenceListener)}. The
-     * leaving is a synchronous idempotent operation which assumes closing all connections with the Mind API cloud and
-     * freeing all allocated resources. After the leaving the conference object itself and all other objects related
-     * to the conference aren't functional.
+     * Leaves the conference if it has been {@link MindSDK#join(String, String, ConferenceListener) joined}. The
+     * leaving is an idempotent synchronous operation. After the leaving the conference object itself and all other
+     * objects related to the conference aren't functional.
      *
      * @param conference The conference which we are leaving.
      */
