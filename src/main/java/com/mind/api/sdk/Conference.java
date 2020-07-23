@@ -31,11 +31,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * remote} participants, and for getting {@link Conference#getMediaStream() conference media stream}:
  *
  * <pre>
+ * Video conferenceVideo = findViewById(R.id.conferenceVideo);
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
  * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
  * ConferenceListener conferenceListener = new ConferenceListener();
  * MindSDK.join(conferenceURI, participantToken, conferenceListener).thenAccept((me) -> {
- *     Video conferenceVideo = findViewById(R.id.conferenceVideo);
  *     MediaStream conferenceStream = conference.getMediaStream();
  *     conferenceVideo.setMediaStream(conferenceStream);
  * });

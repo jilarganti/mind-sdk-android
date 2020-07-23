@@ -30,19 +30,18 @@ import java.util.Set;
  * force underlying WebRTC connection to receive and decode both audio and video.
  *
  * <pre>
+ * Video myVideo = findViewById(R.id.myVideo);
+ * Video participantVideo = findViewById(R.id.participantVideo);
+ *
  * Me me = conference.getMe();
  *
  * // We assume that microphone and camera have been already acquired or will be acquired later
  * MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
  * me.setMediaStream(myStream);
- * Video myVideo = findViewById(R.id.myVideo);
  * myVideo.setMediaStream(myStream);
- *
- * ...
  *
  * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
  * if (participant != null) {
- *     Video participantVideo = findViewById(R.id.participantVideo);
  *     participantVideo.setMediaStream(participant.getMediaStream());
  * }
  *

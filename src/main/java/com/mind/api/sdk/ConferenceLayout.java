@@ -8,9 +8,9 @@ package com.mind.api.sdk;
  * participants with {@link Participant#setLayout(ConferenceLayout) setLayout} method of {@link Participant} class.
  *
  * <pre>
- * Video video = findViewById(R.id.conferenceVideo);
- * video.setMediaStream(conference.getMediaStream());
- * // Make the `video` play the conference media stream in SELECTOR layout
+ * Video conferenceVideo = findViewById(R.id.conferenceVideo);
+ * conferenceVideo.setMediaStream(conference.getMediaStream());
+ * // Make the `conferenceVideo` play the conference media stream in SELECTOR layout
  * me.setLayout(ConferenceLayout.SELECTOR)
  * </pre>
  */

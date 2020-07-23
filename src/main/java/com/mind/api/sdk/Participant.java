@@ -17,18 +17,18 @@ import java.util.Objects;
  * primary and secondary media streams:
  *
  * <pre>
+ * Video participantVideo = findViewById(R.id.primaryVideo);
+ * Video participantSecondaryVideo = findViewById(R.id.secondaryVideo);
+ *
  * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
  *
- * Video primaryVideo = findViewById(R.id.primaryVideo);
- * MediaStream primaryStream = participant.getMediaStream();
- * primaryVideo.setMediaStream(primaryStream);
+ * MediaStream participantStream = participant.getMediaStream();
+ * participantVideo.setMediaStream(participantStream);
  *
- * Video secondaryVideo = findViewById(R.id.secondaryVideo);
- * MediaStream secondaryStream = participant.getSecondaryMediaStream();
- * secondaryVideo.setMediaStream(secondaryStream);
+ * MediaStream participantSecondaryStream = participant.getSecondaryMediaStream();
+ * participantSecondaryVideo.setMediaStream(participantSecondaryStream);
  * </pre>
  */
-
 @MainThread
 public class Participant {
 
