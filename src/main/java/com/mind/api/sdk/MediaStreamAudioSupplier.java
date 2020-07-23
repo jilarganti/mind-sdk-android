@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import androidx.annotation.MainThread;
 import org.webrtc.AudioTrack;
 
 /**
@@ -11,6 +12,7 @@ import org.webrtc.AudioTrack;
  * registered media stream. The supplier is expected to supply its audio or `null` value (if the audio isn't available
  * yet) to every newly registering media stream, and the `null` value to every unregistering media stream.
  */
+@MainThread
 public interface MediaStreamAudioSupplier {
 
     /**
@@ -19,7 +21,7 @@ public interface MediaStreamAudioSupplier {
      * {@link MediaStream} class to supply its audio or `null` value (if the audio isn't available yet) to the
      * registering media stream.
      *
-     * @param consumer The media stream which should be registered as a consumer of audio from the supplier
+     * @param consumer The media stream which should be registered as a consumer of audio from the supplier.
      */
     void addAudioConsumer(MediaStream consumer);
 
@@ -28,7 +30,7 @@ public interface MediaStreamAudioSupplier {
      * during the unregistration the supplier will use {@link MediaStream#onAudioTrack(AudioTrack) onAudioTrack} method
      * of {@link MediaStream} class to supply the `null` value to the unregistering media stream.
      *
-     * @param consumer The media stream which should be unregistered as a consumer of audio from the supplier
+     * @param consumer The media stream which should be unregistered as a consumer of audio from the supplier.
      */
     void removeAudioConsumer(MediaStream consumer);
 

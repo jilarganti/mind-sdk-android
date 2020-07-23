@@ -28,7 +28,7 @@ import java.util.Collections;
  *     &#064;Override
  *     public void onCreate() {
  *         super.onCreate();
- *         MindSDK.initialize(getApplication());
+ *         MindSDK.initialize(this);
  *         // Initialization of Mind SDK is completed, now you can participate in conferences.
  *     }
  *

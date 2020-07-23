@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import androidx.annotation.MainThread;
 import org.webrtc.VideoTrack;
 
 /**
@@ -11,6 +12,7 @@ import org.webrtc.VideoTrack;
  * registered media stream. The supplier is expected to supply its video or `null` value (if the video isn't available
  * yet) to every newly registering media stream, and the `null` value to every unregistering media stream.
  */
+@MainThread
 public interface MediaStreamVideoSupplier {
 
     /**

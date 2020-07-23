@@ -207,7 +207,7 @@ public class Participant {
 
     /**
      * Returns the {@link MediaStream primary media stream} of the remote participant. The primary media stream is
-     * intended for streaming video and audio taken from a camera and a microphone of participant's Android device.
+     * intended for streaming video and audio taken from a camera and a microphone of the participant's Android device,
      * respectively. You can get and play the primary media stream at any moment regardless of whether the participant
      * is streaming its primary video/audio or not: if the participant started or stopped streaming its primary video
      * or/and audio, the returned media stream would be updated automatically.

@@ -177,8 +177,7 @@ public class ConferenceListener {
     /**
      * This method is called when a remote participant starts or stops streaming his primary audio or/and video.
      *
-     * @param participant The remote participant who started or stopped streaming his primary audio
-     *                                  or/and video.
+     * @param participant The remote participant who started or stopped streaming his primary audio or/and video.
      */
     public void onParticipantMediaChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantMediaChanged` method not overridden");
@@ -194,8 +193,7 @@ public class ConferenceListener {
     /**
      * This method is called when a remote participant starts or stops streaming his secondary audio or/and video.
      *
-     * @param participant The remote participant who started or stopped streaming his secondary audio
-     *                                  or/and video.
+     * @param participant The remote participant who started or stopped streaming his secondary audio or/and video.
      */
     public void onParticipantSecondaryMediaChanged(Participant participant) {
         Log.w(LOGGER_TAG, "Conference listener `onParticipantSecondaryMediaChanged` method not overridden");
