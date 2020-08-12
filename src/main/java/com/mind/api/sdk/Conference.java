@@ -430,10 +430,10 @@ public class Conference {
     private void deleteModelItem(String location, boolean fire) {
         if (location.equals("/")) {
             context.fireOnConferenceEnded(Conference.this);
-            exit();
+            MindSDK.exit(this);
         } else if (location.startsWith("/participants/me")) {
             context.fireOnMeExpelled(me);
-            exit();
+            MindSDK.exit(this);
         } else if (location.startsWith("/participants/") && index.containsKey(location)) {
             Participant participant = (Participant) index.get(location);
             int participantIndex = participants.indexOf(participant);
