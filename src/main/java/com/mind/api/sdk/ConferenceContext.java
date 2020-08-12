@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 class ConferenceContext {
@@ -109,6 +110,24 @@ class ConferenceContext {
                     runnable.run();
                 }
                 result.complete(null);
+            } catch (Exception exception) {
+                result.completeExceptionally(exception);
+            }
+        });
+        mainLooperHandler.postDelayed(runnableReference.get(), unit.toMillis(delay));
+        return result;
+    }
+
+    @MainThread
+    Future<?> scheduleOnMainThreadWithFixedDelay(Runnable runnable, long delay, TimeUnit unit) {
+        final CompletableFuture<Void> result = new CompletableFuture<>();
+        final AtomicReference<Runnable> runnableReference = new AtomicReference<>();
+        runnableReference.set(() -> {
+            try {
+                if (!destroyed && !result.isCancelled()) {
+                    runnable.run();
+                    mainLooperHandler.postDelayed(runnableReference.get(), unit.toMillis(delay));
+                }
             } catch (Exception exception) {
                 result.completeExceptionally(exception);
             }
