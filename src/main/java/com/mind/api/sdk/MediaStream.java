@@ -4,6 +4,7 @@ import androidx.annotation.MainThread;
 import org.webrtc.AudioTrack;
 import org.webrtc.VideoTrack;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -71,6 +72,9 @@ public class MediaStream {
     private AudioTrack audioTrack;
     private VideoTrack videoTrack;
 
+    private MediaStreamAudioStatistics audioStatistics;
+    private MediaStreamVideoStatistics videoStatistics;
+
     private boolean audioMuted;
     private boolean videoMuted;
 
@@ -79,7 +83,31 @@ public class MediaStream {
     MediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, Collections.emptyList());
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, Collections.emptyList());
         this.mode = MediaStreamMode.AUDIO_AND_VIDEO;
+    }
+
+    /**
+     * Returns the latest {@link MediaStreamAudioStatistics audio statistics} of the media stream. The statistics
+     * includes a set of instant and cumulative measures of the stream's audio and of the network connection which is
+     * currently used (or was used before) for streaming it.
+     *
+     * @return The latest audio statistics of the media stream.
+     */
+    public MediaStreamAudioStatistics getAudioStatistics() {
+        return audioStatistics;
+    }
+
+    /**
+     * Returns the latest {@link MediaStreamVideoStatistics video statistics} of the media stream. The statistics
+     * includes a set of instant and cumulative measures of the stream's video and of the network connection which is
+     * currently used (or was used before) for streaming it.
+     *
+     * @return The latest video statistics of the media stream.
+     */
+    public MediaStreamVideoStatistics getVideoStatistics() {
+        return videoStatistics;
     }
 
     /**
@@ -168,6 +196,18 @@ public class MediaStream {
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
                 consumer.onVideoTrack(videoTrack);
             }
+        }
+    }
+
+    void onAudioStatistics(Object reporter, MediaStreamAudioStatistics audioStatistics) {
+        if (reporter == audioSupplier || audioConsumers.contains(reporter)) {
+            this.audioStatistics = audioStatistics;
+        }
+    }
+
+    void onVideoStatistics(Object reporter, MediaStreamVideoStatistics videoStatistics) {
+        if (reporter == videoSupplier || videoConsumers.contains(reporter)) {
+            this.videoStatistics = videoStatistics;
         }
     }
 
