@@ -40,18 +40,18 @@ import java.util.List;
  */
 public class MediaStreamAudioStatistics {
 
-    private long timestamp; // ms since 1 January 1970 00:00:00 UTC
-    private int rtt; // ms
-    private int bitrate; // bit/s
-    private int delay; // ms
-    private int losses; // [0,100]%
+    private long timestamp;
+    private int rtt;
+    private int bitrate;
+    private int delay;
+    private int losses;
 
-    private int level; // [0,100]%
-    private int rate; // HZ
+    private int level;
+    private int rate;
 
-    private long totalDuration; // ms
-    private long totalRecoveryDuration; // ms
-    private long totalSilenceDuration; // ms
+    private long totalDuration;
+    private long totalRecoveryDuration;
+    private long totalSilenceDuration;
 
     private List<String> transports;
 
@@ -63,46 +63,123 @@ public class MediaStreamAudioStatistics {
         this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
     }
 
+    /**
+     * Returns the creation timestamp of the statistics. The creation timestamp of the statistics is the number of
+     * milliseconds that have elapsed since 1 January 1970 00:00:00 UTC.
+     *
+     * @return The creation timestamp of the statistics.
+     */
     public long getTimestamp() {
         return timestamp;
     }
 
+    /**
+     * Returns the instant round-trip time of the audio transmission. The instant round-trip time of the audio
+     * transmission is a number of milliseconds it takes for audio packets to get from the Android device to Mind API
+     * cloud plus a number of milliseconds it takes for audio packets to get from to Mind API to the Android device.
+     *
+     * @return The instant round-trip time of the audio transmission.
+     */
     public int getRtt() {
         return rtt;
     }
 
+    /**
+     * Returns the instant bitrate of the audio transmission. The instant bitrate of the audio transmission is a number
+     * of bits that were used for transmitting the latest second of the audio over the network.
+     *
+     * @return The instant bitrate of the audio transmission.
+     */
     public int getBitrate() {
         return bitrate;
     }
 
+    /**
+     * Returns the instant delay of the audio transmission. The instant delay of the audio transmission is a number of
+     * milliseconds that samples of the latest transmitted second of the audio stayed in the buffer of the Android
+     * device before they were sent (in case of a local media stream) or after they were received (in case of a remote
+     * media stream) over the network.
+     *
+     * @return The instant delay of the audio transmission.
+     */
     public int getDelay() {
         return delay;
     }
 
+    /**
+     * Returns the instant loss rate of the audio transmission. The instant loss rate of the audio transmission is
+     * percentage of the audio packets (i.e. a value from 0 to 100, inclusively) that were lost during the transmission
+     * of the latest second of the audio over the network.
+     *
+     * @return The instant loss rate of the audio transmission.
+     */
     public int getLosses() {
         return losses;
     }
 
+    /**
+     * Returns the instant volume level of the audio. The instant volume level of the audio is value between 0 and 100
+     * inclusively, where 0 represents silence, 100 represents 0 dBov (maximum volume), and 50 represents approximately
+     * 6 dB SPL (decibels of sound pressure level) change in the sound pressure level from 0 dBov.
+     *
+     * @return The instant volume level of the audio.
+     */
     public int getLevel() {
         return level;
     }
 
+    /**
+     * Returns the instant sample rate of the audio. The instant sample rate of the audio is a number of audio samples
+     * that were transmitted over the network during the latest second.
+     *
+     * @return The instant sample rate of the audio.
+     */
     public int getRate() {
         return rate;
     }
 
+    /**
+     * Returns the total duration of audio transmission. The total duration of audio transmission is a number of
+     * milliseconds during which the audio has been (or should have been) transmitted over the network. Thereby, the
+     * total duration of audio transmission includes the {@link MediaStreamAudioStatistics#getTotalSilenceDuration
+     * total duration of silence during audio transmission} as well.
+     *
+     * @return The total duration of audio transmission.
+     */
     public long getTotalDuration() {
         return totalDuration;
     }
 
+    /**
+     * Returns the total recovery duration of the audio transmission. The total recovery duration of the audio
+     * transmission is a number of milliseconds that were spent for recovering after failures occurred during the
+     * transmission of the audio over the network.
+     *
+     * @return The total recovery duration of the audio transmission.
+     */
     public long getTotalRecoveryDuration() {
         return totalRecoveryDuration;
     }
 
+    /**
+     * Returns the total duration of silence during the audio transmission. The total duration of silence during the
+     * audio transmission is a number of milliseconds during which the audio should have been transmitted but it could
+     * not because of network congestion or microphone malfunction. The total duration of silence during the audio
+     * transmission includes the {@link MediaStreamAudioStatistics#getTotalRecoveryDuration total recovery duration of
+     * the audio transmission} as well.
+     *
+     * @return The total duration of silence during the audio transmission.
+     */
     public long getTotalSilenceDuration() {
         return totalSilenceDuration;
     }
 
+    /**
+     * Returns the list of all network transports that have ever been used for the audio transmission. The list is
+     * sorted from newest to the oldest transport.
+     *
+     * @return The list of all network transports that have been used for the audio transmission.
+     */
     public List<String> getTransports() {
         return transports;
     }
