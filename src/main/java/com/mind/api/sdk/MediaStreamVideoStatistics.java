@@ -202,10 +202,6 @@ public class MediaStreamVideoStatistics {
         return transports;
     }
 
-    void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
-
     void setRtt(int rtt) {
         this.rtt = rtt;
     }

@@ -192,10 +192,6 @@ public class MediaStreamAudioStatistics {
         return transports;
     }
 
-    void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
-
     void setRtt(int rtt) {
         this.rtt = rtt;
     }
