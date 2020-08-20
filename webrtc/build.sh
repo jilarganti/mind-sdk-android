@@ -15,7 +15,7 @@ export PATH="$PWD/build/depot_tools:$PATH"
 cd build/webrtc_android
 fetch --nohooks webrtc_android
 cd src
-git checkout branch-heads/4103 # Which corresponds to Chromium 83 <https://chromiumdash.appspot.com/branches>
+git checkout branch-heads/4147 # Which corresponds to Chromium 84 <https://chromiumdash.appspot.com/branches>
 gclient sync -D
 ./build/install-build-deps-android.sh
 sed -i 's|jingle_peerconnection_so|webrtc|' sdk/android/api/org/webrtc/PeerConnectionFactory.java
