@@ -1,5 +1,7 @@
 package com.mind.api.sdk;
 
+import androidx.annotation.AnyThread;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +38,7 @@ import java.util.List;
  * MediaStreamVideoStatistics conferenceStreamVideoStatistics = conferenceStream.getVideoStatistics();
  * </pre>
  */
+@AnyThread
 public class MediaStreamVideoStatistics {
 
     private long timestamp;
