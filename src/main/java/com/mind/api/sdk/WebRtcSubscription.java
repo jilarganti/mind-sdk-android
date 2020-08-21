@@ -478,10 +478,12 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                         for (RTCStats stats : report.getStatsMap().values()) {
                             switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
                                 case "null-transport":
-                                    selectedCandidatePair = report.getStatsMap().get(stats.getMembers().get("selectedCandidatePairId"));
-                                    if (selectedCandidatePair != null) {
-                                        localCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("localCandidateId"));
-                                        remoteCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("remoteCandidateId"));
+                                    if (stats.getMembers().containsKey("selectedCandidatePairId")) {
+                                        selectedCandidatePair = report.getStatsMap().get(stats.getMembers().get("selectedCandidatePairId"));
+                                        if (selectedCandidatePair != null) {
+                                            localCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("localCandidateId"));
+                                            remoteCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("remoteCandidateId"));
+                                        }
                                     }
                                     break;
                                 case "audio-inbound-rtp":
