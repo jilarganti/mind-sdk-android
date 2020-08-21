@@ -196,24 +196,24 @@ public class MediaStreamAudioStatistics {
         this.rtt = rtt;
     }
 
-    void setBitrate(int bitrate) {
-        this.bitrate = bitrate;
+    void setBitrate(double bitrate) {
+        this.bitrate = integerify(bitrate);
     }
 
     void setDelay(double delay) {
-        this.delay = Double.isNaN(delay) || Double.isInfinite(delay) ? 0 : (int) delay;
+        this.delay = integerify(delay);
     }
 
     void setLosses(double losses) {
-        this.losses = Double.isNaN(delay) || Double.isInfinite(losses) ? 0 : (int) Math.round(losses);
+        this.losses = integerify(losses);
     }
 
     void setLevel(int level) {
         this.level = level;
     }
 
-    void setRate(int rate) {
-        this.rate = rate;
+    void setRate(double rate) {
+        this.rate = integerify(rate);
     }
 
     void setTotalDuration(long totalDuration) {
@@ -230,6 +230,10 @@ public class MediaStreamAudioStatistics {
 
     void setTransports(List<String> transports) {
         this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
+    }
+
+    private int integerify(double value) {
+        return Double.isNaN(value) || Double.isInfinite(value) ? 0 : (int) value;
     }
 
 }

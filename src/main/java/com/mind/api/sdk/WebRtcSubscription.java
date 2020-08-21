@@ -548,11 +548,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                             audioTotalSilenceDuration += audioSilenceDuration;
                         }
                         audioStatistics.setRtt(newStatistics.get("roundTripTime").intValue());
-                        audioStatistics.setBitrate((int) ((newStatistics.get("audioBytesReceived") - oldStatistics.get("audioBytesReceived")) * 8.0 / dT));
+                        audioStatistics.setBitrate((newStatistics.get("audioBytesReceived") - oldStatistics.get("audioBytesReceived")) * 8.0 / dT);
                         audioStatistics.setDelay((newStatistics.get("audioJitterBufferDelay") - oldStatistics.get("audioJitterBufferDelay")) * 1.0 / (newStatistics.get("audioJitterBufferEmittedCount") - oldStatistics.get("audioJitterBufferEmittedCount")));
-                        audioStatistics.setLosses((newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsReceived") - oldStatistics.get("audioPacketsReceived") + (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost"))));
+                        audioStatistics.setLosses((newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsReceived") - oldStatistics.get("audioPacketsReceived") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")));
                         audioStatistics.setLevel(newStatistics.get("audioLevel").intValue());
-                        audioStatistics.setRate((int) Math.round((newStatistics.get("audioSamplesPlayedOut") - oldStatistics.get("audioSamplesPlayedOut")) / dT));
+                        audioStatistics.setRate((newStatistics.get("audioSamplesPlayedOut") - oldStatistics.get("audioSamplesPlayedOut")) / dT);
                         audioStatistics.setTotalDuration(audioTotalDuration);
                         audioStatistics.setTotalSilenceDuration(audioTotalSilenceDuration);
                         audioStatistics.setTotalRecoveryDuration(audioTotalRecoveryDuration);
@@ -563,14 +563,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                         if (recoveryStartTimestamp != null) {
                             videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
                         }
-                        int videoRate = (int) ((newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT);
-                        if (videoRate == 0) {
+                        double videoRate = (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT;
+                        if (videoRate < 1) {
                             videoTotalFreezesDuration += currentTimestamp - oldStatistics.get("timestamp");
                         }
                         videoStatistics.setRtt(newStatistics.get("roundTripTime").intValue());
-                        videoStatistics.setBitrate((int) ((newStatistics.get("videoBytesReceived") - oldStatistics.get("videoBytesReceived")) * 8.0 / dT));
+                        videoStatistics.setBitrate((newStatistics.get("videoBytesReceived") - oldStatistics.get("videoBytesReceived")) * 8.0 / dT);
                         videoStatistics.setDelay((newStatistics.get("videoJitterBufferDelay") - oldStatistics.get("videoJitterBufferDelay")) * 1.0/ (newStatistics.get("videoJitterBufferEmittedCount") - oldStatistics.get("videoJitterBufferEmittedCount")));
-                        videoStatistics.setLosses((newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsReceived") - oldStatistics.get("videoPacketsReceived") + (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost"))));
+                        videoStatistics.setLosses((newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsReceived") - oldStatistics.get("videoPacketsReceived") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")));
                         videoStatistics.setWidth(newStatistics.get("videoWidth").intValue());
                         videoStatistics.setHeight(newStatistics.get("videoHeight").intValue());
                         videoStatistics.setRate(videoRate);
