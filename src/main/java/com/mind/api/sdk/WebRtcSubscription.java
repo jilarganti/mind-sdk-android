@@ -353,6 +353,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 if (statisticsUpdatingFuture == null) {
+                    oldStatistics = null;
+                    updateStatistics();
                     statisticsUpdatingFuture = context.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
@@ -370,7 +372,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireVideoTrack(null);
             }
-            updateStatistics();
         } catch (Exception exception) {
             recover.accept(exception);
         }

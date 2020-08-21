@@ -338,6 +338,8 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
                 if (statisticsUpdatingFuture == null) {
+                    oldStatistics = null;
+                    updateStatistics();
                     statisticsUpdatingFuture = context.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
@@ -345,7 +347,6 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
             audioTransceiver.setDirection(audioTrack != null ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
             videoTransceiver.getSender().setTrack(videoTrack, false);
             videoTransceiver.setDirection(videoTrack != null ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-            updateStatistics();
         } catch (Exception exception) {
             recover.accept(exception);
         }
