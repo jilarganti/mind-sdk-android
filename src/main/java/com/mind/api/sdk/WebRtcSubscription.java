@@ -68,7 +68,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private long videoTotalDuration;
     private long videoTotalRecoveryDuration;
     private long videoTotalFreezesDuration;
-    private LinkedList<String> transports;
+    private final LinkedList<String> transports;
 
     WebRtcSubscription(ConferenceContext context, String mediaURI) {
         this.subscribeURI = mediaURI + "/subscribe";
@@ -107,7 +107,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         videoTotalDuration = 0;
         videoTotalRecoveryDuration = 0;
         videoTotalFreezesDuration = 0;
-        transports = null;
+        transports.clear();
     }
 
     @Override

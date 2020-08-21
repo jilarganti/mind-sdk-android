@@ -63,7 +63,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     private long videoTotalDuration;
     private long videoTotalRecoveryDuration;
     private long videoTotalFreezesDuration;
-    private LinkedList<String> transports;
+    private final LinkedList<String> transports;
 
     WebRtcPublication(ConferenceContext context, String mediaURI) {
         this.publishURI = mediaURI + "/publish";
@@ -123,7 +123,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         videoTotalDuration = 0;
         videoTotalRecoveryDuration = 0;
         videoTotalFreezesDuration = 0;
-        transports = null;
+        transports.clear();
     }
 
     @Override
