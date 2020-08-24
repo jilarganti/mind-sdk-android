@@ -209,6 +209,24 @@ public class MediaStreamVideoStatistics {
         return transports;
     }
 
+    @Override
+    public String toString() {
+        return "{\n" +
+                "  timestamp: " + timestamp + ",\n" +
+                "  rtt: " + rtt + "ms,\n" +
+                "  bitrate: " + (bitrate / 1024) + "kbit/s,\n" +
+                "  delay: " + delay + "ms,\n" +
+                "  losses: " + losses + "%,\n" +
+                "  width: " + width + "px,\n" +
+                "  height: " + height +  "px,\n" +
+                "  rate: " + rate + "fps,\n" +
+                "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
+                "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
+                "  totalFreezesDuration: " + (totalFreezesDuration / 1000.0) + "s,\n" +
+                "  transports: " + transports + ",\n" +
+                "}";
+    }
+
     private static int integerify(double value) {
         return Double.isNaN(value) || Double.isInfinite(value) ? 0 : (int) value;
     }

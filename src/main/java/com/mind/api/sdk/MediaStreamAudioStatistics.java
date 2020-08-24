@@ -198,6 +198,23 @@ public class MediaStreamAudioStatistics {
         return transports;
     }
 
+    @Override
+    public String toString() {
+        return "{\n" +
+                "  timestamp: " + timestamp + ",\n" +
+                "  rtt: " + rtt + "ms,\n" +
+                "  bitrate: " + (bitrate / 1024) + "kbit/s,\n" +
+                "  delay: " + delay + "ms,\n" +
+                "  losses: " + losses + "%,\n" +
+                "  level: " + level + "%,\n" +
+                "  rate: " + rate + "sps,\n" +
+                "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
+                "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
+                "  totalSilenceDuration: " + (totalSilenceDuration / 1000.0) + "s,\n" +
+                "  transports: " + transports + ",\n" +
+                "}";
+    }
+
     private static int integerify(double value) {
         return Double.isNaN(value) || Double.isInfinite(value) ? 0 : (int) value;
     }
