@@ -41,24 +41,31 @@ import java.util.List;
 @AnyThread
 public class MediaStreamVideoStatistics {
 
-    private long timestamp;
-    private int rtt;
-    private int bitrate;
-    private int delay;
-    private int losses;
+    private final long timestamp;
+    private final int rtt;
+    private final int bitrate;
+    private final int delay;
+    private final int losses;
 
-    private int width;
-    private int height;
-    private int rate;
+    private final int width;
+    private final int height;
+    private final int rate;
 
-    private long totalDuration;
-    private long totalRecoveryDuration;
-    private long totalFreezesDuration;
+    private final long totalDuration;
+    private final long totalRecoveryDuration;
+    private final long totalFreezesDuration;
 
-    private List<String> transports;
+    private final List<String> transports;
 
-    MediaStreamVideoStatistics(long totalDuration, long totalRecoveryDuration, long totalFreezesDuration, List<String> transports) {
+    MediaStreamVideoStatistics(int rtt, double bitrate, double delay, double losses, int width, int height, double rate, long totalDuration, long totalRecoveryDuration, long totalFreezesDuration, List<String> transports) {
         this.timestamp = System.currentTimeMillis();
+        this.rtt = rtt;
+        this.bitrate = integerify(bitrate);
+        this.delay = integerify(delay);
+        this.losses = integerify(losses);
+        this.width = width;
+        this.height = height;
+        this.rate = integerify(rate);
         this.totalDuration = totalDuration;
         this.totalRecoveryDuration = totalRecoveryDuration;
         this.totalFreezesDuration = totalFreezesDuration;
@@ -202,51 +209,7 @@ public class MediaStreamVideoStatistics {
         return transports;
     }
 
-    void setRtt(int rtt) {
-        this.rtt = rtt;
-    }
-
-    void setBitrate(double bitrate) {
-        this.bitrate = integerify(bitrate);
-    }
-
-    void setDelay(double delay) {
-        this.delay = integerify(delay);
-    }
-
-    void setLosses(double losses) {
-        this.losses = integerify(losses);
-    }
-
-    void setWidth(int width) {
-        this.width = width;
-    }
-
-    void setHeight(int height) {
-        this.height = height;
-    }
-
-    void setRate(double rate) {
-        this.rate = integerify(rate);
-    }
-
-    void setTotalDuration(long totalDuration) {
-        this.totalDuration = totalDuration;
-    }
-
-    void setTotalRecoveryDuration(long totalRecoveryDuration) {
-        this.totalRecoveryDuration = totalRecoveryDuration;
-    }
-
-    void setTotalFreezesDuration(long totalFreezesDuration) {
-        this.totalFreezesDuration = totalFreezesDuration;
-    }
-
-    void setTransports(List<String> transports) {
-        this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
-    }
-
-    private int integerify(double value) {
+    private static int integerify(double value) {
         return Double.isNaN(value) || Double.isInfinite(value) ? 0 : (int) value;
     }
 

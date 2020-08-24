@@ -83,8 +83,8 @@ public class MediaStream {
     MediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
-        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, Collections.emptyList());
-        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, Collections.emptyList());
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
         this.mode = MediaStreamMode.AUDIO_AND_VIDEO;
     }
 

@@ -505,40 +505,40 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                         }
                     }
                     double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
-                    MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
-                    MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
+                    MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
+                    MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
                     if (this.audioTrack != null) {
                         audioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             audioTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
                         }
-                        audioStatistics.setRtt(newStatistics.get("roundTripTime").intValue());
-                        audioStatistics.setBitrate((newStatistics.get("audioBytesSent") - oldStatistics.get("audioBytesSent")) * 8.0 / dT);
-                        audioStatistics.setDelay((newStatistics.get("audioPacketSendDelay") - oldStatistics.get("audioPacketSendDelay")) * 1.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent")));
-                        audioStatistics.setLosses((newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")));
-                        audioStatistics.setLevel(newStatistics.get("audioLevel").intValue());
-                        audioStatistics.setRate((newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT);
-                        audioStatistics.setTotalDuration(audioTotalDuration);
-                        audioStatistics.setTotalSilenceDuration(audioTotalSilenceDuration);
-                        audioStatistics.setTotalRecoveryDuration(audioTotalRecoveryDuration);
-                        audioStatistics.setTransports(transports);
+                        audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                         (newStatistics.get("audioBytesSent") - oldStatistics.get("audioBytesSent")) * 8.0 / dT,
+                                                                         (newStatistics.get("audioPacketSendDelay") - oldStatistics.get("audioPacketSendDelay")) * 1.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent")),
+                                                                         (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
+                                                                         newStatistics.get("audioLevel").intValue(),
+                                                                         (newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT,
+                                                                         audioTotalDuration,
+                                                                         audioTotalRecoveryDuration,
+                                                                         audioTotalSilenceDuration,
+                                                                         transports);
                     }
                     if (this.videoTrack != null) {
                         videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
                         }
-                        videoStatistics.setRtt(newStatistics.get("roundTripTime").intValue());
-                        videoStatistics.setBitrate((newStatistics.get("videoBytesSent") - oldStatistics.get("videoBytesSent")) * 8.0 / dT);
-                        videoStatistics.setDelay((newStatistics.get("videoPacketSendDelay") - oldStatistics.get("videoPacketSendDelay")) * 1.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent")));
-                        videoStatistics.setLosses((newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")));
-                        videoStatistics.setWidth(newStatistics.get("videoWidth").intValue());
-                        videoStatistics.setHeight(newStatistics.get("videoHeight").intValue());
-                        videoStatistics.setRate((newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT);
-                        videoStatistics.setTotalDuration(videoTotalDuration);
-                        videoStatistics.setTotalFreezesDuration(videoTotalFreezesDuration);
-                        videoStatistics.setTotalRecoveryDuration(videoTotalRecoveryDuration);
-                        videoStatistics.setTransports(transports);
+                        videoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                         (newStatistics.get("videoBytesSent") - oldStatistics.get("videoBytesSent")) * 8.0 / dT,
+                                                                         (newStatistics.get("videoPacketSendDelay") - oldStatistics.get("videoPacketSendDelay")) * 1.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent")),
+                                                                         (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
+                                                                         newStatistics.get("videoWidth").intValue(),
+                                                                         newStatistics.get("videoHeight").intValue(),
+                                                                         (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT,
+                                                                         videoTotalDuration,
+                                                                         videoTotalRecoveryDuration,
+                                                                         videoTotalFreezesDuration,
+                                                                         transports);
                     }
                     stream.onAudioStatistics(this, audioStatistics);
                     stream.onVideoStatistics(this, videoStatistics);

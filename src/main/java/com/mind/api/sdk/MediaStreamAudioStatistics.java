@@ -41,23 +41,29 @@ import java.util.List;
 @AnyThread
 public class MediaStreamAudioStatistics {
 
-    private long timestamp;
-    private int rtt;
-    private int bitrate;
-    private int delay;
-    private int losses;
+    private final long timestamp;
+    private final int rtt;
+    private final int bitrate;
+    private final int delay;
+    private final int losses;
 
-    private int level;
-    private int rate;
+    private final int level;
+    private final int rate;
 
-    private long totalDuration;
-    private long totalRecoveryDuration;
-    private long totalSilenceDuration;
+    private final long totalDuration;
+    private final long totalRecoveryDuration;
+    private final long totalSilenceDuration;
 
-    private List<String> transports;
+    private final List<String> transports;
 
-    MediaStreamAudioStatistics(long totalDuration, long totalRecoveryDuration, long totalSilenceDuration, List<String> transports) {
+    MediaStreamAudioStatistics(int rtt, double bitrate, double delay, double losses, int level, double rate, long totalDuration, long totalRecoveryDuration, long totalSilenceDuration, List<String> transports) {
         this.timestamp = System.currentTimeMillis();
+        this.rtt = rtt;
+        this.bitrate = integerify(bitrate);
+        this.delay = integerify(delay);
+        this.losses = integerify(losses);
+        this.level = level;
+        this.rate = integerify(rate);
         this.totalDuration = totalDuration;
         this.totalRecoveryDuration = totalRecoveryDuration;
         this.totalSilenceDuration = totalSilenceDuration;
@@ -192,47 +198,7 @@ public class MediaStreamAudioStatistics {
         return transports;
     }
 
-    void setRtt(int rtt) {
-        this.rtt = rtt;
-    }
-
-    void setBitrate(double bitrate) {
-        this.bitrate = integerify(bitrate);
-    }
-
-    void setDelay(double delay) {
-        this.delay = integerify(delay);
-    }
-
-    void setLosses(double losses) {
-        this.losses = integerify(losses);
-    }
-
-    void setLevel(int level) {
-        this.level = level;
-    }
-
-    void setRate(double rate) {
-        this.rate = integerify(rate);
-    }
-
-    void setTotalDuration(long totalDuration) {
-        this.totalDuration = totalDuration;
-    }
-
-    void setTotalRecoveryDuration(long totalRecoveryDuration) {
-        this.totalRecoveryDuration = totalRecoveryDuration;
-    }
-
-    void setTotalSilenceDuration(long totalSilenceDuration) {
-        this.totalSilenceDuration = totalSilenceDuration;
-    }
-
-    void setTransports(List<String> transports) {
-        this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
-    }
-
-    private int integerify(double value) {
+    private static int integerify(double value) {
         return Double.isNaN(value) || Double.isInfinite(value) ? 0 : (int) value;
     }
 
