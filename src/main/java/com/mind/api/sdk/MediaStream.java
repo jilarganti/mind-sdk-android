@@ -183,6 +183,9 @@ public class MediaStream {
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers) {
                 consumer.onAudioTrack(audioTrack);
+                if (audioTrack == null && consumer instanceof WebRtcPublication) {
+                    this.resetAudioStatistics();
+                }
             }
         }
     }
@@ -195,6 +198,9 @@ public class MediaStream {
             }
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
                 consumer.onVideoTrack(videoTrack);
+                if (videoTrack == null && consumer instanceof WebRtcPublication) {
+                    this.resetVideoStatistics();
+                }
             }
         }
     }
@@ -226,6 +232,9 @@ public class MediaStream {
             consumer.onAudioTrack(null);
             if (audioConsumers.isEmpty() && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
+                if (this.audioSupplier instanceof WebRtcSubscription) {
+                    this.resetAudioStatistics();
+                }
             }
         }
     }
@@ -245,8 +254,27 @@ public class MediaStream {
             consumer.onVideoTrack(null);
             if (videoConsumers.isEmpty() && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
+                if (this.videoSupplier instanceof WebRtcSubscription) {
+                    this.resetVideoStatistics();
+                }
             }
         }
+    }
+
+    private void resetAudioStatistics() {
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0,
+                                                              this.audioStatistics.getTotalDuration(),
+                                                              this.audioStatistics.getTotalRecoveryDuration(),
+                                                              this.audioStatistics.getTotalSilenceDuration(),
+                                                              this.audioStatistics.getTransports());
+    }
+
+    private void resetVideoStatistics() {
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0,
+                                                              this.videoStatistics.getTotalDuration(),
+                                                              this.videoStatistics.getTotalRecoveryDuration(),
+                                                              this.videoStatistics.getTotalFreezesDuration(),
+                                                              this.videoStatistics.getTransports());
     }
 
 }
