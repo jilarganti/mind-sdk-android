@@ -511,22 +511,26 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                             }
                             newStatistics.put("roundTripTime", (long) (((Number) selectedCandidatePair.getMembers().get("currentRoundTripTime")).doubleValue() * 1000));
                         }
-                        if (audioInboundRtp != null && audioTrack != null) {
+                        if (audioInboundRtp != null) {
                             newStatistics.put("audioBytesReceived", ((Number) audioInboundRtp.getMembers().get("bytesReceived")).longValue());
-                            newStatistics.put("audioJitterBufferDelay", (long) (((Number) audioTrack.getMembers().get("jitterBufferDelay")).doubleValue() * 1000));
-                            newStatistics.put("audioJitterBufferEmittedCount", ((Number) audioTrack.getMembers().get("jitterBufferEmittedCount")).longValue());
                             newStatistics.put("audioPacketsReceived", ((Number) audioInboundRtp.getMembers().get("packetsReceived")).longValue());
                             newStatistics.put("audioPacketsLost", (long) ((Number) audioInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (audioTrack != null) {
+                            newStatistics.put("audioJitterBufferDelay", (long) (((Number) audioTrack.getMembers().get("jitterBufferDelay")).doubleValue() * 1000));
+                            newStatistics.put("audioJitterBufferEmittedCount", ((Number) audioTrack.getMembers().get("jitterBufferEmittedCount")).longValue());
                             newStatistics.put("audioLevel", (long) (((Number) audioTrack.getMembers().get("audioLevel")).doubleValue() * 100));
                             newStatistics.put("audioSamplesPlayedOut", ((Number) audioTrack.getMembers().get("totalSamplesReceived")).longValue() - ((Number) audioTrack.getMembers().get("concealedSamples")).longValue());
                             newStatistics.put("audioSilenceDuration", ((Number) audioTrack.getMembers().get("silentConcealedSamples")).longValue() / 48);
                         }
-                        if (videoInboundRtp != null && videoTrack != null) {
+                        if (videoInboundRtp != null) {
                             newStatistics.put("videoBytesReceived", ((Number) videoInboundRtp.getMembers().get("bytesReceived")).longValue());
-                            newStatistics.put("videoJitterBufferDelay", (long) (((Number) videoTrack.getMembers().get("jitterBufferDelay")).doubleValue() * 1000));
-                            newStatistics.put("videoJitterBufferEmittedCount", ((Number) videoTrack.getMembers().get("jitterBufferEmittedCount")).longValue());
                             newStatistics.put("videoPacketsReceived", ((Number) videoInboundRtp.getMembers().get("packetsReceived")).longValue());
                             newStatistics.put("videoPacketsLost", (long) ((Number) videoInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (videoTrack != null) {
+                            newStatistics.put("videoJitterBufferDelay", (long) (((Number) videoTrack.getMembers().get("jitterBufferDelay")).doubleValue() * 1000));
+                            newStatistics.put("videoJitterBufferEmittedCount", ((Number) videoTrack.getMembers().get("jitterBufferEmittedCount")).longValue());
                             if (videoTrack.getMembers().containsKey("frameWidth")) {
                                 newStatistics.put("videoWidth", (long) ((Number) videoTrack.getMembers().get("frameWidth")).intValue());
                             }

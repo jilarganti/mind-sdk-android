@@ -482,19 +482,27 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                             }
                             newStatistics.put("roundTripTime", (long) (((Number) selectedCandidatePair.getMembers().get("currentRoundTripTime")).doubleValue() * 1000));
                         }
-                        if (audioOutboundRtp != null && audioRemoteInboundRtp != null && audioTrack != null && audioSource != null) {
+                        if (audioOutboundRtp != null) {
                             newStatistics.put("audioBytesSent", ((Number) audioOutboundRtp.getMembers().get("bytesSent")).longValue());
                             newStatistics.put("audioPacketSendDelay", 0L); // TODO: Replace with `totalPacketSendDelay` when it is added
                             newStatistics.put("audioPacketsSent", ((Number) audioOutboundRtp.getMembers().get("packetsSent")).longValue());
+                        }
+                        if (audioRemoteInboundRtp != null) {
                             newStatistics.put("audioPacketsLost", (long) ((Number) audioRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (audioSource != null) {
                             newStatistics.put("audioLevel", (long) (((Number) audioSource.getMembers().get("audioLevel")).doubleValue() * 100));
                             newStatistics.put("audioSamplesSent", (long) (((Number) audioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
                         }
-                        if (videoOutboundRtp != null && videoRemoteInboundRtp != null && videoTrack != null) {
+                        if (videoOutboundRtp != null) {
                             newStatistics.put("videoBytesSent", ((Number) videoOutboundRtp.getMembers().get("bytesSent")).longValue());
                             newStatistics.put("videoPacketSendDelay", (long) (((Number) videoOutboundRtp.getMembers().get("totalPacketSendDelay")).doubleValue() * 1000));
                             newStatistics.put("videoPacketsSent", ((Number) videoOutboundRtp.getMembers().get("packetsSent")).longValue());
+                        }
+                        if (videoRemoteInboundRtp != null) {
                             newStatistics.put("videoPacketsLost", (long) ((Number) videoRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (videoTrack != null) {
                             if (videoTrack.getMembers().containsKey("frameWidth")) {
                                 newStatistics.put("videoWidth", (long) ((Number) videoTrack.getMembers().get("frameWidth")).intValue());
                             }
