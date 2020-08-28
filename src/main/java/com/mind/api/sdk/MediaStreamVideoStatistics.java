@@ -223,7 +223,7 @@ public class MediaStreamVideoStatistics {
                 "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
                 "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
                 "  totalFreezesDuration: " + (totalFreezesDuration / 1000.0) + "s,\n" +
-                "  transports: " + transports + ",\n" +
+                "  transports: " + transports + "\n" +
                 "}";
     }
 

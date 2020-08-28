@@ -211,7 +211,7 @@ public class MediaStreamAudioStatistics {
                 "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
                 "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
                 "  totalSilenceDuration: " + (totalSilenceDuration / 1000.0) + "s,\n" +
-                "  transports: " + transports + ",\n" +
+                "  transports: " + transports + "\n" +
                 "}";
     }
 
