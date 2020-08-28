@@ -328,7 +328,7 @@ public class Conference {
     }
 
     /**
-     * Returns {@link MediaStream media stream} of the conference. The returned media stream stream is a mix of all
+     * Returns the {@link MediaStream media stream} of the conference. The returned media stream stream is a mix of all
      * audios and videos (excluding only audio of the local participant) that participants are streaming at the moment.
      * The videos in the media stream are arranged using {@link Me#getLayout() current layout} of the
      * {@link Me local participant}. You can get and play the media stream of the conference at any time.

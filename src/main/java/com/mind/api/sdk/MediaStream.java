@@ -21,7 +21,7 @@ import java.util.Set;
  * Remote media streams contain audio/video of remote participants or the conference. The primary and the secondary
  * media streams of any remote participant can be got with help of {@link Participant#getMediaStream() getMediaStream}
  * or {@link Participant#getSecondaryMediaStream() getSecondaryMediaStream} methods of {@link Participant} class,
- * respectively. The media stream of the conference can be got with {@link Participant#getMediaStream() getMediaStream}
+ * respectively. The media stream of the conference can be got with {@link Conference#getMediaStream() getMediaStream}
  * method of {@link Conference} class.
  * <p>
  * Any media stream can be played with {@link Video} or {@link Audio} classes. Keep in mind that {@link Video} tries to
