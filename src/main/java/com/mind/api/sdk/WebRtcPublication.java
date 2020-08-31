@@ -92,7 +92,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 this.stream.removeVideoConsumer(this);
             }
             if (stream != null) {
-                stream.addAudioConsumer(this);
+                stream.addAudioConsumer(this, 1.0);
                 stream.addVideoConsumer(this);
             }
             this.stream = stream;

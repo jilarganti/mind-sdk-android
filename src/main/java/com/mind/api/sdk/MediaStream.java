@@ -5,7 +5,9 @@ import org.webrtc.AudioTrack;
 import org.webrtc.VideoTrack;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -63,7 +65,7 @@ public class MediaStream {
         return MindSDK.createMediaStream(microphone, camera);
     }
 
-    private final Set<MediaStreamAudioConsumer> audioConsumers = new HashSet<>();
+    private final Map<MediaStreamAudioConsumer, Double> audioConsumers = new HashMap<>();
     private final Set<MediaStreamVideoConsumer> videoConsumers = new HashSet<>();
 
     private final MediaStreamAudioSupplier audioSupplier;
@@ -147,10 +149,18 @@ public class MediaStream {
         }
     }
 
+    /**
+     * @deprecated The corresponding {@link MediaStreamAudioSupplier} should control audio of the media stream instead.
+     */
+    @Deprecated
     public boolean isAudioMuted() {
         return audioMuted;
     }
 
+    /**
+     * @deprecated Use `release and `acquire` methods of corresponding {@link MediaStreamAudioSupplier} instead.
+     */
+    @Deprecated
     public void setAudioMuted(boolean audioMuted) {
         this.audioMuted = audioMuted;
         if (audioTrack != null) {
@@ -158,10 +168,18 @@ public class MediaStream {
         }
     }
 
+    /**
+     * @deprecated The corresponding {@link MediaStreamVideoSupplier} should control video of the media stream instead.
+     */
+    @Deprecated
     public boolean isVideoMuted() {
         return videoMuted;
     }
 
+    /**
+     * @deprecated Use `release and `acquire` methods of corresponding {@link MediaStreamVideoSupplier} instead.
+     */
+    @Deprecated
     public void setVideoMuted(boolean videoMuted) {
         this.videoMuted = videoMuted;
         if (videoTrack != null) {
@@ -180,8 +198,9 @@ public class MediaStream {
             this.audioTrack = audioTrack;
             if (this.audioTrack != null) {
                 this.audioTrack.setEnabled(!audioMuted);
+                applyVolume();
             }
-            for (MediaStreamAudioConsumer consumer : audioConsumers) {
+            for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
                 consumer.onAudioTrack(audioTrack);
                 if (audioTrack == null && consumer instanceof WebRtcPublication) {
                     this.resetAudioStatistics();
@@ -206,7 +225,7 @@ public class MediaStream {
     }
 
     void onAudioStatistics(Object reporter, MediaStreamAudioStatistics audioStatistics) {
-        if (reporter == audioSupplier || audioConsumers.contains(reporter)) {
+        if (reporter == audioSupplier || audioConsumers.containsKey(reporter)) {
             this.audioStatistics = audioStatistics;
         }
     }
@@ -217,18 +236,21 @@ public class MediaStream {
         }
     }
 
-    void addAudioConsumer(MediaStreamAudioConsumer consumer) {
-        if (audioConsumers.add(consumer)) {
+    void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {
+        if (audioConsumers.put(consumer, volume) == null) {
             if (audioConsumers.size() == 1 && audioSupplier != null && mode.isStreamingAudio()) {
                 audioSupplier.addAudioConsumer(this);
             } else {
                 consumer.onAudioTrack(audioTrack);
             }
         }
+        if (audioTrack != null) {
+            applyVolume();
+        }
     }
 
     void removeAudioConsumer(MediaStreamAudioConsumer consumer) {
-        if (audioConsumers.remove(consumer)) {
+        if (audioConsumers.remove(consumer) != null) {
             consumer.onAudioTrack(null);
             if (audioConsumers.isEmpty() && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
@@ -275,6 +297,16 @@ public class MediaStream {
                                                               this.videoStatistics.getTotalRecoveryDuration(),
                                                               this.videoStatistics.getTotalFreezesDuration(),
                                                               this.videoStatistics.getTransports());
+    }
+
+    private void applyVolume() {
+        double minVolume = 1.0;
+        for (double volume : audioConsumers.values()) {
+            if (volume < minVolume) {
+                minVolume = volume;
+            }
+        }
+        audioTrack.setVolume(minVolume);
     }
 
 }

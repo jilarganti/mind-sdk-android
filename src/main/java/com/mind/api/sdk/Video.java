@@ -26,6 +26,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
 
     private MediaStream stream;
     private VideoTrack videoTrack;
+    private double volume = 1.0;
 
     @UiThread
     public Video(Context context) {
@@ -59,10 +60,24 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
                 if (this.stream == null) {
                     prepare();
                 }
-                stream.addAudioConsumer(this);
+                stream.addAudioConsumer(this, volume);
                 stream.addVideoConsumer(this);
             }
             this.stream = stream;
+        }
+    }
+
+    /**
+     * Sets the volume of the audio. The volume can be in range between 0.0 and 1.0, inclusively, where 0.0 means the
+     * absolute silence, and 1.0 means the highest volume. The default volume is 1.0.
+     *
+     * @param volume The volume of the audio.
+     */
+    @UiThread
+    public void setVolume(double volume) {
+        this.volume = volume;
+        if (stream != null) {
+            stream.addAudioConsumer(this, volume);
         }
     }
 
