@@ -4,9 +4,9 @@ buildscript {
         jcenter()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:3.6.3'
-        classpath 'net.researchgate:gradle-release:2.8.0'
-        classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.4'
+        classpath 'com.android.tools.build:gradle:4.0.1'
+        classpath 'net.researchgate:gradle-release:2.8.1'
+        classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.5'
         classpath 'org.ajoberstar.grgit:grgit-gradle:4.0.2'
     }
 }
@@ -45,7 +45,7 @@ android {
 dependencies {
     implementation 'androidx.annotation:annotation:1.1.0'
     implementation 'net.sourceforge.streamsupport:android-retrofuture:1.7.2'
-    implementation 'com.squareup.okhttp3:okhttp:3.14.7'
+    implementation 'com.squareup.okhttp3:okhttp:3.14.9'
     implementation files('webrtc/libwebrtc.jar')
 }
 
