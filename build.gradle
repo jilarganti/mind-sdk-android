@@ -7,6 +7,7 @@ buildscript {
         classpath 'com.android.tools.build:gradle:3.6.3'
         classpath 'net.researchgate:gradle-release:2.8.0'
         classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.4'
+        classpath 'org.ajoberstar.grgit:grgit-gradle:4.0.2'
     }
 }
 
@@ -21,6 +22,7 @@ apply plugin: 'com.android.library'
 apply plugin: 'maven-publish'
 apply plugin: 'net.researchgate.release'
 apply plugin: 'com.jfrog.bintray'
+apply plugin: 'org.ajoberstar.grgit'
 
 android {
     compileSdkVersion 29
@@ -81,6 +83,15 @@ publishing {
     }
 }
 
+task addLatestTag {
+    doLast {
+        grgit.open()
+        grgit.tag.add(name: 'latest', pointsTo: grgit.resolve.toRevisionString('HEAD^1'), force: true)
+        grgit.push(tags: true, force: true)
+        grgit.close()
+    }
+}
+
 bintray {
     user = System.getenv('BINTRAY_USER')
     key = System.getenv('BINTRAY_API_KEY')
@@ -95,4 +106,7 @@ bintray {
 }
 
 build.finalizedBy publishToMavenLocal
+
 afterReleaseBuild.dependsOn bintrayUpload
+
+commitNewVersion.finalizedBy addLatestTag
