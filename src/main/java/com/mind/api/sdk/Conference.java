@@ -262,7 +262,7 @@ public class Conference {
     /**
      * Returns the list of all online {@link Participant remote participants}.
      *
-     * @return The list of all remote participants.
+     * @return The list of all online remote participants.
      */
     public List<Participant> getParticipants() {
         return Collections.unmodifiableList(participants);
