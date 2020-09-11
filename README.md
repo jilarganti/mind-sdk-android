@@ -1,0 +1,114 @@
+Mind Android SDK is a JavaScript library that includes everything you need to add
+[Mind API-powered](https://api.mind.com) real-time voice, video and text communication to your Android-applications.
+
+* [Introduction](#introduction)
+* [Supported Devices](#supported-devices)
+* [Example](#example)
+* [Getting the SDK](#getting-the-sdk)
+* [API Reference](#api-reference)
+
+# Introduction
+
+[Mind API](https://api.mind.com) is a cloud media platform (aka PaaS) which allows you to create applications for
+conducting online meeting where participants can communicate to each other in real-time. A meeting in Mind API is
+called a conference. Anyone who is participating in a conference using participant token is called a participant.
+Usually, it is either a client part of your application (based on Mind Web/Android/iOS SDK) or SIP/H.323-enabled phone.
+The responsibility for arranging/ending conferences and inviting/expelling participants into/from them lies with a
+server part of your application which interacts with Mind API using application token. Also, the application token
+allows the server part of your application to join any conference it created and stay informed of all actions of the
+participants.
+
+To communicate to each other participants use text, audio and video. Text is transmitted as messages each of which is
+just a string, while audio and video are transmitted as media streams, each of which can contain one audio and one
+video. Any participant (if permitted) can send two independent media streams simultaneously: primary and secondary. The
+primary media stream is intended for sending video and audio taken from a camera and a microphone, respectively,
+whereas the secondary media stream can be used for sending an additional audio/video content (e.g. screen sharing).
+Depending on their capabilities and desires participants can receive video/audio which are sent by other participants
+in SFU or MCU mode. The SFU mode assumes that primary and secondary media streams of all participant are received as is
+— each media stream separately, while in MCU mode audio and video of all participants are mixed inside Mind API
+(according to the desired layout) and received as a single media stream.
+
+Mind Android SDK allows Android-applications to participate in conferences on behalf of participants only. Any
+conference (which Android-application has joined) is represented with an object of [Conference](reference/Conference.md)
+class, whereas a participant can be represented as an object of either [Participant](reference/Participant.md) or
+[Me](reference/Me.md) class. The latter is used for representing participant on behalf of whom Android-application is
+participating in the conference (aka the local participant), the former — for all other participants (aka the remote
+participants). Messages are represented with standard [String](https://developer.android.com/reference/java/lang/String)
+objects, whereas media streams are represented with instances of [MediaStream](reference/MediaStream.md) class.
+
+# Supported Devices
+
+Our SDK is always compatible with the latest stable version of Android, but older versions of Android — down to
+Android 5.0 (API level 21), inclusively — are supported as well. Mind Android SDK can run on devices with ARM, ARM64,
+x86, and x86-64 architectures and on the Android Emulator.
+
+# Example
+
+To demonstrate what you can do with Mind Android SDK, we created a simple open-source Android-application for video
+conferencing named [Confy](https://gitlab.com/mindlabs/api/demo/android). Here is a summary of it which shows how to
+participate in conference in MCU mode:
+
+```java
+public class ConferenceActivity extends AppCompatActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        MindSDK.initialize(getApplication());
+        Microphone microphone = MindSDK.getMicrophone();
+        Camera camera = MindSDK.getCamera();
+        ConferenceListener listener = new ConferenceListener();
+        MindSDK.join("<CONFERENCE_URI>", "<PARTICIPANT_TOKEN>", listener).thenAccept((conference) -> {
+            Video conferenceVideo = findViewById(R.id.conferenceVideo);
+            MediaStream conferenceStream = conference.getMediaStream();
+            conferenceVideo.setMediaStream(conferenceStream);
+            Me me = conference.getMe();
+            MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
+            me.setMediaStream(myStream);
+            CompletableFuture.allOf(microphone.acquire(), camera.acquire()).exceptionally((exception) -> {
+                Log.e("ConferenceActivity", "Can't acquire camera or microphone: ", exception);
+                return null;
+            });
+        });
+    }
+
+}
+```
+
+The summary above is missing two mandatory identifiers: `<CONFERENCE_URI>` and `<PARTICIPANT_TOKEN>`. The former has
+to be replaced with an URI of an existent conference, the later with a token of an existent participant. Both of them
+should be created on behalf of server part of your application using application token.
+
+# Getting the SDK
+
+Mind Android SDK is an open-source library which is distributed as an
+[AAR](https://developer.android.com/studio/projects/android-library) through
+[JCenter](https://bintray.com/mindlabs/api/mind-android-sdk). To plug in the latest version of the SDK to your
+application, just add the following dependency to `build.gradle`:
+
+```groovy
+dependencies {
+    implementation 'com.mind.api:mind-android-sdk:2.23.0'
+}
+```
+
+Mind Android SDK includes the binaries of [WebRTC library (milestone 84)](https://webrtc.googlesource.com/src/) and
+the [script](webrtc/build.sh) which we used for building it, so yu can rebuild the library on your own, if you want.
+
+# API Reference
+
+This is an index of all components (classes, interfaces and enumerations) of Mind Android SDK.
+
+  * [Camera](reference/Camera.md)
+  * [Conference](reference/Conference.md)
+  * [ConferenceLayout](reference/ConferenceLayout.md)
+  * [ConferenceListener](reference/ConferenceListener.md)
+  * [Me](reference/Me.md)
+  * [MediaStream](reference/MediaStream.md)
+  * [MediaStreamAudioStatistics](reference/MediaStreamAudioStatistics.md)
+  * [MediaStreamAudioSupplier](reference/MediaStreamAudioSupplier.md)
+  * [MediaStreamVideoStatistics](reference/MediaStreamVideoStatistics.md)
+  * [MediaStreamVideoSupplier](reference/MediaStreamVideoSupplier.md)
+  * [Microphone](reference/Microphone.md)
+  * [MindSDK](reference/MindSDK.md)
+  * [Participant](reference/Participant.md)
+  * [ParticipantRole](reference/ParticipantRole.md)

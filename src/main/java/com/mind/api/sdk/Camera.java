@@ -160,7 +160,8 @@ public class Camera implements MediaStreamVideoSupplier {
      * and distributing camera's video among all {@link MediaStream consumers}. This method returns a {@link
      * CompletableFuture} that completes (on the main thread) with either no value (if the camera capturing starts
      * successfully) or an exception (if there is no permission to access the camera or if the camera was unplugged).
-     * If the camera capturing has been already started, this method returns a completed {@link CompletableFuture}.
+     * If the camera capturing has been already started, this method returns already completed {@link
+     * CompletableFuture}.
      *
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */

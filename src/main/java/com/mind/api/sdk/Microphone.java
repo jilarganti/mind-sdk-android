@@ -58,7 +58,7 @@ public class Microphone implements MediaStreamAudioSupplier {
      * device and distributing microphone's audio among all {@link MediaStream consumers}. This method returns a {@link
      * CompletableFuture} that completes (on the main thread) with either no value (if the microphone recording starts
      * successfully) or an exception (if there is no permission to access the microphone or if the microphone was
-     * unplugged). If the microphone recording has been already started, this method returns a completed {@link
+     * unplugged). If the microphone recording has been already started, this method returns already completed {@link
      * CompletableFuture}.
      *
      * @return The completable future that completes (on the main thread) with either no value or an exception.
