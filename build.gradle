@@ -89,6 +89,15 @@ publishing {
     }
 }
 
+task updateReadme {
+    doLast {
+        String contents = new File('README.md').getText('UTF-8')
+        def version = project.property('version')
+        contents = contents.replaceAll('mind-android-sdk:[\\d]+\\.[\\d]+\\.[\\d]', 'mind-android-sdk:' + version)
+        new File('README.md').write(contents, 'UTF-8')
+    }
+}
+
 task addLatestTag {
     doLast {
         grgit.open()
@@ -112,6 +121,8 @@ bintray {
 }
 
 build.finalizedBy publishToMavenLocal
+
+beforeReleaseBuild.dependsOn updateReadme
 
 afterReleaseBuild.dependsOn bintrayUpload
 
