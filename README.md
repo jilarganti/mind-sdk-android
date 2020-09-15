@@ -87,7 +87,7 @@ application, just add the following dependency to `build.gradle`:
 
 ```groovy
 dependencies {
-    implementation 'com.mind.api:mind-android-sdk:2.23.0'
+    implementation 'com.mind.api:mind-android-sdk:2.24.0'
 }
 ```
 
