@@ -59,9 +59,9 @@ task sourcesJar(type: Jar) {
 
 release {
     failOnUnversionedFiles = false
-    preTagCommitMessage = '[Gradle Release Plugin] Prepare release'
-    tagCommitMessage = '[Gradle Release Plugin] Creating tag'
-    newVersionCommitMessage = '[Gradle Release Plugin] Prepare for next development iteration'
+    preTagCommitMessage = 'Prepare release'
+    tagCommitMessage = 'Creating tag'
+    newVersionCommitMessage = 'Prepare for next development iteration'
     versionPatterns = [
         /(\d+)(.\d+[^\d]*$)/: { Matcher m, Project p -> m.replaceAll("${(m[0][1] as int) + 1}${m[0][2]}") }
     ]
