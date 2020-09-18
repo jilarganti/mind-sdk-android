@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Application;
 import android.content.pm.PackageManager;
 import android.os.Process;
-import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.AudioSource;
@@ -35,22 +34,17 @@ import java.util.UUID;
 @MainThread
 public class Microphone implements MediaStreamAudioSupplier {
 
-    private static final String LOGGER_TAG = "MindSDK";
-
     private final Set<MediaStream> consumers = new HashSet<>();
 
     private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
-    @Deprecated
-    private boolean autoAcquiring = true;
 
     private AudioSource audioSource;
     private AudioTrack audioTrack;
 
-    Microphone(Application application, PeerConnectionFactory peerConnectionFactory, boolean autoAcquiring) {
+    Microphone(Application application, PeerConnectionFactory peerConnectionFactory) {
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
-        this.autoAcquiring = autoAcquiring;
     }
 
     /**
@@ -93,10 +87,6 @@ public class Microphone implements MediaStreamAudioSupplier {
 
     @Override
     public void addAudioConsumer(MediaStream consumer) {
-        if (autoAcquiring && consumers.isEmpty()) {
-            Log.e(LOGGER_TAG, "You are using Microphone in auto-acquiring mode which is considered deprecated, instead you should switch to manual acquiring mode (call `setAutoAcquiring(false)`) and call `acquire()` and `release()` on your own");
-            acquire();
-        }
         if (consumers.add(consumer)) {
             consumer.onAudioTrack(audioTrack);
         }
@@ -106,9 +96,6 @@ public class Microphone implements MediaStreamAudioSupplier {
     public void removeAudioConsumer(MediaStream consumer) {
         if (consumers.remove(consumer)) {
             consumer.onAudioTrack(null);
-        }
-        if (autoAcquiring && consumers.isEmpty()) {
-            release();
         }
     }
 

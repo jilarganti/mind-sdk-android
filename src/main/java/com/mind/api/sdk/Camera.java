@@ -7,7 +7,6 @@ import android.hardware.camera2.CameraMetadata;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
-import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.Camera2Capturer;
@@ -46,15 +45,11 @@ import java.util.UUID;
 @MainThread
 public class Camera implements MediaStreamVideoSupplier {
 
-    private static final String LOGGER_TAG = "MindSDK";
-
     private final Set<MediaStream> consumers = new HashSet<>();
 
     private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
     private final EglBase.Context eglBaseContext;
-    @Deprecated
-    private final boolean autoAcquiring;
 
     private SurfaceTextureHelper surfaceTextureHelper;
     private Camera2Capturer cameraCapturer;
@@ -70,16 +65,6 @@ public class Camera implements MediaStreamVideoSupplier {
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
-        this.autoAcquiring = false;
-    }
-
-    @Deprecated
-    Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext, int facing) {
-        this.application = application;
-        this.peerConnectionFactory = peerConnectionFactory;
-        this.eglBaseContext = eglBaseContext;
-        this.facing = facing;
-        this.autoAcquiring = true;
     }
 
     /**
@@ -203,10 +188,6 @@ public class Camera implements MediaStreamVideoSupplier {
 
     @Override
     public void addVideoConsumer(MediaStream consumer) {
-        if (autoAcquiring && consumers.isEmpty()) {
-            Log.e(LOGGER_TAG, "You are using Camera in auto-acquiring mode which is considered deprecated, instead you should switch to manual acquiring mode (call `setAutoAcquiring(false)`) and call `acquire()` and `release()` on your own");
-            acquire();
-        }
         if (consumers.add(consumer)) {
             consumer.onVideoTrack(videoTrack);
         }
@@ -216,9 +197,6 @@ public class Camera implements MediaStreamVideoSupplier {
     public void removeVideoConsumer(MediaStream consumer) {
         if (consumers.remove(consumer)) {
             consumer.onVideoTrack(null);
-        }
-        if (autoAcquiring && consumers.isEmpty()) {
-            release();
         }
     }
 

@@ -46,11 +46,11 @@ public class Me extends Participant {
     private final WebRtcPublication secondaryPublication;
 
     static Me fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
-        return new Me(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), new ParticipantMedia(false, false), new ParticipantMedia(false, false));
+        return new Me(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
     }
 
-    private Me(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
-        super(context, id, name, role, layout, media, secondaryMedia);
+    private Me(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout) {
+        super(context, id, name, role, layout, false, false, false, false);
         this.publication = new WebRtcPublication(context, "/participants/" + id + "/media");
         this.secondaryPublication = new WebRtcPublication(context, "/participants/" + id + "/secondaryMedia");
     }
@@ -144,11 +144,6 @@ public class Me extends Participant {
         return super.setLayout(layout);
     }
 
-    @Override
-    public ParticipantMedia getMedia() {
-        return new ParticipantMedia(publication.hasAudioTrack(), publication.hasVideoTrack());
-    }
-
     /**
      * Checks whether the local participant is streaming primary audio (i.e. audio taken from his microphone). If both
      * this method and {@link Me#isStreamingVideo() isStreamingVideo} return `false` then the participant is not
@@ -186,11 +181,6 @@ public class Me extends Participant {
         return publication.getMediaStream();
     }
 
-    @Override
-    public MediaStream getMediaStream(StreamingMode mode) {
-        return publication.getMediaStream();
-    }
-
     /**
      * Sets {@link MediaStream media stream} for streaming on behalf of the local participant as the primary media
      * stream. The primary media stream is intended for streaming video and audio taken from a camera and a microphone
@@ -202,11 +192,6 @@ public class Me extends Participant {
      */
     public void setMediaStream(MediaStream stream) {
         publication.setMediaStream(stream);
-    }
-
-    @Override
-    public ParticipantMedia getSecondaryMedia() {
-        return new ParticipantMedia(secondaryPublication.hasAudioTrack(), secondaryPublication.hasVideoTrack());
     }
 
     /**
@@ -243,11 +228,6 @@ public class Me extends Participant {
      */
     @Override
     public MediaStream getSecondaryMediaStream() {
-        return secondaryPublication.getMediaStream();
-    }
-
-    @Override
-    public MediaStream getSecondaryMediaStream(StreamingMode mode) {
         return secondaryPublication.getMediaStream();
     }
 

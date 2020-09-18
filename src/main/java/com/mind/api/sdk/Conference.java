@@ -62,35 +62,22 @@ public class Conference {
     private String name;
     private Me me;
     private final List<Participant> participants;
-    private final List<Message> messages;
-    private final Map<String, Object> index;
+    private final Map<String, Participant> index;
     private String recordingURL;
     private boolean recordingStarted;
 
-    /**
-     * @deprecated Use {@link MindSDK#join(String, String, ConferenceListener)} instead.
-     */
-    @Deprecated
-    public Conference(String uri, ConferenceListener listener) {
-        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
-            throw new Error("Conference URI is malformed");
-        }
+    Conference(String uri, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
         this.name = null;
         this.participants = new ArrayList<>();
-        this.messages = new ArrayList<>();
         this.index = new HashMap<>();
         this.notifications = new LinkedList<>();
-        this.context = new ConferenceContext(this.uri, listener != null ? listener : new ConferenceListener());
-        this.subscription = new WebRtcSubscription(context, "/media");
+        this.context = new ConferenceContext(this.uri, listener);
+        this.subscription = new WebRtcSubscription(context, "/media", true, true);
         this.mediaStream = new MediaStream(subscription, subscription);
     }
 
-    /**
-     * @deprecated Use {@link MindSDK#join(String, String, ConferenceListener)} instead.
-     */
-    @Deprecated
-    public CompletableFuture<Me> join(String token) {
+    CompletableFuture<Me> join(String token) {
         final CompletableFuture<Me> result = new CompletableFuture<>();
         recordingURL = this.uri + "/recording?access_token=" + token;
         context.prepare(token);
@@ -178,35 +165,24 @@ public class Conference {
         return result;
     }
 
-    /**
-     * @deprecated Use {@link MindSDK#exit(Conference)} instead.
-     */
-    @Deprecated
-    public CompletableFuture<Void> exit() {
-        final CompletableFuture<Void> result = new CompletableFuture<>();
-        try {
-            if (recoveryFuture != null) {
-                recoveryFuture.cancel(false);
-                recoveryFuture = null;
-            }
-            if (me != null) {
-                me.destroy();
-                me = null;
-            }
-            for (Participant participant : participants) {
-                participant.destroy();
-            }
-            subscription.destroy();
-            if (ws != null) {
-                ws.close();
-                ws = null;
-            }
-            context.destroy();
-            result.complete(null);
-        } catch (Exception exception) {
-            result.completeExceptionally(exception);
+    void exit() {
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+            recoveryFuture = null;
         }
-        return result;
+        if (me != null) {
+            me.destroy();
+            me = null;
+        }
+        for (Participant participant : participants) {
+            participant.destroy();
+        }
+        subscription.destroy();
+        if (ws != null) {
+            ws.close();
+            ws = null;
+        }
+        context.destroy();
     }
 
     /**
@@ -275,7 +251,7 @@ public class Conference {
      * @return The remote participant or `null` value, if it doesn't exists or if it is offline.
      */
     public Participant getParticipantById(String participantId) {
-        return (Participant) index.get("/participants/" + participantId);
+        return index.get("/participants/" + participantId);
     }
 
     /**
@@ -367,21 +343,6 @@ public class Conference {
                 }
             }
         }
-        // Add new messages
-        JSONArray messageDTOs = dto.getJSONArray("messages");
-        for (int i = 0; i < messageDTOs.length(); i++) {
-            JSONObject messageDTO = messageDTOs.getJSONObject(i);
-            createModelItem("/messages/" + messageDTO.get("id"), messageDTO, fire);
-        }
-    }
-
-    /**
-     * @deprecated Use {@link #getMediaStream()} instead.
-     */
-    @Deprecated
-    public MediaStream getMediaStream(StreamingMode mode) {
-        mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
-        return mediaStream;
     }
 
     private void createModelItem(String location, JSONObject dto, boolean fire) throws JSONException {
@@ -395,16 +356,12 @@ public class Conference {
                 }
             }
         } else if (location.startsWith("/messages/")) {
-            Message message = Message.fromDTO(dto);
-            if (message.isPersistent()) {
-                messages.add(message);
-                index.put(location, message); // FIXME: Do we really need to index messages, since they are never deleted?
-            }
             if (fire) {
-                if (Objects.equals(message.getSentBy(), this.context.getApplicationId())) {
-                    this.context.fireOnMeReceivedMessageFromApplication(this.me, message.getText());
+                String sentBy = dto.getString("sentBy");
+                if (Objects.equals(sentBy, this.context.getApplicationId())) {
+                    this.context.fireOnMeReceivedMessageFromApplication(this.me, dto.getString("text"));
                 } else {
-                    this.context.fireOnMeReceivedMessageFromParticipant(this.me, message.getText(), this.getParticipantById(message.getSentBy()));
+                    this.context.fireOnMeReceivedMessageFromParticipant(this.me, dto.getString("text"), this.getParticipantById(sentBy));
                 }
             }
         }
@@ -416,7 +373,7 @@ public class Conference {
         } else if (location.startsWith("/participants/")) {
             if (dto.getBoolean("online")) {
                 if (index.containsKey(location)) {
-                    Participant participant = (Participant) index.get(location);
+                    Participant participant = index.get(location);
                     participant.update(dto, fire);
                 } else {
                     createModelItem(location, dto, fire);
@@ -435,7 +392,7 @@ public class Conference {
             context.fireOnMeExpelled(me);
             MindSDK.exit(this);
         } else if (location.startsWith("/participants/") && index.containsKey(location)) {
-            Participant participant = (Participant) index.get(location);
+            Participant participant = index.get(location);
             int participantIndex = participants.indexOf(participant);
             if (participantIndex >= 0) {
                 participants.remove(participantIndex);

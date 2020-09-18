@@ -33,7 +33,9 @@ import java.util.Objects;
 public class Participant {
 
     static Participant fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
-        return new Participant(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), ParticipantMedia.fromDTO(dto.getJSONObject("media")), ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia")));
+        JSONObject media = dto.getJSONObject("media");
+        JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
+        return new Participant(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
     // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
@@ -50,22 +52,16 @@ public class Participant {
     String name;
     ParticipantRole role;
     ConferenceLayout layout;
-    private ParticipantMedia media;
-    private ParticipantMedia secondaryMedia;
 
-    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, ParticipantMedia media, ParticipantMedia secondaryMedia) {
+    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.context = context;
         this.id = id;
         this.name = name;
         this.role = role;
         this.layout = layout;
-        this.media = media;
-        this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media");
-        this.subscription.setConstraints(media.isAudio(), media.isVideo());
+        this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media", audio, video);
         this.mediaStream = new MediaStream(subscription, subscription);
-        this.secondaryMedia = secondaryMedia;
-        this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia");
-        this.secondarySubscription.setConstraints(secondaryMedia.isAudio(), secondaryMedia.isVideo());
+        this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia", secondaryAudio, secondaryVideo);
         this.secondaryMediaStream = new MediaStream(secondarySubscription, secondarySubscription);
     }
 
@@ -176,14 +172,6 @@ public class Participant {
     }
 
     /**
-     * @deprecated Use {@link #isStreamingVideo()} and {@link #isStreamingAudio()} instead.
-     */
-    @Deprecated
-    public ParticipantMedia getMedia() {
-        return media;
-    }
-
-    /**
      * Checks whether the remote participant is streaming primary audio (i.e. audio taken from his microphone). If both
      * this method and {@link Participant#isStreamingVideo() isStreamingVideo} return `false` then the participant is
      * not streaming the primary media stream at all.
@@ -191,7 +179,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary audio or not.
      */
     public boolean isStreamingAudio() {
-        return media.isAudio();
+        return subscription.isReceivingAudio();
     }
 
     /**
@@ -202,7 +190,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary video or not.
      */
     public boolean isStreamingVideo() {
-        return media.isVideo();
+        return subscription.isReceivingVideo();
     }
 
     /**
@@ -219,23 +207,6 @@ public class Participant {
     }
 
     /**
-     * @deprecated Use {@link #getMediaStream()} instead.
-     */
-    @Deprecated
-    public MediaStream getMediaStream(StreamingMode mode) {
-        mediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
-        return mediaStream;
-    }
-
-    /**
-     * @deprecated Use {@link #isStreamingSecondaryVideo()} and {@link #isStreamingSecondaryAudio()} instead.
-     */
-    @Deprecated
-    public ParticipantMedia getSecondaryMedia() {
-        return secondaryMedia;
-    }
-
-    /**
      * Checks whether the remote participant is streaming secondary audio (i.e. an arbitrary content with audio). If
      * both this method and {@link Participant#isStreamingSecondaryVideo() isStreamingSecondaryVideo} return `false`
      * then the participant is not streaming secondary media stream at all.
@@ -243,7 +214,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary audio or not.
      */
     public boolean isStreamingSecondaryAudio() {
-        return secondaryMedia.isAudio();
+        return secondarySubscription.isReceivingAudio();
     }
 
     /**
@@ -254,7 +225,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary video or not.
      */
     public boolean isStreamingSecondaryVideo() {
-        return secondaryMedia.isVideo();
+        return secondarySubscription.isReceivingVideo();
     }
 
     /**
@@ -267,15 +238,6 @@ public class Participant {
      * @return The secondary media stream of the remote participant.
      */
     public MediaStream getSecondaryMediaStream() {
-        return secondaryMediaStream;
-    }
-
-    /**
-     * @deprecated Use {@link #getSecondaryMediaStream()} instead.
-     */
-    @Deprecated
-    public MediaStream getSecondaryMediaStream(StreamingMode mode) {
-        secondaryMediaStream.setMode(MediaStreamMode.of(mode.isAudio(), mode.isVideo()));
         return secondaryMediaStream;
     }
 
@@ -301,18 +263,18 @@ public class Participant {
                 context.fireOnParticipantLayoutChanged(this);
             }
         }
-        ParticipantMedia media = ParticipantMedia.fromDTO(dto.getJSONObject("media"));
-        if (!Objects.equals(this.media, media)) {
-            this.media = media;
-            this.subscription.setConstraints(media.isAudio(), media.isVideo());
+        JSONObject media = dto.getJSONObject("media");
+        if (subscription.isReceivingAudio() != media.getBoolean("audio") || subscription.isReceivingVideo() != media.getBoolean("video")) {
+            subscription.setReceivingAudio(media.getBoolean("audio"));
+            subscription.setReceivingVideo(media.getBoolean("video"));
             if (fire) {
                 context.fireOnParticipantMediaChanged(this);
             }
         }
-        ParticipantMedia secondaryMedia = ParticipantMedia.fromDTO(dto.getJSONObject("secondaryMedia"));
-        if (!Objects.equals(this.secondaryMedia, secondaryMedia)) {
-            this.secondaryMedia = secondaryMedia;
-            this.secondarySubscription.setConstraints(secondaryMedia.isAudio(), secondaryMedia.isVideo());
+        JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
+        if (secondarySubscription.isReceivingAudio() != secondaryMedia.getBoolean("audio") || secondarySubscription.isReceivingVideo() != secondaryMedia.getBoolean("video")) {
+            secondarySubscription.setReceivingAudio(secondaryMedia.getBoolean("audio"));
+            secondarySubscription.setReceivingVideo(secondaryMedia.getBoolean("video"));
             if (fire) {
                 context.fireOnParticipantSecondaryMediaChanged(this);
             }

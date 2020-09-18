@@ -57,14 +57,6 @@ import java.util.Set;
 @MainThread
 public class MediaStream {
 
-    /**
-     * @deprecated Use {@link MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier)} instead.
-     */
-    @Deprecated
-    public static MediaStream of(Microphone microphone, Camera camera) {
-        return MindSDK.createMediaStream(microphone, camera);
-    }
-
     private final Map<MediaStreamAudioConsumer, Double> audioConsumers = new HashMap<>();
     private final Set<MediaStreamVideoConsumer> videoConsumers = new HashSet<>();
 
@@ -77,17 +69,11 @@ public class MediaStream {
     private MediaStreamAudioStatistics audioStatistics;
     private MediaStreamVideoStatistics videoStatistics;
 
-    private boolean audioMuted;
-    private boolean videoMuted;
-
-    private MediaStreamMode mode;
-
     MediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
         this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
         this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
-        this.mode = MediaStreamMode.AUDIO_AND_VIDEO;
     }
 
     /**
@@ -112,92 +98,10 @@ public class MediaStream {
         return videoStatistics;
     }
 
-    /**
-     * @deprecated
-     */
-    @Deprecated
-    public MediaStreamMode getMode() {
-        return mode;
-    }
-
-    /**
-     * @deprecated Now SDK enables and disalbes tracks in all remote streams on its own automatically. To enable disable tracks in local streams you should use `acquire` and `release` methods of corresponding supplier.
-     */
-    @Deprecated
-    public void setMode(MediaStreamMode mode) {
-        if (this.mode != mode) {
-            this.mode = mode;
-            if (audioConsumers.size() > 0) {
-                if (audioSupplier != null) {
-                    if (mode.isStreamingAudio()) {
-                        audioSupplier.addAudioConsumer(this);
-                    } else {
-                        audioSupplier.removeAudioConsumer(this);
-                    }
-                }
-            }
-            if (videoConsumers.size() > 0) {
-                if (videoSupplier != null) {
-                    if (mode.isStreamingVideo()) {
-                        videoSupplier.addVideoConsumer(this);
-                    } else {
-                        videoSupplier.removeVideoConsumer(this);
-                    }
-                }
-            }
-
-        }
-    }
-
-    /**
-     * @deprecated The corresponding {@link MediaStreamAudioSupplier} should control audio of the media stream instead.
-     */
-    @Deprecated
-    public boolean isAudioMuted() {
-        return audioMuted;
-    }
-
-    /**
-     * @deprecated Use `release and `acquire` methods of corresponding {@link MediaStreamAudioSupplier} instead.
-     */
-    @Deprecated
-    public void setAudioMuted(boolean audioMuted) {
-        this.audioMuted = audioMuted;
-        if (audioTrack != null) {
-            audioTrack.setEnabled(!audioMuted);
-        }
-    }
-
-    /**
-     * @deprecated The corresponding {@link MediaStreamVideoSupplier} should control video of the media stream instead.
-     */
-    @Deprecated
-    public boolean isVideoMuted() {
-        return videoMuted;
-    }
-
-    /**
-     * @deprecated Use `release and `acquire` methods of corresponding {@link MediaStreamVideoSupplier} instead.
-     */
-    @Deprecated
-    public void setVideoMuted(boolean videoMuted) {
-        this.videoMuted = videoMuted;
-        if (videoTrack != null) {
-            videoTrack.setEnabled(!videoMuted);
-        }
-    }
-
-    /**
-     * @deprecated There is no need to close MediaStream explicitly anymore because now it is closed automatically when the last consumer stops consuming the MediaStream.
-     */
-    @Deprecated
-    public void close() {}
-
     void onAudioTrack(AudioTrack audioTrack) {
         if (this.audioTrack != audioTrack) {
             this.audioTrack = audioTrack;
             if (this.audioTrack != null) {
-                this.audioTrack.setEnabled(!audioMuted);
                 applyVolume();
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
@@ -212,9 +116,6 @@ public class MediaStream {
     void onVideoTrack(VideoTrack videoTrack) {
         if (this.videoTrack != videoTrack) {
             this.videoTrack = videoTrack;
-            if (this.videoTrack != null) {
-                this.videoTrack.setEnabled(!videoMuted);
-            }
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
                 consumer.onVideoTrack(videoTrack);
                 if (videoTrack == null && consumer instanceof WebRtcPublication) {
@@ -238,7 +139,7 @@ public class MediaStream {
 
     void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {
         if (audioConsumers.put(consumer, volume) == null) {
-            if (audioConsumers.size() == 1 && audioSupplier != null && mode.isStreamingAudio()) {
+            if (audioConsumers.size() == 1 && audioSupplier != null) {
                 audioSupplier.addAudioConsumer(this);
             } else {
                 consumer.onAudioTrack(audioTrack);
@@ -263,7 +164,7 @@ public class MediaStream {
 
     void addVideoConsumer(MediaStreamVideoConsumer consumer) {
         if (videoConsumers.add(consumer)) {
-            if (videoConsumers.size() == 1 && videoSupplier != null && mode.isStreamingVideo()) {
+            if (videoConsumers.size() == 1 && videoSupplier != null) {
                 videoSupplier.addVideoConsumer(this);
             } else {
                 consumer.onVideoTrack(videoTrack);

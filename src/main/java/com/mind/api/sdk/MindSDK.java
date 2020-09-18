@@ -1,7 +1,6 @@
 package com.mind.api.sdk;
 
 import android.app.Application;
-import android.hardware.camera2.CameraCharacteristics;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.DefaultVideoDecoderFactory;
@@ -45,7 +44,6 @@ public class MindSDK {
     private static PeerConnectionFactory peerConnectionFactory;
     private static Microphone microphone;
     private static Camera camera;
-    private static MediaDeviceRegistry mediaDeviceRegistry;
 
     private MindSDK() {}
 
@@ -53,7 +51,7 @@ public class MindSDK {
      * Initializes Mind Android SDK. The initialization should be completed only once before calling any other method
      * of the MindSDK class.
      */
-    public static synchronized void initialize(Application application) {
+    public static void initialize(Application application) {
         if (MindSDK.application == null) {
             MindSDK.application = application;
         }
@@ -72,24 +70,11 @@ public class MindSDK {
                                                                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
         }
         if (microphone == null) {
-            microphone = new Microphone(application, peerConnectionFactory, false);
+            microphone = new Microphone(application, peerConnectionFactory);
         }
         if (camera == null) {
             camera = new Camera(application, peerConnectionFactory, eglBaseContext);
         }
-        if (mediaDeviceRegistry == null) {
-            mediaDeviceRegistry = new MediaDeviceRegistry(new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_FRONT),
-                                                          new Camera(application, peerConnectionFactory, eglBaseContext, CameraCharacteristics.LENS_FACING_BACK),
-                                                          new Microphone(application, peerConnectionFactory, true));
-        }
-    }
-
-    /**
-     * @deprecated Use {@link #initialize(Application)} instead.
-     */
-    @Deprecated
-    public static synchronized void prepare(Application application) {
-        initialize(application);
     }
 
     /**
@@ -97,7 +82,7 @@ public class MindSDK {
      *
      * @return The microphone of the Android device.
      */
-    public synchronized static Microphone getMicrophone() {
+    public static Microphone getMicrophone() {
         return microphone;
     }
 
@@ -106,7 +91,7 @@ public class MindSDK {
      *
      * @return The camera of the Android device.
      */
-    public synchronized static Camera getCamera() {
+    public static Camera getCamera() {
         return camera;
     }
 
@@ -122,9 +107,9 @@ public class MindSDK {
      *
      * @return The created media stream.
      */
-    public synchronized static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
+    public static MediaStream createMediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         if (audioSupplier == null && videoSupplier == null) {
-            throw new Error("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
+            throw new IllegalArgumentException("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
         }
         return new MediaStream(audioSupplier, videoSupplier);
     }
@@ -143,7 +128,10 @@ public class MindSDK {
      *         exception.
      */
     public static CompletableFuture<Conference> join(String uri, String token, ConferenceListener listener) {
-        Conference conference = new Conference(uri, listener);
+        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
+            throw new IllegalArgumentException("Conference URI is malformed");
+        }
+        Conference conference = new Conference(uri, listener != null ? listener : new ConferenceListener(){});
         return conference.join(token).thenApply(me -> conference);
     }
 
@@ -158,40 +146,13 @@ public class MindSDK {
         conference.exit();
     }
 
-    /**
-     * @deprecated Use {@link #getCamera()} and {@link #getMicrophone()} directly instead.
-     */
-    @Deprecated
-    public static synchronized MediaDeviceRegistry getMediaDeviceRegistry() {
-        return mediaDeviceRegistry;
-    }
-
-    /**
-     * @deprecated There is no need to call this method anymore.
-     */
-    @Deprecated
-    public static synchronized void release() {
-        if (MindSDK.application != null) {
-            mediaDeviceRegistry = null;
-            camera = null;
-            microphone = null;
-            peerConnectionFactory.dispose();
-            peerConnectionFactory = null;
-            eglBase.release();
-            eglBase = null;
-            audioDeviceModule.release();
-            audioDeviceModule = null;
-            MindSDK.application = null;
-        }
-    }
-
-    static synchronized PeerConnection createPeerConnection(Observer observer) {
+    static PeerConnection createPeerConnection(Observer observer) {
         PeerConnection.RTCConfiguration configuration = new PeerConnection.RTCConfiguration(Collections.emptyList());
         configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
         return peerConnectionFactory.createPeerConnection(configuration, observer);
     }
 
-    static synchronized EglBase.Context getEglBaseContext() {
+    static EglBase.Context getEglBaseContext() {
         return eglBaseContext;
     }
 
