@@ -3,6 +3,7 @@ package com.mind.api.sdk;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
@@ -19,30 +20,51 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 class ConferenceContext {
 
+    private static final String LOGGER_TAG = "MindSDK";
+
     // Thread-Safety: immutable references to thread-safe objects
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
     private final String conferenceURI;
+    private final String token;
     private final ConferenceListener listener;
 
     // Thread-Safety: accessed on the main thread only
-    private volatile OkHttpClient httpClient;
+    private OkHttpClient httpClient;
     private boolean destroyed;
 
+    private ConferenceWebSocket ws;
+    private int recoveryDelay;
+    private Future<?> recoveryFuture;
+
+    private Conference conference;
+
+    private final List<String> notifications;
+
     @MainThread
-    ConferenceContext(String conferenceURI, ConferenceListener listener) {
-        this.conferenceURI = conferenceURI;
+    ConferenceContext(String conferenceURI, String token, ConferenceListener listener) {
+        this.conferenceURI = conferenceURI.replaceFirst("/+$", "");
+        this.token = token;
         this.listener = listener;
         this.destroyed = true;
+        this.notifications = new LinkedList<>();
     }
 
     @MainThread
@@ -56,8 +78,12 @@ class ConferenceContext {
         return conferenceURI.split("/")[4];
     }
 
+    String getRecordingURL() {
+        return conferenceURI + "/recording?access_token=" + token;
+    }
+
     @MainThread
-    void prepare(String token) {
+    CompletableFuture<Conference> prepare() {
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).addHeader("Mind-SDK", "Mind Android SDK " + BuildConfig.VERSION_NAME).addHeader("User-Agent", "Android " + Build.VERSION.SDK_INT).build()));
         // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
         // key exchange algorithm (see https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
@@ -69,10 +95,102 @@ class ConferenceContext {
         }
         httpClient = httpClientBuilder.build();
         destroyed = false;
+        final CompletableFuture<Conference> result = new CompletableFuture<>();
+        final AtomicBoolean joined = new AtomicBoolean();
+        Consumer<Throwable> recover = (exception) -> {
+            if (joined.get()) {
+                Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
+                notifications.clear();
+                recoveryFuture = scheduleOnMainThread(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
+                recoveryDelay = Math.min(recoveryDelay + 1, 10);
+            } else {
+                result.completeExceptionally(exception);
+            }
+        };
+        ws = new ConferenceWebSocket(this) {
+
+            @Override
+            public void onOpened() {
+                Log.d(LOGGER_TAG, "Participant session opened");
+                newHttpGet("/?detailed=true").thenAccept((responseDTO) -> {
+                    try {
+                        if (conference == null) {
+                            conference = Conference.fromDTO(ConferenceContext.this, responseDTO);
+                        } else {
+                            updateEntireModel(responseDTO);
+                        }
+                        recoveryDelay = 0;
+                        if (!joined.get()) {
+                            joined.set(true);
+                            result.complete(conference);
+                            processNotifications();
+                        }
+                    }
+                    catch (Exception exception) {
+                        recover.accept(exception);
+                    }
+                }).exceptionally((exception) -> {
+                    recover.accept(exception);
+                    return null;
+                });
+            }
+
+            @Override
+            public void onMessageReceived(String notification) {
+                notifications.add(notification);
+                if (joined.get()) {
+                    processNotifications();
+                }
+            }
+
+            @Override
+            public void onStagnated() {
+                Log.w(LOGGER_TAG, "Participant session stagnated");
+            }
+
+            @Override
+            public void onRecovered() {
+                Log.w(LOGGER_TAG, "Participant session recovered");
+            }
+
+            @Override
+            public void onClosed(int code) {
+                switch (code) {
+                    case 4000:
+                        notifications.add("{\"type\":\"deleted\",\"location\":\"/\"}");
+                        if (joined.get()) {
+                            processNotifications();
+                        }
+                        break;
+                    case 4001:
+                        notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+                        if (joined.get()) {
+                            processNotifications();
+                        }
+                        break;
+                    default:
+                        recover.accept(new IOException("WebSocket closed: " + code));
+                }
+            }
+
+        };
+        ws.open();
+        return result;
     }
 
     @MainThread
     void destroy() {
+        if (recoveryFuture != null) {
+            recoveryFuture.cancel(false);
+            recoveryFuture = null;
+        }
+        if (conference != null) {
+            conference.destroy();
+        }
+        if (ws != null) {
+            ws.close();
+            ws = null;
+        }
         destroyed = true;
     }
 
@@ -361,6 +479,107 @@ class ConferenceContext {
     @MainThread
     void fireOnMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
         listener.onMeReceivedMessageFromParticipant(me, message, participant);
+    }
+
+    private void updateEntireModel(JSONObject dto) throws JSONException {
+        updateModelItem("/", dto);
+        JSONArray participantDTOs = dto.getJSONArray("participants");
+        // Build a set of IDs of online participants
+        Set<String> onlineParticipantIDs = new HashSet<>();
+        for (int i = 0; i < participantDTOs.length(); i++) {
+            JSONObject participantDTO = participantDTOs.getJSONObject(i);
+            if (participantDTO.getBoolean("online")) {
+                onlineParticipantIDs.add(participantDTO.getString("id"));
+            }
+        }
+        // Remove missing and offline participants
+        List<Participant> participants = conference.getParticipants();
+        for (int i = participants.size() - 1; i >= 0; i--) {
+            if (!onlineParticipantIDs.contains(participants.get(i).getId())) {
+                deleteModelItem("/participants/" + participants.get(i).getId());
+            }
+        }
+        // Update existent participants and add new participants
+        for (int i = 0; i < participantDTOs.length(); i++) {
+            JSONObject participantDTO = participantDTOs.getJSONObject(i);
+            if (participantDTO.getBoolean("online")) {
+                Participant participant = conference.getParticipantById(participantDTO.getString("id"));
+                if (participant != null) {
+                    updateModelItem("/participants/" + participantDTO.getString("id"), participantDTO);
+                } else {
+                    createModelItem("/participants/" + participantDTO.getString("id"), participantDTO);
+                }
+            }
+        }
+    }
+
+    private void createModelItem(String location, JSONObject dto) throws JSONException {
+        if (location.startsWith("/participants/")) {
+            if (dto.getBoolean("online")) {
+                Participant participant = Participant.fromDTO(this, dto);
+                conference.addParticipant(participant);
+            }
+        } else if (location.startsWith("/messages/")) {
+            String sentBy = dto.getString("sentBy");
+            if (Objects.equals(sentBy, getApplicationId())) {
+                fireOnMeReceivedMessageFromApplication(conference.getMe(), dto.getString("text"));
+            } else {
+                fireOnMeReceivedMessageFromParticipant(conference.getMe(), dto.getString("text"), conference.getParticipantById(sentBy));
+            }
+        }
+    }
+
+    private void updateModelItem(String location, JSONObject dto) throws JSONException {
+        if (location.equals("/")) {
+            conference.update(dto);
+        } else if (location.startsWith("/participants/")) {
+            if (dto.getBoolean("online")) {
+                Participant participant = conference.getParticipantById(location.substring("/participants/".length()));
+                if (participant != null) {
+                    participant.update(dto);
+                } else {
+                    createModelItem(location, dto);
+                }
+            } else {
+                deleteModelItem(location);
+            }
+        }
+    }
+
+    private void deleteModelItem(String location) {
+        if (location.equals("/")) {
+            fireOnConferenceEnded(conference);
+            MindSDK.exit(conference);
+        } else if (location.startsWith("/participants/me")) {
+            fireOnMeExpelled(conference.getMe());
+            MindSDK.exit(conference);
+        } else if (location.startsWith("/participants/")) {
+            Participant participant = conference.getParticipantById(location.substring("/participants/".length()));
+            conference.removeParticipant(participant);
+        }
+    }
+
+    private void processNotifications() {
+        for (String notification : notifications) {
+            try {
+                JSONObject json = new JSONObject(notification);
+                switch (json.getString("type")) {
+                    case "created":
+                        createModelItem(json.getString("location"), json.getJSONObject("resource"));
+                        break;
+                    case "updated":
+                        updateModelItem(json.getString("location"), json.getJSONObject("resource"));
+                        break;
+                    case "deleted":
+                        deleteModelItem(json.getString("location"));
+                        break;
+                }
+            }
+            catch (JSONException exception) {
+                Log.w(LOGGER_TAG, "Can't parse notification `" + notification + "`", exception);
+            }
+        }
+        notifications.clear();
     }
 
 }

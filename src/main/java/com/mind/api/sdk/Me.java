@@ -301,27 +301,21 @@ public class Me extends Participant {
     }
 
     @Override
-    void update(JSONObject dto, boolean fire) throws JSONException {
+    void update(JSONObject dto) throws JSONException {
         String name = dto.getString("name");
         if (!Objects.equals(this.name, name)) {
             this.name = name;
-            if (fire) {
-                context.fireOnMeNameChanged(this);
-            }
+            context.fireOnMeNameChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {
             this.role = role;
-            if (fire) {
-                context.fireOnMeRoleChanged(this);
-            }
+            context.fireOnMeRoleChanged(this);
         }
         ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
         if (this.layout != layout) {
             this.layout = layout;
-            if (fire) {
-                context.fireOnMeLayoutChanged(this);
-            }
+            context.fireOnMeLayoutChanged(this);
         }
     }
 

@@ -241,43 +241,33 @@ public class Participant {
         return secondaryMediaStream;
     }
 
-    void update(JSONObject dto, boolean fire) throws JSONException {
+    void update(JSONObject dto) throws JSONException {
         String name = dto.getString("name");
         if (!Objects.equals(this.name, name)) {
             this.name = name;
-            if (fire) {
-                context.fireOnParticipantNameChanged(this);
-            }
+            context.fireOnParticipantNameChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {
             this.role = role;
-            if (fire) {
-                context.fireOnParticipantRoleChanged(this);
-            }
+            context.fireOnParticipantRoleChanged(this);
         }
         ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
         if (this.layout != layout) {
             this.layout = layout;
-            if (fire) {
-                context.fireOnParticipantLayoutChanged(this);
-            }
+            context.fireOnParticipantLayoutChanged(this);
         }
         JSONObject media = dto.getJSONObject("media");
         if (subscription.isReceivingAudio() != media.getBoolean("audio") || subscription.isReceivingVideo() != media.getBoolean("video")) {
             subscription.setReceivingAudio(media.getBoolean("audio"));
             subscription.setReceivingVideo(media.getBoolean("video"));
-            if (fire) {
-                context.fireOnParticipantMediaChanged(this);
-            }
+            context.fireOnParticipantMediaChanged(this);
         }
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
         if (secondarySubscription.isReceivingAudio() != secondaryMedia.getBoolean("audio") || secondarySubscription.isReceivingVideo() != secondaryMedia.getBoolean("video")) {
             secondarySubscription.setReceivingAudio(secondaryMedia.getBoolean("audio"));
             secondarySubscription.setReceivingVideo(secondaryMedia.getBoolean("video"));
-            if (fire) {
-                context.fireOnParticipantSecondaryMediaChanged(this);
-            }
+            context.fireOnParticipantSecondaryMediaChanged(this);
         }
     }
 

@@ -13,6 +13,8 @@ import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join(String,
@@ -36,6 +38,8 @@ import java.util.Collections;
  */
 @MainThread
 public class MindSDK {
+
+    private static final Map<Conference, ConferenceContext> contexts = new HashMap<>();
 
     private static Application application;
     private static AudioDeviceModule audioDeviceModule;
@@ -131,8 +135,11 @@ public class MindSDK {
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
-        Conference conference = new Conference(uri, listener != null ? listener : new ConferenceListener(){});
-        return conference.join(token).thenApply(me -> conference);
+        ConferenceContext context = new ConferenceContext(uri, token, listener != null ? listener : new ConferenceListener(){});
+        return context.prepare().thenApply(conference -> {
+            contexts.put(conference, context);
+            return conference;
+        });
     }
 
     /**
@@ -143,7 +150,10 @@ public class MindSDK {
      * @param conference The conference which we are leaving.
      */
     public static void exit(Conference conference) {
-        conference.exit();
+        ConferenceContext context = contexts.remove(conference);
+        if (context != null) {
+            context.destroy();
+        }
     }
 
     static PeerConnection createPeerConnection(Observer observer) {
