@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-class ConferenceContext {
+class ConferenceSession {
 
     private static final String LOGGER_TAG = "MindSDK";
 
@@ -59,7 +59,7 @@ class ConferenceContext {
     private final List<String> notifications;
 
     @MainThread
-    ConferenceContext(String conferenceURI, String token, ConferenceListener listener) {
+    ConferenceSession(String conferenceURI, String token, ConferenceListener listener) {
         this.conferenceURI = conferenceURI.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
@@ -99,7 +99,7 @@ class ConferenceContext {
         final AtomicBoolean joined = new AtomicBoolean();
         Consumer<Throwable> recover = (exception) -> {
             if (joined.get()) {
-                Log.w(LOGGER_TAG, "Participant session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
+                Log.w(LOGGER_TAG, "Conference session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
                 notifications.clear();
                 recoveryFuture = scheduleOnMainThread(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
                 recoveryDelay = Math.min(recoveryDelay + 1, 10);
@@ -111,11 +111,11 @@ class ConferenceContext {
 
             @Override
             public void onOpened() {
-                Log.d(LOGGER_TAG, "Participant session opened");
+                Log.d(LOGGER_TAG, "Conference session opened");
                 newHttpGet("/?detailed=true").thenAccept((responseDTO) -> {
                     try {
                         if (conference == null) {
-                            conference = Conference.fromDTO(ConferenceContext.this, responseDTO);
+                            conference = Conference.fromDTO(ConferenceSession.this, responseDTO);
                         } else {
                             updateEntireModel(responseDTO);
                         }
@@ -145,12 +145,12 @@ class ConferenceContext {
 
             @Override
             public void onStagnated() {
-                Log.w(LOGGER_TAG, "Participant session stagnated");
+                Log.w(LOGGER_TAG, "Conference session stagnated");
             }
 
             @Override
             public void onRecovered() {
-                Log.w(LOGGER_TAG, "Participant session recovered");
+                Log.w(LOGGER_TAG, "Conference session recovered");
             }
 
             @Override

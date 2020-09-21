@@ -32,14 +32,14 @@ import java.util.Objects;
 @MainThread
 public class Participant {
 
-    static Participant fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
+    static Participant fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
         JSONObject media = dto.getJSONObject("media");
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        return new Participant(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
+        return new Participant(session, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
-    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
-    final ConferenceContext context;
+    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
+    final ConferenceSession session;
 
     // Thread-Safety: immutable references to thread-safe objects
     private final WebRtcSubscription subscription;
@@ -53,15 +53,15 @@ public class Participant {
     ParticipantRole role;
     ConferenceLayout layout;
 
-    Participant(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
-        this.context = context;
+    Participant(ConferenceSession session, String id, String name, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
+        this.session = session;
         this.id = id;
         this.name = name;
         this.role = role;
         this.layout = layout;
-        this.subscription = new WebRtcSubscription(context, "/participants/" + id + "/media", audio, video);
+        this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media", audio, video);
         this.mediaStream = new MediaStream(subscription, subscription);
-        this.secondarySubscription = new WebRtcSubscription(context, "/participants/" + id + "/secondaryMedia", secondaryAudio, secondaryVideo);
+        this.secondarySubscription = new WebRtcSubscription(session, "/participants/" + id + "/secondaryMedia", secondaryAudio, secondaryVideo);
         this.secondaryMediaStream = new MediaStream(secondarySubscription, secondarySubscription);
     }
 
@@ -98,7 +98,7 @@ public class Participant {
     public CompletableFuture<Void> setName(String name) {
         try {
             JSONObject requestDTO = new JSONObject().put("name", name);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
+            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.name = name;
             });
         } catch (JSONException exception) {
@@ -130,7 +130,7 @@ public class Participant {
     public CompletableFuture<Void> setRole(ParticipantRole role) {
         try {
             JSONObject requestDTO = new JSONObject().put("role", role);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
+            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.role = role;
             });
         } catch (JSONException exception) {
@@ -163,7 +163,7 @@ public class Participant {
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
         try {
             JSONObject requestDTO = new JSONObject().put("layout", layout);
-            return context.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
+            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.layout = layout;
             });
         } catch (JSONException exception) {
@@ -245,29 +245,29 @@ public class Participant {
         String name = dto.getString("name");
         if (!Objects.equals(this.name, name)) {
             this.name = name;
-            context.fireOnParticipantNameChanged(this);
+            session.fireOnParticipantNameChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {
             this.role = role;
-            context.fireOnParticipantRoleChanged(this);
+            session.fireOnParticipantRoleChanged(this);
         }
         ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
         if (this.layout != layout) {
             this.layout = layout;
-            context.fireOnParticipantLayoutChanged(this);
+            session.fireOnParticipantLayoutChanged(this);
         }
         JSONObject media = dto.getJSONObject("media");
         if (subscription.isReceivingAudio() != media.getBoolean("audio") || subscription.isReceivingVideo() != media.getBoolean("video")) {
             subscription.setReceivingAudio(media.getBoolean("audio"));
             subscription.setReceivingVideo(media.getBoolean("video"));
-            context.fireOnParticipantMediaChanged(this);
+            session.fireOnParticipantMediaChanged(this);
         }
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
         if (secondarySubscription.isReceivingAudio() != secondaryMedia.getBoolean("audio") || secondarySubscription.isReceivingVideo() != secondaryMedia.getBoolean("video")) {
             secondarySubscription.setReceivingAudio(secondaryMedia.getBoolean("audio"));
             secondarySubscription.setReceivingVideo(secondaryMedia.getBoolean("video"));
-            context.fireOnParticipantSecondaryMediaChanged(this);
+            session.fireOnParticipantSecondaryMediaChanged(this);
         }
     }
 

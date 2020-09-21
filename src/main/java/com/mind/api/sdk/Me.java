@@ -45,14 +45,14 @@ public class Me extends Participant {
     private final WebRtcPublication publication;
     private final WebRtcPublication secondaryPublication;
 
-    static Me fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
-        return new Me(context, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
+    static Me fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
+        return new Me(session, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
     }
 
-    private Me(ConferenceContext context, String id, String name, ParticipantRole role, ConferenceLayout layout) {
-        super(context, id, name, role, layout, false, false, false, false);
-        this.publication = new WebRtcPublication(context, "/participants/" + id + "/media");
-        this.secondaryPublication = new WebRtcPublication(context, "/participants/" + id + "/secondaryMedia");
+    private Me(ConferenceSession session, String id, String name, ParticipantRole role, ConferenceLayout layout) {
+        super(session, id, name, role, layout, false, false, false, false);
+        this.publication = new WebRtcPublication(session, "/participants/" + id + "/media");
+        this.secondaryPublication = new WebRtcPublication(session, "/participants/" + id + "/secondaryMedia");
     }
 
     /**
@@ -255,8 +255,8 @@ public class Me extends Participant {
      */
     public CompletableFuture<Void> sendMessageToApplication(String message) {
         try {
-            JSONObject requestDTO = new JSONObject().put("sendTo", context.getApplicationId()).put("text", message).put("persistent", false);
-            return context.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
+            JSONObject requestDTO = new JSONObject().put("sendTo", session.getApplicationId()).put("text", message).put("persistent", false);
+            return session.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -275,7 +275,7 @@ public class Me extends Participant {
     public CompletableFuture<Void> sendMessageToParticipant(String message, Participant participant) {
         try {
             JSONObject requestDTO = new JSONObject().put("sendTo", participant.getId()).put("text", message).put("persistent", false);
-            return context.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
+            return session.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -293,8 +293,8 @@ public class Me extends Participant {
      */
     public CompletableFuture<Void> sendMessageToAll(String message) {
         try {
-            JSONObject requestDTO = new JSONObject().put("sendTo", context.getConferenceId()).put("text", message).put("persistent", false);
-            return context.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
+            JSONObject requestDTO = new JSONObject().put("sendTo", session.getConferenceId()).put("text", message).put("persistent", false);
+            return session.newHttpPost("/messages", requestDTO).thenAccept((responseDTO) -> {});
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
@@ -305,17 +305,17 @@ public class Me extends Participant {
         String name = dto.getString("name");
         if (!Objects.equals(this.name, name)) {
             this.name = name;
-            context.fireOnMeNameChanged(this);
+            session.fireOnMeNameChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {
             this.role = role;
-            context.fireOnMeRoleChanged(this);
+            session.fireOnMeRoleChanged(this);
         }
         ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
         if (this.layout != layout) {
             this.layout = layout;
-            context.fireOnMeLayoutChanged(this);
+            session.fireOnMeLayoutChanged(this);
         }
     }
 

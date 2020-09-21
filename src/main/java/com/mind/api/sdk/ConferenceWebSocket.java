@@ -12,16 +12,16 @@ import java.util.concurrent.TimeUnit;
 @MainThread
 class ConferenceWebSocket {
 
-    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceContext context;
+    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
+    private final ConferenceSession session;
 
     // Thread-Safety: accessed on the main thread only
     private WebSocket ws;
     private Future<?> pingFuture;
     private boolean stagnated;
 
-    ConferenceWebSocket(ConferenceContext context) {
-        this.context = context;
+    ConferenceWebSocket(ConferenceSession session) {
+        this.session = session;
     }
 
     void onOpened() {}
@@ -36,11 +36,11 @@ class ConferenceWebSocket {
 
     void open() {
         close(false);
-        ws = context.newWebSocket(new WebSocketListener() {
+        ws = session.newWebSocket(new WebSocketListener() {
 
             @Override
             public void onOpen(WebSocket ws, Response response) {
-                context.executeOnMainThread(() -> {
+                session.executeOnMainThread(() -> {
                     if (ConferenceWebSocket.this.ws == ws) {
                         onMessage(ws, "pong");
                         ConferenceWebSocket.this.onOpened();
@@ -50,7 +50,7 @@ class ConferenceWebSocket {
 
             @Override
             public void onMessage(WebSocket ws, String text) {
-                context.executeOnMainThread(() -> {
+                session.executeOnMainThread(() -> {
                     if (ConferenceWebSocket.this.ws == ws) {
                         if (stagnated) {
                             stagnated = false;
@@ -59,9 +59,9 @@ class ConferenceWebSocket {
                         if (pingFuture != null) {
                             pingFuture.cancel(false);
                         }
-                        pingFuture = context.scheduleOnMainThread(() -> {
+                        pingFuture = session.scheduleOnMainThread(() -> {
                             ws.send("ping");
-                            pingFuture = context.scheduleOnMainThread(() -> {
+                            pingFuture = session.scheduleOnMainThread(() -> {
                                 stagnated = true;
                                 ConferenceWebSocket.this.onStagnated();
                             }, 5, TimeUnit.SECONDS);
@@ -75,7 +75,7 @@ class ConferenceWebSocket {
 
             @Override
             public void onClosing(WebSocket ws, int code, String reason) {
-                context.executeOnMainThread(() -> {
+                session.executeOnMainThread(() -> {
                     if (ConferenceWebSocket.this.ws == ws) {
                         close(false);
                         ConferenceWebSocket.this.onClosed(code);
@@ -85,7 +85,7 @@ class ConferenceWebSocket {
 
             @Override
             public void onFailure(WebSocket ws, Throwable exception, Response response) {
-                context.executeOnMainThread(() -> {
+                session.executeOnMainThread(() -> {
                     if (ConferenceWebSocket.this.ws == ws) {
                         close(false);
                         ConferenceWebSocket.this.onClosed(1006);

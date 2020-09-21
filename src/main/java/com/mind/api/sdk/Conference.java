@@ -35,22 +35,22 @@ import java.util.Objects;
 @MainThread
 public class Conference {
 
-    static Conference fromDTO(ConferenceContext context, JSONObject dto) throws JSONException {
+    static Conference fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
         JSONArray participantDTOs = dto.getJSONArray("participants");
-        Me me = Me.fromDTO(context, participantDTOs.getJSONObject(0));
+        Me me = Me.fromDTO(session, participantDTOs.getJSONObject(0));
         List<Participant> participants = new ArrayList<>();
         for (int i = 1; i < participantDTOs.length(); i++) {
             JSONObject participantDTO = participantDTOs.getJSONObject(i);
             if (participantDTO.getBoolean("online")) {
-                Participant participant = Participant.fromDTO(context, participantDTO);
+                Participant participant = Participant.fromDTO(session, participantDTO);
                 participants.add(participant);
             }
         }
-        return new Conference(context, dto.getString("id"), dto.getString("name"), dto.getJSONObject("recording").getBoolean("started"), me, participants);
+        return new Conference(session, dto.getString("id"), dto.getString("name"), dto.getJSONObject("recording").getBoolean("started"), me, participants);
     }
 
-    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceContext context;
+    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
+    private final ConferenceSession session;
 
     // Thread-Safety: accessed on the main thread only
     private final String id;
@@ -62,14 +62,14 @@ public class Conference {
     private final MediaStream mediaStream;
     private final Map<String, Participant> index;
 
-    Conference(ConferenceContext context, String id, String name, boolean recordingStarted, Me me, List<Participant> participants) {
-        this.context = context;
+    Conference(ConferenceSession session, String id, String name, boolean recordingStarted, Me me, List<Participant> participants) {
+        this.session = session;
         this.id = id;
         this.name = name;
         this.recordingStarted = recordingStarted;
         this.me = me;
         this.participants = participants;
-        this.subscription = new WebRtcSubscription(context, "/media", true, true);
+        this.subscription = new WebRtcSubscription(session, "/media", true, true);
         this.mediaStream = new MediaStream(this.subscription, this.subscription);
         this.index = new HashMap<>();
         this.index.put(me.getId(), me);
@@ -111,7 +111,7 @@ public class Conference {
     public CompletableFuture<Void> setName(String name) {
         try {
             JSONObject requestDTO = new JSONObject().put("name", name);
-            return context.newHttpPatch("/", requestDTO).thenAccept((responseDTO) -> {
+            return session.newHttpPatch("/", requestDTO).thenAccept((responseDTO) -> {
                 Conference.this.name = name;
             });
         } catch (JSONException exception) {
@@ -166,7 +166,7 @@ public class Conference {
      */
     public CompletableFuture<Void> startRecording() {
         JSONObject requestDTO = new JSONObject();
-        return context.newHttpPost("/recording/start", requestDTO).thenAccept((responseDTO) -> {
+        return session.newHttpPost("/recording/start", requestDTO).thenAccept((responseDTO) -> {
             recordingStarted = true;
         });
     }
@@ -181,7 +181,7 @@ public class Conference {
      */
     public CompletableFuture<Void> stopRecording() {
         JSONObject requestDTO = new JSONObject();
-        return context.newHttpPost("/recording/stop", requestDTO).thenAccept((responseDTO) -> {
+        return session.newHttpPost("/recording/stop", requestDTO).thenAccept((responseDTO) -> {
             recordingStarted = false;
         });
     }
@@ -193,7 +193,7 @@ public class Conference {
      * @return The URL for downloading the recording of the conference.
      */
     public String getRecordingURL() {
-        return context.getRecordingURL();
+        return session.getRecordingURL();
     }
 
     /**
@@ -211,28 +211,28 @@ public class Conference {
     void addParticipant(Participant participant) {
         if (index.put(participant.getId(), participant) == null) {
             participants.add(participant);
-            context.fireOnParticipantJoined(participant);
+            session.fireOnParticipantJoined(participant);
         }
     }
 
     void removeParticipant(Participant participant) {
         if (index.remove(participant.getId()) != null) {
             participants.remove(participant);
-            context.fireOnParticipantExited(participant);
+            session.fireOnParticipantExited(participant);
         }
     }
 
     void update(JSONObject dto) throws JSONException {
         if (!Objects.equals(this.name, dto.getString("name"))) {
             this.name = dto.getString("name");
-            context.fireOnConferenceNameChanged(this);
+            session.fireOnConferenceNameChanged(this);
         }
         if (this.recordingStarted != dto.getJSONObject("recording").getBoolean("started")) {
             this.recordingStarted = dto.getJSONObject("recording").getBoolean("started");
             if (this.recordingStarted) {
-                context.fireOnConferenceRecordingStarted(this);
+                session.fireOnConferenceRecordingStarted(this);
             } else {
-                context.fireOnConferenceRecordingStopped(this);
+                session.fireOnConferenceRecordingStopped(this);
             }
         }
     }

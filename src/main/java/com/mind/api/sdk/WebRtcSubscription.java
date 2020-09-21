@@ -43,8 +43,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     // Thread-Safety: immutable references to thread-safe objects
     private final String subscribeURI;
 
-    // Thread-Safety: all methods of `context` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceContext context;
+    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
+    private final ConferenceSession session;
 
     // Thread-Safety: accessed on the main thread only
     private boolean receivingAudio;
@@ -70,9 +70,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private long videoTotalFreezesDuration;
     private final LinkedList<String> transports;
 
-    WebRtcSubscription(ConferenceContext context, String mediaURI, boolean receivingAudio, boolean receivingVideo) {
+    WebRtcSubscription(ConferenceSession session, String mediaURI, boolean receivingAudio, boolean receivingVideo) {
         this.subscribeURI = mediaURI + "/subscribe";
-        this.context = context;
+        this.session = session;
         this.receivingAudio = receivingAudio;
         this.receivingVideo = receivingVideo;
         this.audioTotalDuration = 0;
@@ -193,7 +193,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (recoveryStartTimestamp == null) {
                 recoveryStartTimestamp = System.currentTimeMillis();
             }
-            recoveryFuture = context.scheduleOnMainThread(this::acquire, recoveryDelay, TimeUnit.SECONDS);
+            recoveryFuture = session.scheduleOnMainThread(this::acquire, recoveryDelay, TimeUnit.SECONDS);
             recoveryDelay = Math.min(recoveryDelay + 1, 10);
         };
         try {
@@ -203,12 +203,12 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                     @Override
                     public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
-                        context.executeOnMainThread(() -> {
+                        session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
                                         JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
-                                        context.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
+                                        session.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
                                                     try {
@@ -223,7 +223,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                                             @Override
                                                             public void onCreateFailure(String error) {
-                                                                context.executeOnMainThread(() -> {
+                                                                session.executeOnMainThread(() -> {
                                                                     if (pc == PC.get()) {
                                                                         recover.accept(new RuntimeException("Can't create remote session description: " + error));
                                                                     }
@@ -232,7 +232,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                                             @Override
                                                             public void onSetFailure(String error) {
-                                                                context.executeOnMainThread(() -> {
+                                                                session.executeOnMainThread(() -> {
                                                                     if (pc == PC.get()) {
                                                                         recover.accept(new RuntimeException("Can't set remote session description: " + error));
                                                                     }
@@ -241,7 +241,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                                         }, description);
                                                     } catch (Exception exception) {
-                                                        context.executeOnMainThread(() -> {
+                                                        session.executeOnMainThread(() -> {
                                                             recover.accept(exception);
                                                         });
                                                     }
@@ -264,7 +264,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                     @Override
                     public void onConnectionChange(PeerConnection.PeerConnectionState connectionState) {
-                        context.executeOnMainThread(() -> {
+                        session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 switch (connectionState) {
                                     case CONNECTED:
@@ -290,13 +290,13 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                     @Override
                     public void onRenegotiationNeeded() {
-                        context.executeOnMainThread(() -> {
+                        session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 pc.createOffer(new SdpObserver() {
 
                                     @Override
                                     public void onCreateSuccess(SessionDescription description) {
-                                        context.executeOnMainThread(() -> {
+                                        session.executeOnMainThread(() -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
                                                     pc.setLocalDescription(this, description);
@@ -307,7 +307,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                     @Override
                                     public void onSetSuccess() {
-                                        context.executeOnMainThread(() -> {
+                                        session.executeOnMainThread(() -> {
                                             if (pc == PC.get()) {
                                                 if (pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) {
                                                     onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
@@ -318,7 +318,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                     @Override
                                     public void onCreateFailure(String error) {
-                                        context.executeOnMainThread(() -> {
+                                        session.executeOnMainThread(() -> {
                                             if (pc == PC.get()) {
                                                 recover.accept(new RuntimeException("Can't create local session description: " + error));
                                             }
@@ -327,7 +327,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
                                     @Override
                                     public void onSetFailure(String error) {
-                                        context.executeOnMainThread(() -> {
+                                        session.executeOnMainThread(() -> {
                                             if (pc == PC.get()) {
                                                 recover.accept(new RuntimeException("Can't set local session description: " + error));
                                             }
@@ -373,7 +373,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 if (statisticsUpdatingFuture == null) {
                     oldStatistics = null;
                     updateStatistics();
-                    statisticsUpdatingFuture = context.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
+                    statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
             if (!audioConsumers.isEmpty() && receivingAudio) {
@@ -477,7 +477,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 gettingStatsFuture.complete(null);
             } else {
                 pc.getStats((report) -> {
-                    context.executeOnMainThread(() -> {
+                    session.executeOnMainThread(() -> {
                         gettingStatsFuture.complete(report);
                     });
                 });
