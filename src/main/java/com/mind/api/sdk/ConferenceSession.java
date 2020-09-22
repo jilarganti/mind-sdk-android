@@ -42,7 +42,7 @@ class ConferenceSession {
 
     // Thread-Safety: immutable references to thread-safe objects
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
-    private final String conferenceURI;
+    private final String uri;
     private final String token;
     private final ConferenceListener listener;
 
@@ -59,8 +59,8 @@ class ConferenceSession {
     private final List<String> notifications;
 
     @MainThread
-    ConferenceSession(String conferenceURI, String token, ConferenceListener listener) {
-        this.conferenceURI = conferenceURI.replaceFirst("/+$", "");
+    ConferenceSession(String uri, String token, ConferenceListener listener) {
+        this.uri = uri.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
         this.destroyed = true;
@@ -69,17 +69,17 @@ class ConferenceSession {
 
     @MainThread
     String getApplicationId() {
-        return conferenceURI.split("/")[3];
+        return uri.split("/")[3];
 
     }
 
     @MainThread
     String getConferenceId() {
-        return conferenceURI.split("/")[4];
+        return uri.split("/")[4];
     }
 
     String getRecordingURL() {
-        return conferenceURI + "/recording?access_token=" + token;
+        return uri + "/recording?access_token=" + token;
     }
 
     @MainThread
@@ -260,7 +260,7 @@ class ConferenceSession {
 
     @MainThread
     CompletableFuture<JSONObject> newHttpGet(String relativeURI, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).build());
+        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
         if (cancellation != null) {
             cancellation.accept(call);
@@ -277,7 +277,7 @@ class ConferenceSession {
                             result.complete(responseDTO);
                         });
                     } else {
-                        throw new IOException("Can't GET " + conferenceURI + relativeURI + ": " + response.code());
+                        throw new IOException("Can't GET " + uri + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
                     executeOnMainThread(() -> {
@@ -306,7 +306,7 @@ class ConferenceSession {
 
     @MainThread
     CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
         if (cancellation != null) {
             cancellation.accept(call);
@@ -323,7 +323,7 @@ class ConferenceSession {
                             result.complete(responseDTO);
                         });
                     } else {
-                        throw new IOException("Can't POST to " + conferenceURI + relativeURI + ": " + response.code());
+                        throw new IOException("Can't POST to " + uri + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
                     executeOnMainThread(() -> {
@@ -352,7 +352,7 @@ class ConferenceSession {
 
     @MainThread
     CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(conferenceURI + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
+        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
         if (cancellation != null) {
             cancellation.accept(call);
@@ -369,7 +369,7 @@ class ConferenceSession {
                             result.complete(responseDTO);
                         });
                     } else {
-                        throw new IOException("Can't PATCH " + conferenceURI + relativeURI + ": " + response.code());
+                        throw new IOException("Can't PATCH " + uri + relativeURI + ": " + response.code());
                     }
                 } catch (Exception exception) {
                     executeOnMainThread(() -> {
@@ -393,7 +393,7 @@ class ConferenceSession {
 
     @MainThread
     WebSocket newWebSocket(WebSocketListener listener) {
-        return httpClient.newWebSocket(new Request.Builder().url(conferenceURI).build(), listener);
+        return httpClient.newWebSocket(new Request.Builder().url(uri).build(), listener);
     }
 
     @MainThread
