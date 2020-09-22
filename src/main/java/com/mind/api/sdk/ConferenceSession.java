@@ -125,8 +125,7 @@ class ConferenceSession {
                             result.complete(conference);
                             processNotifications();
                         }
-                    }
-                    catch (Exception exception) {
+                    } catch (Exception exception) {
                         recover.accept(exception);
                     }
                 }).exceptionally((exception) -> {
@@ -186,6 +185,7 @@ class ConferenceSession {
         }
         if (conference != null) {
             conference.destroy();
+            conference = null;
         }
         if (ws != null) {
             ws.close();
@@ -574,8 +574,7 @@ class ConferenceSession {
                         deleteModelItem(json.getString("location"));
                         break;
                 }
-            }
-            catch (JSONException exception) {
+            } catch (JSONException exception) {
                 Log.w(LOGGER_TAG, "Can't parse notification `" + notification + "`", exception);
             }
         }
