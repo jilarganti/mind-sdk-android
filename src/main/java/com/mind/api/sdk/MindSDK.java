@@ -136,7 +136,7 @@ public class MindSDK {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
         ConferenceSession session = new ConferenceSession(uri, token, listener != null ? listener : new ConferenceListener(){});
-        return session.prepare().thenApply(conference -> {
+        return session.open().thenApply(conference -> {
             sessions.put(conference, session);
             return conference;
         });
@@ -152,7 +152,7 @@ public class MindSDK {
     public static void exit(Conference conference) {
         ConferenceSession session = sessions.remove(conference);
         if (session != null) {
-            session.destroy();
+            session.close();
         }
     }
 
