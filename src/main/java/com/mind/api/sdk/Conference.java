@@ -62,7 +62,7 @@ public class Conference {
     private final MediaStream mediaStream;
     private final Map<String, Participant> index;
 
-    Conference(ConferenceSession session, String id, String name, boolean recordingStarted, Me me, List<Participant> participants) {
+    private Conference(ConferenceSession session, String id, String name, boolean recordingStarted, Me me, List<Participant> participants) {
         this.session = session;
         this.id = id;
         this.name = name;
