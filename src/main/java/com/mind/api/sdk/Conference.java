@@ -55,8 +55,8 @@ public class Conference {
     // Thread-Safety: accessed on the main thread only
     private final String id;
     private String name;
-    private final Me me;
     private boolean recordingStarted;
+    private final Me me;
     private final List<Participant> participants;
     private final WebRtcSubscription subscription;
     private final MediaStream mediaStream;

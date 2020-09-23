@@ -555,7 +555,9 @@ class ConferenceSession {
             MindSDK.exit(conference);
         } else if (location.startsWith("/participants/")) {
             Participant participant = conference.getParticipantById(location.substring("/participants/".length()));
-            conference.removeParticipant(participant);
+            if (participant != null) {
+                conference.removeParticipant(participant);
+            }
         }
     }
 
