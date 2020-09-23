@@ -23,7 +23,7 @@ public interface ConferenceListener {
      * @param conference The conference which name was changed.
      */
     default void onConferenceNameChanged(Conference conference) {
-        Log.w(LOGGER_TAG, "Conference listener `onConferenceNameChanged` not overridden");
+        Log.i(LOGGER_TAG, "Conference " + conference.getId() + " name changed: " + conference.getName());
     }
 
     /**
@@ -33,7 +33,7 @@ public interface ConferenceListener {
      * @param conference The conference the recording of which was started or resumed.
      */
     default void onConferenceRecordingStarted(Conference conference) {
-        Log.w(LOGGER_TAG, "Conference listener `onConferenceRecordingStarted` method not overridden");
+        Log.i(LOGGER_TAG, "Conference " + conference.getId() + " recording started");
     }
 
     /**
@@ -43,7 +43,7 @@ public interface ConferenceListener {
      * @param conference The conference the recording of which was paused or stopped.
      */
     default void onConferenceRecordingStopped(Conference conference) {
-        Log.w(LOGGER_TAG, "Conference listener `onConferenceRecordingStopped` method not overridden");
+        Log.i(LOGGER_TAG, "Conference " + conference.getId() + " recording stopped");
     }
 
     /**
@@ -52,7 +52,7 @@ public interface ConferenceListener {
      * @param conference The conference that was ended.
      */
     default void onConferenceEnded(Conference conference) {
-        Log.w(LOGGER_TAG, "Conference listener `onConferenceEnded` method not overridden");
+        Log.i(LOGGER_TAG, "Conference " + conference.getId() + " ended");
     }
 
     /**
@@ -61,7 +61,7 @@ public interface ConferenceListener {
      * @param participant The remote participant who joined the conference.
      */
     default void onParticipantJoined(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantJoined` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " joined");
     }
 
     /**
@@ -71,7 +71,7 @@ public interface ConferenceListener {
      * @param participant The remote participant who left the conference.
      */
     default void onParticipantExited(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantExited` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " exited");
     }
 
     /**
@@ -82,7 +82,7 @@ public interface ConferenceListener {
      * @param participant The remote participant whose name was changed.
      */
     default void onParticipantNameChanged(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantNameChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " name changed: " + participant.getName());
     }
 
     /**
@@ -92,7 +92,7 @@ public interface ConferenceListener {
      * @param participant The remote participant whose role was changed.
      */
     default void onParticipantRoleChanged(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantRoleChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " role changed: " + participant.getRole());
     }
 
     /**
@@ -103,7 +103,7 @@ public interface ConferenceListener {
      * @param participant The remote participant whose layout was changed.
      */
     default void onParticipantLayoutChanged(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantLayoutChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " layout changed: " + participant.getLayout());
     }
 
     /**
@@ -112,7 +112,7 @@ public interface ConferenceListener {
      * @param participant The remote participant who started or stopped streaming his primary audio or/and video.
      */
     default void onParticipantMediaChanged(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantMediaChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " media changed: " + participant.isStreamingAudio() + ", " + participant.isStreamingVideo());
     }
 
     /**
@@ -121,7 +121,7 @@ public interface ConferenceListener {
      * @param participant The remote participant who started or stopped streaming his secondary audio or/and video.
      */
     default void onParticipantSecondaryMediaChanged(Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onParticipantSecondaryMediaChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " secondary media changed: " + participant.isStreamingSecondaryAudio() + ", " + participant.isStreamingSecondaryVideo());
     }
 
     /**
@@ -131,7 +131,7 @@ public interface ConferenceListener {
      * @param me The local participant who was expelled from the conference.
      */
     default void onMeExpelled(Me me) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeExpelled` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " expelled");
     }
 
     /**
@@ -141,7 +141,7 @@ public interface ConferenceListener {
      * @param me The local participant whose name was changed.
      */
     default void onMeNameChanged(Me me) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeNameChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " name changed: " + me.getName());
     }
 
     /**
@@ -151,7 +151,7 @@ public interface ConferenceListener {
      * @param me The local participant whose role was changed.
      */
     default void onMeRoleChanged(Me me) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeRoleChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " role changed: " + me.getRole());
     }
 
     /**
@@ -161,7 +161,7 @@ public interface ConferenceListener {
      * @param me The local participant whose layout was changed.
      */
     default void onMeLayoutChanged(Me me) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeLayoutChanged` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " layout changed: " + me.getLayout());
     }
 
     /**
@@ -171,7 +171,7 @@ public interface ConferenceListener {
      * @param message The text of the message.
      */
     default void onMeReceivedMessageFromApplication(Me me, String message) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeReceivedMessageFromApplication` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " received message from the application: " + message);
     }
 
     /**
@@ -182,7 +182,7 @@ public interface ConferenceListener {
      * @param participant The remote participant who sent the message.
      */
     default void onMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
-        Log.w(LOGGER_TAG, "Conference listener `onMeReceivedMessageFromParticipant` method not overridden");
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " received message from participant " + participant.getId() + ": " + message);
     }
 
 }
