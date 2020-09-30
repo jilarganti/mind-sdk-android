@@ -47,8 +47,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private final ConferenceSession session;
 
     // Thread-Safety: accessed on the main thread only
-    private boolean receivingAudio;
-    private boolean receivingVideo;
+    private boolean audioEnabled;
+    private boolean videoEnabled;
     private PeerConnection pc;
     private Future<?> recoveryFuture;
     private int recoveryDelay;
@@ -70,11 +70,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private long videoTotalFreezesDuration;
     private final LinkedList<String> transports;
 
-    WebRtcSubscription(ConferenceSession session, String mediaURI, boolean receivingAudio, boolean receivingVideo) {
+    WebRtcSubscription(ConferenceSession session, String mediaURI, boolean audioEnabled, boolean videoEnabled) {
         this.subscribeURI = mediaURI + "/subscribe";
         this.session = session;
-        this.receivingAudio = receivingAudio;
-        this.receivingVideo = receivingVideo;
+        this.audioEnabled = audioEnabled;
+        this.videoEnabled = videoEnabled;
         this.audioTotalDuration = 0;
         this.audioTotalRecoveryDuration = 0;
         this.audioTotalSilenceDuration = 0;
@@ -84,14 +84,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         this.transports = new LinkedList<>();
     }
 
-    boolean isReceivingAudio() {
-        return receivingAudio;
+    boolean isAudioEnabled() {
+        return audioEnabled;
     }
 
-    void setReceivingAudio(boolean receivingAudio) {
-        if (this.receivingAudio != receivingAudio) {
-            this.receivingAudio = receivingAudio;
-            if (!audioConsumers.isEmpty() && receivingAudio || !videoConsumers.isEmpty() && receivingVideo) {
+    void setAudioEnabled(boolean audioEnabled) {
+        if (this.audioEnabled != audioEnabled) {
+            this.audioEnabled = audioEnabled;
+            if (!audioConsumers.isEmpty() && audioEnabled || !videoConsumers.isEmpty() && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -99,14 +99,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         }
     }
 
-    boolean isReceivingVideo() {
-        return receivingVideo;
+    boolean isVideoEnabled() {
+        return videoEnabled;
     }
 
-    void setReceivingVideo(boolean receivingVideo) {
-        if (this.receivingVideo != receivingVideo) {
-            this.receivingVideo = receivingVideo;
-            if (!audioConsumers.isEmpty() && receivingAudio || !videoConsumers.isEmpty() && receivingVideo) {
+    void setVideoEnabled(boolean videoEnabled) {
+        if (this.videoEnabled != videoEnabled) {
+            this.videoEnabled = videoEnabled;
+            if (!audioConsumers.isEmpty() && audioEnabled || !videoConsumers.isEmpty() && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -132,7 +132,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (audioConsumers.add(consumer)) {
-                if (audioConsumers.size() == 1 && receivingAudio) {
+                if (audioConsumers.size() == 1 && audioEnabled) {
                     acquire();
                 } else {
                     consumer.onAudioTrack(audioTrack);
@@ -146,8 +146,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (audioConsumers.remove(consumer)) {
                 consumer.onAudioTrack(null);
-                if (audioConsumers.isEmpty() && receivingAudio) {
-                    if (videoConsumers.size() > 0 && receivingVideo) {
+                if (audioConsumers.isEmpty() && audioEnabled) {
+                    if (videoConsumers.size() > 0 && videoEnabled) {
                         acquire();
                     } else {
                         release();
@@ -161,7 +161,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
             if (videoConsumers.add(consumer)) {
-                if (videoConsumers.size() == 1 && receivingVideo) {
+                if (videoConsumers.size() == 1 && videoEnabled) {
                     acquire();
                 } else {
                     consumer.onVideoTrack(videoTrack);
@@ -175,8 +175,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumers.remove(consumer)) {
                 consumer.onVideoTrack(null);
-                if (videoConsumers.isEmpty() && receivingVideo) {
-                    if (audioConsumers.size() > 0 && receivingAudio) {
+                if (videoConsumers.isEmpty() && videoEnabled) {
+                    if (audioConsumers.size() > 0 && audioEnabled) {
                         acquire();
                     } else {
                         release();
@@ -271,10 +271,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                         recoveryDelay = 0;
                                         if (recoveryStartTimestamp != null) {
                                             long dT = System.currentTimeMillis() - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
-                                            if (receivingAudio) {
+                                            if (audioEnabled) {
                                                 audioTotalRecoveryDuration += dT;
                                             }
-                                            if (receivingVideo) {
+                                            if (videoEnabled) {
                                                 videoTotalRecoveryDuration += dT;
                                             }
                                             recoveryStartTimestamp = null;
@@ -376,14 +376,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (!audioConsumers.isEmpty() && receivingAudio) {
+            if (!audioConsumers.isEmpty() && audioEnabled) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireAudioTrack(null);
             }
-            if (!videoConsumers.isEmpty() && receivingVideo) {
+            if (!videoConsumers.isEmpty() && videoEnabled) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
             } else {
@@ -561,7 +561,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
                     MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
                     MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
-                    if (receivingAudio) {
+                    if (audioEnabled) {
                         audioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             audioTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
@@ -582,7 +582,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                                                          transports);
                     }
                     double videoRate = (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT;
-                    if (receivingVideo) {
+                    if (videoEnabled) {
                         videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));

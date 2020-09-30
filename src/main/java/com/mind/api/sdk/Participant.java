@@ -179,7 +179,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary audio or not.
      */
     public boolean isStreamingAudio() {
-        return subscription.isReceivingAudio();
+        return subscription.isAudioEnabled();
     }
 
     /**
@@ -190,7 +190,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary video or not.
      */
     public boolean isStreamingVideo() {
-        return subscription.isReceivingVideo();
+        return subscription.isVideoEnabled();
     }
 
     /**
@@ -214,7 +214,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary audio or not.
      */
     public boolean isStreamingSecondaryAudio() {
-        return secondarySubscription.isReceivingAudio();
+        return secondarySubscription.isAudioEnabled();
     }
 
     /**
@@ -225,7 +225,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary video or not.
      */
     public boolean isStreamingSecondaryVideo() {
-        return secondarySubscription.isReceivingVideo();
+        return secondarySubscription.isVideoEnabled();
     }
 
     /**
@@ -258,15 +258,15 @@ public class Participant {
             session.fireOnParticipantLayoutChanged(this);
         }
         JSONObject media = dto.getJSONObject("media");
-        if (subscription.isReceivingAudio() != media.getBoolean("audio") || subscription.isReceivingVideo() != media.getBoolean("video")) {
-            subscription.setReceivingAudio(media.getBoolean("audio"));
-            subscription.setReceivingVideo(media.getBoolean("video"));
+        if (subscription.isAudioEnabled() != media.getBoolean("audio") || subscription.isVideoEnabled() != media.getBoolean("video")) {
+            subscription.setAudioEnabled(media.getBoolean("audio"));
+            subscription.setVideoEnabled(media.getBoolean("video"));
             session.fireOnParticipantMediaChanged(this);
         }
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        if (secondarySubscription.isReceivingAudio() != secondaryMedia.getBoolean("audio") || secondarySubscription.isReceivingVideo() != secondaryMedia.getBoolean("video")) {
-            secondarySubscription.setReceivingAudio(secondaryMedia.getBoolean("audio"));
-            secondarySubscription.setReceivingVideo(secondaryMedia.getBoolean("video"));
+        if (secondarySubscription.isAudioEnabled() != secondaryMedia.getBoolean("audio") || secondarySubscription.isVideoEnabled() != secondaryMedia.getBoolean("video")) {
+            secondarySubscription.setAudioEnabled(secondaryMedia.getBoolean("audio"));
+            secondarySubscription.setVideoEnabled(secondaryMedia.getBoolean("video"));
             session.fireOnParticipantSecondaryMediaChanged(this);
         }
     }
