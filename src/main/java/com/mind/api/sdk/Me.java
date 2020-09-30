@@ -153,7 +153,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingAudio() {
-        return publication.hasAudioTrack();
+        return publication.isSendingAudio();
     }
 
     /**
@@ -165,7 +165,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingVideo() {
-        return publication.hasVideoTrack();
+        return publication.isSendingVideo();
     }
 
     /**
@@ -203,7 +203,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingSecondaryAudio() {
-        return secondaryPublication.hasAudioTrack();
+        return secondaryPublication.isSendingAudio();
     }
 
     /**
@@ -215,7 +215,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingSecondaryVideo() {
-        return secondaryPublication.hasVideoTrack();
+        return secondaryPublication.isSendingVideo();
     }
 
     /**

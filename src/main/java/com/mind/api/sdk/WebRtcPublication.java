@@ -99,11 +99,11 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         }
     }
 
-    boolean hasAudioTrack() {
+    boolean isSendingAudio() {
         return audioTrack != null;
     }
 
-    boolean hasVideoTrack() {
+    boolean isSendingVideo() {
         return videoTrack != null;
     }
 
@@ -131,7 +131,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         if (!destroyed) {
             if (this.audioTrack != audioTrack) {
                 this.audioTrack = audioTrack;
-                if (this.audioTrack != null || this.videoTrack != null) {
+                if (isSendingAudio() || isSendingVideo()) {
                     acquire();
                 } else {
                     release();
@@ -145,7 +145,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         if (!destroyed) {
             if (this.videoTrack != videoTrack) {
                 this.videoTrack = videoTrack;
-                if (this.videoTrack != null || this.audioTrack != null) {
+                if (isSendingVideo() || isSendingAudio()) {
                     acquire();
                 } else {
                     release();
@@ -238,10 +238,10 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                                         recoveryDelay = 0;
                                         if (recoveryStartTimestamp != null) {
                                             long dT = System.currentTimeMillis() - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
-                                            if (audioTrack != null) {
+                                            if (isSendingAudio()) {
                                                 audioTotalRecoveryDuration += dT;
                                             }
-                                            if (videoTrack != null) {
+                                            if (isSendingVideo()) {
                                                 videoTotalRecoveryDuration += dT;
                                             }
                                             recoveryStartTimestamp = null;
@@ -344,9 +344,9 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 }
             }
             audioTransceiver.getSender().setTrack(audioTrack, false);
-            audioTransceiver.setDirection(audioTrack != null ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+            audioTransceiver.setDirection(isSendingAudio() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
             videoTransceiver.getSender().setTrack(videoTrack, false);
-            videoTransceiver.setDirection(videoTrack != null ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+            videoTransceiver.setDirection(isSendingVideo() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
         } catch (Exception exception) {
             recover.accept(exception);
         }
@@ -515,7 +515,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                     double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
                     MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
                     MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
-                    if (this.audioTrack != null) {
+                    if (isSendingAudio()) {
                         audioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             audioTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
@@ -531,7 +531,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                                                                          audioTotalSilenceDuration,
                                                                          transports);
                     }
-                    if (this.videoTrack != null) {
+                    if (isSendingVideo()) {
                         videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
