@@ -589,12 +589,12 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                                                          audioTotalSilenceDuration,
                                                                          transports);
                     }
-                    double videoRate = (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT;
                     if (isReceivingVideo()) {
                         videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (recoveryStartTimestamp != null) {
                             videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
                         }
+                        double videoRate = (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT;
                         if (videoRate < 1) {
                             videoTotalFreezesDuration += currentTimestamp - oldStatistics.get("timestamp");
                         }
