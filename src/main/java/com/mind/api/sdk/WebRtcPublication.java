@@ -474,7 +474,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                         }
                         if (selectedCandidatePair != null && localCandidate != null && remoteCandidate != null) {
                             String transport = localCandidate.getMembers().get("protocol") + " " + localCandidate.getMembers().get("ip") + " " + localCandidate.getMembers().get("port") + " " + remoteCandidate.getMembers().get("ip") + " " + remoteCandidate.getMembers().get("port");
-                            if (transports.isEmpty() || !Objects.equals(transports.getFirst(), transport)) {
+                            if (transports.size() == 0 || !Objects.equals(transports.getFirst(), transport)) {
                                 transports.addFirst(transport);
                                 if (transports.size() > 5) {
                                     transports.removeLast();

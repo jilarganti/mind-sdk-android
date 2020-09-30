@@ -99,7 +99,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     void setAudioEnabled(boolean audioEnabled) {
         if (this.audioEnabled != audioEnabled) {
             this.audioEnabled = audioEnabled;
-            if (!audioConsumers.isEmpty() && audioEnabled || !videoConsumers.isEmpty() && videoEnabled) {
+            if (audioConsumers.size() > 0 && audioEnabled || videoConsumers.size() > 0 && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -114,7 +114,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     void setVideoEnabled(boolean videoEnabled) {
         if (this.videoEnabled != videoEnabled) {
             this.videoEnabled = videoEnabled;
-            if (!audioConsumers.isEmpty() && audioEnabled || !videoConsumers.isEmpty() && videoEnabled) {
+            if (audioConsumers.size() > 0 && audioEnabled || videoConsumers.size() > 0 && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -154,7 +154,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (audioConsumers.remove(consumer)) {
                 consumer.onAudioTrack(null);
-                if (audioConsumers.isEmpty() && audioEnabled) {
+                if (audioConsumers.size() == 0 && audioEnabled) {
                     if (videoConsumers.size() > 0 && videoEnabled) {
                         acquire();
                     } else {
@@ -183,7 +183,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumers.remove(consumer)) {
                 consumer.onVideoTrack(null);
-                if (videoConsumers.isEmpty() && videoEnabled) {
+                if (videoConsumers.size() == 0 && videoEnabled) {
                     if (audioConsumers.size() > 0 && audioEnabled) {
                         acquire();
                     } else {
@@ -384,14 +384,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (!audioConsumers.isEmpty() && audioEnabled) {
+            if (audioConsumers.size() > 0 && audioEnabled) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireAudioTrack(null);
             }
-            if (!videoConsumers.isEmpty() && videoEnabled) {
+            if (videoConsumers.size() > 0 && videoEnabled) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
             } else {
@@ -529,7 +529,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                         }
                         if (selectedCandidatePair != null && localCandidate != null && remoteCandidate != null) {
                             String transport = localCandidate.getMembers().get("protocol") + " " + localCandidate.getMembers().get("ip") + " " + localCandidate.getMembers().get("port") + " " + remoteCandidate.getMembers().get("ip") + " " + remoteCandidate.getMembers().get("port");
-                            if (transports.isEmpty() || !Objects.equals(transports.getFirst(), transport)) {
+                            if (transports.size() == 0 || !Objects.equals(transports.getFirst(), transport)) {
                                 transports.addFirst(transport);
                                 if (transports.size() > 5) {
                                     transports.removeLast();

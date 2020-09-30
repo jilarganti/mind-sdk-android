@@ -153,7 +153,7 @@ public class MediaStream {
     void removeAudioConsumer(MediaStreamAudioConsumer consumer) {
         if (audioConsumers.remove(consumer) != null) {
             consumer.onAudioTrack(null);
-            if (audioConsumers.isEmpty() && audioSupplier != null) {
+            if (audioConsumers.size() == 0 && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
                 if (this.audioSupplier instanceof WebRtcSubscription) {
                     this.resetAudioStatistics();
@@ -175,7 +175,7 @@ public class MediaStream {
     void removeVideoConsumer(MediaStreamVideoConsumer consumer) {
         if (videoConsumers.remove(consumer)) {
             consumer.onVideoTrack(null);
-            if (videoConsumers.isEmpty() && videoSupplier != null) {
+            if (videoConsumers.size() == 0 && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
                 if (this.videoSupplier instanceof WebRtcSubscription) {
                     this.resetVideoStatistics();
