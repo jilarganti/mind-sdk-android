@@ -23,11 +23,9 @@ import org.webrtc.SessionDescription;
 import org.webrtc.VideoTrack;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -37,18 +35,17 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
     private static final String LOGGER_TAG = "MindSDK";
 
-    private final Set<MediaStream> audioConsumers = new HashSet<>();
-    private final Set<MediaStream> videoConsumers = new HashSet<>();
+    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
+    private final ConferenceSession session;
 
     // Thread-Safety: immutable references to thread-safe objects
     private final String subscribeURI;
 
-    // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceSession session;
-
     // Thread-Safety: accessed on the main thread only
     private boolean audioEnabled;
     private boolean videoEnabled;
+    private MediaStream audioConsumer;
+    private MediaStream videoConsumer;
     private PeerConnection pc;
     private Future<?> recoveryFuture;
     private int recoveryDelay;
@@ -71,8 +68,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private final LinkedList<String> transports;
 
     WebRtcSubscription(ConferenceSession session, String mediaURI, boolean audioEnabled, boolean videoEnabled) {
-        this.subscribeURI = mediaURI + "/subscribe";
         this.session = session;
+        this.subscribeURI = mediaURI + "/subscribe";
         this.audioEnabled = audioEnabled;
         this.videoEnabled = videoEnabled;
         this.audioTotalDuration = 0;
@@ -99,7 +96,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     void setAudioEnabled(boolean audioEnabled) {
         if (this.audioEnabled != audioEnabled) {
             this.audioEnabled = audioEnabled;
-            if (audioConsumers.size() > 0 && audioEnabled || videoConsumers.size() > 0 && videoEnabled) {
+            if (audioConsumer != null && audioEnabled || videoConsumer != null && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -114,7 +111,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     void setVideoEnabled(boolean videoEnabled) {
         if (this.videoEnabled != videoEnabled) {
             this.videoEnabled = videoEnabled;
-            if (audioConsumers.size() > 0 && audioEnabled || videoConsumers.size() > 0 && videoEnabled) {
+            if (audioConsumer != null && audioEnabled || videoConsumer != null && videoEnabled) {
                 acquire();
             } else {
                 release();
@@ -125,8 +122,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     void destroy() {
         destroyed = true;
         release();
-        audioConsumers.clear();
-        videoConsumers.clear();
+        audioConsumer = null;
+        videoConsumer = null;
         audioTotalDuration = 0;
         audioTotalRecoveryDuration = 0;
         audioTotalSilenceDuration = 0;
@@ -139,8 +136,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (audioConsumers.add(consumer)) {
-                if (audioConsumers.size() == 1 && audioEnabled) {
+            if (audioConsumer != consumer) {
+                audioConsumer = consumer;
+                if (audioEnabled && !isReceivingAudio()) {
                     acquire();
                 } else {
                     consumer.onAudioTrack(audioTrack);
@@ -152,10 +150,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void removeAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (audioConsumers.remove(consumer)) {
+            if (audioConsumer == consumer) {
+                audioConsumer = null;
                 consumer.onAudioTrack(null);
-                if (audioConsumers.size() == 0 && audioEnabled) {
-                    if (videoConsumers.size() > 0 && videoEnabled) {
+                if (audioEnabled) {
+                    if (videoEnabled && videoConsumer != null) {
                         acquire();
                     } else {
                         release();
@@ -168,8 +167,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (videoConsumers.add(consumer)) {
-                if (videoConsumers.size() == 1 && videoEnabled) {
+            if (videoConsumer != consumer) {
+                videoConsumer = consumer;
+                if (videoEnabled && !isReceivingVideo()) {
                     acquire();
                 } else {
                     consumer.onVideoTrack(videoTrack);
@@ -181,10 +181,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void removeVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (videoConsumers.remove(consumer)) {
+            if (videoConsumer == consumer) {
+                videoConsumer = null;
                 consumer.onVideoTrack(null);
-                if (videoConsumers.size() == 0 && videoEnabled) {
-                    if (audioConsumers.size() > 0 && audioEnabled) {
+                if (videoEnabled) {
+                    if (audioEnabled && audioConsumer != null) {
                         acquire();
                     } else {
                         release();
@@ -384,14 +385,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (audioConsumers.size() > 0 && audioEnabled) {
+            if (audioConsumer != null && audioEnabled) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireAudioTrack(null);
             }
-            if (videoConsumers.size() > 0 && videoEnabled) {
+            if (videoConsumer != null && videoEnabled) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
             } else {
@@ -416,8 +417,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private void fireAudioTrack(AudioTrack audioTrack) {
         if (this.audioTrack != audioTrack) {
             this.audioTrack = audioTrack;
-            for (MediaStream consumer : audioConsumers) {
-                consumer.onAudioTrack(audioTrack);
+            if (audioConsumer != null) {
+                audioConsumer.onAudioTrack(audioTrack);
             }
         }
     }
@@ -425,8 +426,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private void fireVideoTrack(VideoTrack videoTrack) {
         if (this.videoTrack != videoTrack) {
             this.videoTrack = videoTrack;
-            for (MediaStream consumer : videoConsumers) {
-                consumer.onVideoTrack(videoTrack);
+            if (videoConsumer != null) {
+                videoConsumer.onVideoTrack(videoTrack);
             }
         }
     }
@@ -610,11 +611,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                                                          videoTotalFreezesDuration,
                                                                          transports);
                     }
-                    for (MediaStream consumer : audioConsumers) {
-                        consumer.onAudioStatistics(this, audioStatistics);
+                    if (audioConsumer != null) {
+                        audioConsumer.onAudioStatistics(this, audioStatistics);
                     }
-                    for (MediaStream consumer : videoConsumers) {
-                        consumer.onVideoStatistics(this, videoStatistics);
+                    if (videoConsumer != null) {
+                        videoConsumer.onVideoStatistics(this, videoStatistics);
                     }
                     oldStatistics = newStatistics;
                 }
