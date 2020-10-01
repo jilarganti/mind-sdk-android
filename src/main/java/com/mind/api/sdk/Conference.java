@@ -52,7 +52,6 @@ public class Conference {
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
-    // Thread-Safety: accessed on the main thread only
     private final String id;
     private String name;
     private boolean recordingStarted;

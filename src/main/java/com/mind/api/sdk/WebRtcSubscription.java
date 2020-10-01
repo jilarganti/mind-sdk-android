@@ -38,15 +38,12 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
-    // Thread-Safety: immutable references to thread-safe objects
     private final String subscribeURI;
-
-    // Thread-Safety: accessed on the main thread only
     private boolean audioEnabled;
     private boolean videoEnabled;
     private MediaStream audioConsumer;
     private MediaStream videoConsumer;
-    private PeerConnection pc;
+    private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
     private Future<?> recoveryFuture;
     private int recoveryDelay;
     private Long recoveryStartTimestamp;

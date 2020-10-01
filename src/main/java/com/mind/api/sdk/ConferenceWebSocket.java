@@ -15,7 +15,6 @@ class ConferenceWebSocket {
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
-    // Thread-Safety: accessed on the main thread only
     private WebSocket ws;
     private Future<?> pingFuture;
     private boolean stagnated;

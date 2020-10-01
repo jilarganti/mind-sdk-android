@@ -41,17 +41,14 @@ public class Participant {
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     final ConferenceSession session;
 
-    // Thread-Safety: immutable references to thread-safe objects
-    private final WebRtcSubscription subscription;
-    private final WebRtcSubscription secondarySubscription;
-    private final MediaStream mediaStream;
-    private final MediaStream secondaryMediaStream;
-
-    // Thread-Safety: accessed on the main thread only
     private final String id;
     String name;
     ParticipantRole role;
     ConferenceLayout layout;
+    private final WebRtcSubscription subscription;
+    private final MediaStream mediaStream;
+    private final WebRtcSubscription secondarySubscription;
+    private final MediaStream secondaryMediaStream;
 
     Participant(ConferenceSession session, String id, String name, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.session = session;

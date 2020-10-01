@@ -41,7 +41,6 @@ import java.util.Objects;
 @MainThread
 public class Me extends Participant {
 
-    // Thread-Safety: immutable references to thread-safe objects
     private final WebRtcPublication publication;
     private final WebRtcPublication secondaryPublication;
 

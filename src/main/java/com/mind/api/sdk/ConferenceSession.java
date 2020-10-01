@@ -40,13 +40,13 @@ class ConferenceSession {
 
     private static final String LOGGER_TAG = "MindSDK";
 
-    // Thread-Safety: immutable references to thread-safe objects
+    // Thread-Safety: `mainLooperHandler` can be accessed on any thread
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
+
     private final String uri;
     private final String token;
     private final ConferenceListener listener;
 
-    // Thread-Safety: accessed on the main thread only
     private OkHttpClient httpClient;
     private boolean destroyed;
 
@@ -78,6 +78,7 @@ class ConferenceSession {
         return uri.split("/")[4];
     }
 
+    @MainThread
     String getRecordingURL() {
         return uri + "/recording?access_token=" + token;
     }

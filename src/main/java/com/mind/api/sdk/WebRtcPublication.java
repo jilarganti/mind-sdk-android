@@ -35,15 +35,12 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
 
     private static final String LOGGER_TAG = "MindSDK";
 
-    // Thread-Safety: immutable references to thread-safe objects
-    private final String publishURI;
-    private final String unpublishURI;
-
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
-    // Thread-Safety: accessed on the main thread only
-    private PeerConnection pc;
+    private final String publishURI;
+    private final String unpublishURI;
+    private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
     private Future<?> recoveryFuture;
     private int recoveryDelay;
     private Long recoveryStartTimestamp;
@@ -66,9 +63,9 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     private final LinkedList<String> transports;
 
     WebRtcPublication(ConferenceSession session, String mediaURI) {
+        this.session = session;
         this.publishURI = mediaURI + "/publish";
         this.unpublishURI = mediaURI + "/unpublish";
-        this.session = session;
         this.audioTotalDuration = 0;
         this.audioTotalRecoveryDuration = 0;
         this.audioTotalSilenceDuration = 0;
