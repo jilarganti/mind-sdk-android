@@ -1,7 +1,6 @@
 package com.mind.api.sdk;
 
 import androidx.annotation.UiThread;
-import org.webrtc.AudioTrack;
 
 public class Audio implements MediaStreamAudioConsumer {
 
@@ -43,6 +42,6 @@ public class Audio implements MediaStreamAudioConsumer {
     }
 
     @Override
-    public void onAudioTrack(AudioTrack audioTrack) {}
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {}
 
 }

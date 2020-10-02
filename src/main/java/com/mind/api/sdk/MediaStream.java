@@ -1,8 +1,6 @@
 package com.mind.api.sdk;
 
 import androidx.annotation.MainThread;
-import org.webrtc.AudioTrack;
-import org.webrtc.VideoTrack;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -63,8 +61,8 @@ public class MediaStream {
     private final MediaStreamAudioSupplier audioSupplier;
     private final MediaStreamVideoSupplier videoSupplier;
 
-    private AudioTrack audioTrack;
-    private VideoTrack videoTrack;
+    private MediaStreamAudioBuffer audioBuffer;
+    private MediaStreamVideoBuffer videoBuffer;
 
     private MediaStreamAudioStatistics audioStatistics;
     private MediaStreamVideoStatistics videoStatistics;
@@ -98,27 +96,27 @@ public class MediaStream {
         return videoStatistics;
     }
 
-    void onAudioTrack(AudioTrack audioTrack) {
-        if (this.audioTrack != audioTrack) {
-            this.audioTrack = audioTrack;
-            if (this.audioTrack != null) {
+    void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
+        if (this.audioBuffer != audioBuffer) {
+            this.audioBuffer = audioBuffer;
+            if (this.audioBuffer != null) {
                 applyVolume();
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
-                consumer.onAudioTrack(audioTrack);
-                if (audioTrack == null && consumer instanceof WebRtcPublication) {
+                consumer.onAudioBuffer(audioBuffer);
+                if (audioBuffer == null && consumer instanceof WebRtcPublication) {
                     this.resetAudioStatistics();
                 }
             }
         }
     }
 
-    void onVideoTrack(VideoTrack videoTrack) {
-        if (this.videoTrack != videoTrack) {
-            this.videoTrack = videoTrack;
+    void onVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+        if (this.videoBuffer != videoBuffer) {
+            this.videoBuffer = videoBuffer;
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
-                consumer.onVideoTrack(videoTrack);
-                if (videoTrack == null && consumer instanceof WebRtcPublication) {
+                consumer.onVideoBuffer(videoBuffer);
+                if (videoBuffer == null && consumer instanceof WebRtcPublication) {
                     this.resetVideoStatistics();
                 }
             }
@@ -142,17 +140,17 @@ public class MediaStream {
             if (audioConsumers.size() == 1 && audioSupplier != null) {
                 audioSupplier.addAudioConsumer(this);
             } else {
-                consumer.onAudioTrack(audioTrack);
+                consumer.onAudioBuffer(audioBuffer);
             }
         }
-        if (audioTrack != null) {
+        if (audioBuffer != null) {
             applyVolume();
         }
     }
 
     void removeAudioConsumer(MediaStreamAudioConsumer consumer) {
         if (audioConsumers.remove(consumer) != null) {
-            consumer.onAudioTrack(null);
+            consumer.onAudioBuffer(null);
             if (audioConsumers.size() == 0 && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
                 if (this.audioSupplier instanceof WebRtcSubscription) {
@@ -167,14 +165,14 @@ public class MediaStream {
             if (videoConsumers.size() == 1 && videoSupplier != null) {
                 videoSupplier.addVideoConsumer(this);
             } else {
-                consumer.onVideoTrack(videoTrack);
+                consumer.onVideoBuffer(videoBuffer);
             }
         }
     }
 
     void removeVideoConsumer(MediaStreamVideoConsumer consumer) {
         if (videoConsumers.remove(consumer)) {
-            consumer.onVideoTrack(null);
+            consumer.onVideoBuffer(null);
             if (videoConsumers.size() == 0 && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
                 if (this.videoSupplier instanceof WebRtcSubscription) {
@@ -207,7 +205,7 @@ public class MediaStream {
                 minVolume = volume;
             }
         }
-        audioTrack.setVolume(minVolume);
+        audioBuffer.getTrack().setVolume(minVolume);
     }
 
 }

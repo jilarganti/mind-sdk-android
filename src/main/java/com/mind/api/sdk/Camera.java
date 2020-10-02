@@ -16,7 +16,6 @@ import org.webrtc.EglBase;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
-import org.webrtc.VideoTrack;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -54,7 +53,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private SurfaceTextureHelper surfaceTextureHelper;
     private Camera2Capturer cameraCapturer;
     private VideoSource videoSource;
-    private VideoTrack videoTrack;
+    private MediaStreamVideoBuffer videoBuffer;
 
     private int facing = CameraMetadata.LENS_FACING_FRONT;
     private int width = 640;
@@ -151,7 +150,7 @@ public class Camera implements MediaStreamVideoSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (videoTrack != null) {
+        if (videoBuffer != null) {
             return CompletableFuture.completedFuture(null);
         }
         if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
@@ -162,8 +161,8 @@ public class Camera implements MediaStreamVideoSupplier {
         videoSource = peerConnectionFactory.createVideoSource(false);
         cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
         cameraCapturer.startCapture(width, height, fps);
-        videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
-        fireVideoTrack(videoTrack);
+        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource));
+        fireVideoBuffer(videoBuffer);
         return CompletableFuture.completedFuture(null);
     }
 
@@ -173,10 +172,10 @@ public class Camera implements MediaStreamVideoSupplier {
      * if the camera is not acquired.
      */
     public void release() {
-        if (videoTrack != null) {
-            fireVideoTrack(null);
-            videoTrack.dispose();
-            videoTrack = null;
+        if (videoBuffer != null) {
+            fireVideoBuffer(null);
+            videoBuffer.getTrack().dispose();
+            videoBuffer = null;
             cameraCapturer.dispose();
             cameraCapturer = null;
             videoSource.dispose();
@@ -189,20 +188,20 @@ public class Camera implements MediaStreamVideoSupplier {
     @Override
     public void addVideoConsumer(MediaStream consumer) {
         if (consumers.add(consumer)) {
-            consumer.onVideoTrack(videoTrack);
+            consumer.onVideoBuffer(videoBuffer);
         }
     }
 
     @Override
     public void removeVideoConsumer(MediaStream consumer) {
         if (consumers.remove(consumer)) {
-            consumer.onVideoTrack(null);
+            consumer.onVideoBuffer(null);
         }
     }
 
-    private void fireVideoTrack(VideoTrack videoTrack) {
+    private void fireVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
         for (MediaStream consumer : consumers) {
-            consumer.onVideoTrack(videoTrack);
+            consumer.onVideoBuffer(videoBuffer);
         }
     }
 

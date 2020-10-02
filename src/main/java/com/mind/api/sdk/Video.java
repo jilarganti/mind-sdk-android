@@ -7,14 +7,12 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import androidx.annotation.UiThread;
-import org.webrtc.AudioTrack;
 import org.webrtc.EglBase;
 import org.webrtc.GlRectDrawer;
 import org.webrtc.RendererCommon;
 import org.webrtc.SurfaceEglRenderer;
 import org.webrtc.VideoFrame;
 import org.webrtc.VideoSink;
-import org.webrtc.VideoTrack;
 
 public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoSink, RendererCommon.RendererEvents, MediaStreamAudioConsumer, MediaStreamVideoConsumer {
 
@@ -25,7 +23,7 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     private int rotatedFrameHeight;
 
     private MediaStream stream;
-    private VideoTrack videoTrack;
+    private MediaStreamVideoBuffer videoBuffer;
     private double volume = 1.0;
 
     @UiThread
@@ -99,17 +97,17 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     }
 
     @Override
-    public void onAudioTrack(AudioTrack audioTrack) {}
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {}
 
     @Override
-    public void onVideoTrack(VideoTrack videoTrack) {
-        if (this.videoTrack != videoTrack) {
-            if (this.videoTrack != null) {
-                this.videoTrack.removeSink(this);
+    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+        if (this.videoBuffer != videoBuffer) {
+            if (this.videoBuffer != null) {
+                this.videoBuffer.getTrack().removeSink(this);
             }
-            this.videoTrack = videoTrack;
-            if (this.videoTrack != null) {
-                this.videoTrack.addSink(this);
+            this.videoBuffer = videoBuffer;
+            if (this.videoBuffer != null) {
+                this.videoBuffer.getTrack().addSink(this);
             }
         }
     }

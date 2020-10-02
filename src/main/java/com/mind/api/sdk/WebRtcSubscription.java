@@ -50,8 +50,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private Call httpPost;
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
-    private AudioTrack audioTrack;
-    private VideoTrack videoTrack;
+    private MediaStreamAudioBuffer audioBuffer;
+    private MediaStreamVideoBuffer videoBuffer;
     private boolean destroyed;
 
     private Future<?> statisticsUpdatingFuture;
@@ -79,11 +79,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     boolean isReceivingAudio() {
-        return audioTrack != null;
+        return audioBuffer != null;
     }
 
     boolean isReceivingVideo() {
-        return videoTrack != null;
+        return videoBuffer != null;
     }
 
     boolean isAudioEnabled() {
@@ -138,7 +138,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 if (audioEnabled && !isReceivingAudio()) {
                     acquire();
                 } else {
-                    consumer.onAudioTrack(audioTrack);
+                    consumer.onAudioBuffer(audioBuffer);
                 }
             }
         }
@@ -149,7 +149,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (audioConsumer == consumer) {
                 audioConsumer = null;
-                consumer.onAudioTrack(null);
+                consumer.onAudioBuffer(null);
                 if (audioEnabled) {
                     if (videoEnabled && videoConsumer != null) {
                         acquire();
@@ -169,7 +169,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 if (videoEnabled && !isReceivingVideo()) {
                     acquire();
                 } else {
-                    consumer.onVideoTrack(videoTrack);
+                    consumer.onVideoBuffer(videoBuffer);
                 }
             }
         }
@@ -180,7 +180,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumer == consumer) {
                 videoConsumer = null;
-                consumer.onVideoTrack(null);
+                consumer.onVideoBuffer(null);
                 if (videoEnabled) {
                     if (audioEnabled && audioConsumer != null) {
                         acquire();
@@ -384,17 +384,17 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             }
             if (audioConsumer != null && audioEnabled) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                fireAudioTrack((AudioTrack) audioTransceiver.getReceiver().track());
+                fireAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track()));
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                fireAudioTrack(null);
+                fireAudioBuffer(null);
             }
             if (videoConsumer != null && videoEnabled) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                fireVideoTrack((VideoTrack) videoTransceiver.getReceiver().track());
+                fireVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track()));
             } else {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                fireVideoTrack(null);
+                fireVideoBuffer(null);
             }
         } catch (Exception exception) {
             recover.accept(exception);
@@ -411,27 +411,27 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         recoveryStartTimestamp = null;
     }
 
-    private void fireAudioTrack(AudioTrack audioTrack) {
-        if (this.audioTrack != audioTrack) {
-            this.audioTrack = audioTrack;
+    private void fireAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
+        if (this.audioBuffer != audioBuffer) {
+            this.audioBuffer = audioBuffer;
             if (audioConsumer != null) {
-                audioConsumer.onAudioTrack(audioTrack);
+                audioConsumer.onAudioBuffer(audioBuffer);
             }
         }
     }
 
-    private void fireVideoTrack(VideoTrack videoTrack) {
-        if (this.videoTrack != videoTrack) {
-            this.videoTrack = videoTrack;
+    private void fireVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+        if (this.videoBuffer != videoBuffer) {
+            this.videoBuffer = videoBuffer;
             if (videoConsumer != null) {
-                videoConsumer.onVideoTrack(videoTrack);
+                videoConsumer.onVideoBuffer(videoBuffer);
             }
         }
     }
 
     private void abort() {
-        fireAudioTrack(null);
-        fireVideoTrack(null);
+        fireAudioBuffer(null);
+        fireVideoBuffer(null);
         if (pc != null) {
             PeerConnection pc = this.pc;
             AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).

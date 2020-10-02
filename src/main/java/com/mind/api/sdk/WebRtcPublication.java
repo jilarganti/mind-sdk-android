@@ -8,7 +8,6 @@ import java9.util.function.Consumer;
 import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.AudioTrack;
 import org.webrtc.DataChannel;
 import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
@@ -20,7 +19,6 @@ import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
-import org.webrtc.VideoTrack;
 
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -47,8 +45,8 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     private Call httpPost;
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
-    private AudioTrack audioTrack;
-    private VideoTrack videoTrack;
+    private MediaStreamAudioBuffer audioBuffer;
+    private MediaStreamVideoBuffer videoBuffer;
     private MediaStream stream;
     private boolean destroyed;
 
@@ -97,18 +95,18 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     boolean isSendingAudio() {
-        return audioTrack != null;
+        return audioBuffer != null;
     }
 
     boolean isSendingVideo() {
-        return videoTrack != null;
+        return videoBuffer != null;
     }
 
     void destroy() {
         destroyed = true;
         release();
-        audioTrack = null;
-        videoTrack = null;
+        audioBuffer = null;
+        videoBuffer = null;
         if (stream != null) {
             stream.removeAudioConsumer(this);
             stream.removeVideoConsumer(this);
@@ -124,10 +122,10 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     @Override
-    public void onAudioTrack(AudioTrack audioTrack) {
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
         if (!destroyed) {
-            if (this.audioTrack != audioTrack) {
-                this.audioTrack = audioTrack;
+            if (this.audioBuffer != audioBuffer) {
+                this.audioBuffer = audioBuffer;
                 if (isSendingAudio() || isSendingVideo()) {
                     acquire();
                 } else {
@@ -138,10 +136,10 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     @Override
-    public void onVideoTrack(VideoTrack videoTrack) {
+    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
         if (!destroyed) {
-            if (this.videoTrack != videoTrack) {
-                this.videoTrack = videoTrack;
+            if (this.videoBuffer != videoBuffer) {
+                this.videoBuffer = videoBuffer;
                 if (isSendingVideo() || isSendingAudio()) {
                     acquire();
                 } else {
@@ -340,9 +338,9 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            audioTransceiver.getSender().setTrack(audioTrack, false);
+            audioTransceiver.getSender().setTrack(isSendingAudio() ? audioBuffer.getTrack() : null, false);
             audioTransceiver.setDirection(isSendingAudio() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-            videoTransceiver.getSender().setTrack(videoTrack, false);
+            videoTransceiver.getSender().setTrack(isSendingVideo() ? videoBuffer.getTrack() : null, false);
             videoTransceiver.setDirection(isSendingVideo() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
         } catch (Exception exception) {
             recover.accept(exception);
