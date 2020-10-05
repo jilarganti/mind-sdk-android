@@ -161,7 +161,7 @@ public class Camera implements MediaStreamVideoSupplier {
         videoSource = peerConnectionFactory.createVideoSource(false);
         cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
         cameraCapturer.startCapture(width, height, fps);
-        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource));
+        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource), false);
         fireVideoBuffer(videoBuffer);
         return CompletableFuture.completedFuture(null);
     }

@@ -384,14 +384,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             }
             if (audioConsumer != null && audioEnabled) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                fireAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track()));
+                fireAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track(), true));
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireAudioBuffer(null);
             }
             if (videoConsumer != null && videoEnabled) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                fireVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track()));
+                fireVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track(), true));
             } else {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireVideoBuffer(null);

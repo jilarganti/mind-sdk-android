@@ -64,7 +64,7 @@ public class Microphone implements MediaStreamAudioSupplier {
             return CompletableFuture.failedFuture(new SecurityException("Can't acquire microphone: permission denied"));
         }
         audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
-        audioBuffer = new MediaStreamAudioBuffer(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource));
+        audioBuffer = new MediaStreamAudioBuffer(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource), false);
         fireAudioBuffer(audioBuffer);
         return CompletableFuture.completedFuture(null);
     }
