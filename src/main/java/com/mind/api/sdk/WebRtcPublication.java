@@ -15,11 +15,14 @@ import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection;
 import org.webrtc.RTCStats;
 import org.webrtc.RTCStatsReport;
+import org.webrtc.RtpParameters;
 import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
@@ -170,7 +173,14 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                             if (pc == PC.get()) {
                                 if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
+                                        String sdp = pc.getLocalDescription().description;
+                                        // FIXME: Mind API doesn't support switching simulcast on/off on the fly, that's why we had to
+                                        // add simulcast attributes to offer SDP on our own if they are missing: WebRTC library doesn't
+                                        // add simulcast attributes to media section if it is `inactive`.
+                                        if (!sdp.contains("a=simulcast")) {
+                                            sdp = sdp.replaceFirst("m=video.*\r\n", "$0a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n");
+                                        }
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", sdp);
                                         session.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
@@ -331,17 +341,38 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 });
                 PC.set(pc);
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
-                videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
+                videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE, Collections.emptyList(), Arrays.asList(new RtpParameters.Encoding("h", false, 1.0), new RtpParameters.Encoding("m", false, 2.0), new RtpParameters.Encoding("l", false, 4.0))));
                 if (statisticsUpdatingFuture == null) {
                     oldStatistics = null;
                     updateStatistics();
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            audioTransceiver.getSender().setTrack(isSendingAudio() ? audioBuffer.getTrack() : null, false);
-            audioTransceiver.setDirection(isSendingAudio() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-            videoTransceiver.getSender().setTrack(isSendingVideo() ? videoBuffer.getTrack() : null, false);
-            videoTransceiver.setDirection(isSendingVideo() ? RtpTransceiver.RtpTransceiverDirection.SEND_ONLY : RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+            if (isSendingAudio()) {
+                audioTransceiver.getSender().setTrack(audioBuffer.getTrack(), false);
+                audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+            } else {
+                audioTransceiver.getSender().setTrack(null, false);
+                audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+            }
+            if (isSendingVideo()) {
+                videoTransceiver.getSender().setTrack(videoBuffer.getTrack(), false);
+                videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                RtpParameters parameters = videoTransceiver.getSender().getParameters();
+                int p = 0;
+                for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
+                    p += Math.pow(4, i);
+                }
+                for (int i = 0; i < 3; i++) {
+                    parameters.encodings.get(i).active = i < videoBuffer.getAdaptivity();
+                    parameters.encodings.get(i).maxBitrateBps = i < videoBuffer.getAdaptivity() ? (int) (videoBuffer.getBitrate() / p * Math.pow(4, this.videoBuffer.getAdaptivity() - 1 - i)) : null;
+                }
+                videoTransceiver.getSender().setParameters(parameters);
+
+            } else {
+                videoTransceiver.getSender().setTrack(null, false);
+                videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+            }
         } catch (Exception exception) {
             recover.accept(exception);
         }
