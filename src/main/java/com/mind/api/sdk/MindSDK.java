@@ -67,7 +67,7 @@ public class MindSDK {
             eglBaseContext = eglBase.getEglBaseContext();
         }
         if (peerConnectionFactory == null) {
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
+            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/").createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
