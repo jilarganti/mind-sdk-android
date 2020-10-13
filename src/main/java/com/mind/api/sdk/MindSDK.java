@@ -3,12 +3,12 @@ package com.mind.api.sdk;
 import android.app.Application;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
-import org.webrtc.DefaultVideoDecoderFactory;
-import org.webrtc.DefaultVideoEncoderFactory;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.SoftwareVideoDecoderFactory;
+import org.webrtc.SoftwareVideoEncoderFactory;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
@@ -70,8 +70,8 @@ public class MindSDK {
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
-                                                                   .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBaseContext, true, true))
-                                                                   .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBaseContext)).createPeerConnectionFactory();
+                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
+                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory()).createPeerConnectionFactory();
         }
         if (microphone == null) {
             microphone = new Microphone(application, peerConnectionFactory);
