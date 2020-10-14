@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Future;
@@ -173,19 +174,12 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                             if (pc == PC.get()) {
                                 if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        String sdp = pc.getLocalDescription().description;
-                                        // FIXME: Mind API doesn't support switching simulcast on/off on the fly, that's why we had to
-                                        // add simulcast attributes to offer SDP on our own if they are missing: WebRTC library doesn't
-                                        // add simulcast attributes to media section if it is `inactive`.
-                                        if (!sdp.contains("a=simulcast")) {
-                                            sdp = sdp.replaceFirst("m=video.*\r\n", "$0a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n");
-                                        }
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", sdp);
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(pc.getLocalDescription().description));
                                         session.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
                                                     try {
-                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
+                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp")));
                                                         pc.setRemoteDescription(new SdpObserver() {
 
                                                             @Override
@@ -340,8 +334,8 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
 
                 });
                 PC.set(pc);
-                audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE));
-                videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE, Collections.emptyList(), Arrays.asList(new RtpParameters.Encoding("h", false, 1.0), new RtpParameters.Encoding("m", false, 2.0), new RtpParameters.Encoding("l", false, 4.0))));
+                audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
+                videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
                 if (statisticsUpdatingFuture == null) {
                     oldStatistics = null;
                     updateStatistics();
@@ -363,12 +357,17 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
                     p += Math.pow(4, i);
                 }
-                for (int i = 0; i < 3; i++) {
-                    parameters.encodings.get(i).active = i < videoBuffer.getAdaptivity();
-                    parameters.encodings.get(i).maxBitrateBps = i < videoBuffer.getAdaptivity() ? (int) (videoBuffer.getBitrate() / p * Math.pow(4, this.videoBuffer.getAdaptivity() - 1 - i)) : null;
+                for (int i = 0; i < parameters.encodings.size(); i++) {
+                    int j = parameters.encodings.size() - 1 - i;
+                    if (i < videoBuffer.getAdaptivity()) {
+                        parameters.encodings.get(j).active = true;
+                        parameters.encodings.get(j).maxBitrateBps = (int) (videoBuffer.getBitrate() / p * Math.pow(4, videoBuffer.getAdaptivity() - 1 - i));
+                    } else {
+                        parameters.encodings.get(j).active = false;
+                        parameters.encodings.get(j).maxBitrateBps = null;
+                    }
                 }
                 videoTransceiver.getSender().setParameters(parameters);
-
             } else {
                 videoTransceiver.getSender().setTrack(null, false);
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
@@ -580,6 +579,49 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 }
             });
         }
+    }
+
+    private RtpTransceiver.RtpTransceiverInit createAudioTransceiverInit() {
+        RtpTransceiver.RtpTransceiverDirection direction = RtpTransceiver.RtpTransceiverDirection.INACTIVE;
+        List<RtpParameters.Encoding> encodings = Collections.emptyList();
+        return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+    }
+
+    private RtpTransceiver.RtpTransceiverInit createVideoTransceiverInit() {
+        RtpTransceiver.RtpTransceiverDirection direction = RtpTransceiver.RtpTransceiverDirection.INACTIVE;
+        RtpParameters.Encoding highRtpEncodingParameters = new RtpParameters.Encoding("h", false, 1.0);
+        RtpParameters.Encoding mediumRtpEncodingParameters = new RtpParameters.Encoding("m", false, 2.0);
+        RtpParameters.Encoding lowRtpEncodingParameters = new RtpParameters.Encoding("l", false, 4.0);
+        List<RtpParameters.Encoding> encodings = Arrays.asList(lowRtpEncodingParameters, mediumRtpEncodingParameters, highRtpEncodingParameters);
+        return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+    }
+
+    private String fixLocalSdp(String sdp) {
+        String fixedSdp = sdp;
+        // FIXME: Mind API doesn't support switching simulcast on/off on the fly, that's why we had to add simulcast
+        // attributes to offer SDP on our own if they are missing: WebRTC library doesn't add simulcast attributes to
+        // media section if it is `inactive`.
+        if (!fixedSdp.contains("a=simulcast")) {
+            fixedSdp = fixedSdp.replaceFirst("m=video.*\r\n", "$0a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n");
+        }
+        // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2> RIDs should
+        // be listed in order of preference, i.e. from the most preffered to the least preferred, but WebRTC library
+        // supports only reverse order (any attempt to use the RFC's order would end up with a failure of VP8 encoder
+        // due to <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+        // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
+        fixedSdp = fixedSdp.replaceFirst("a=simulcast:send (~?l);(~?m);(~?h)\r\n", "a=simulcast:send $3;$2;$1\r\n");
+        return fixedSdp;
+    }
+
+    private String fixRemoteSdp(String sdp) {
+        String fixedSdp = sdp;
+        // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2> RIDs should
+        // be listed in order of preference, i.e. from the most preffered to the least preferred, but WebRTC library
+        // supports only reverse order (any attempt to use the RFC's order would end up with a failure of VP8 encoder
+        // due to <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+        // That's why we have to reverse RIDs in remote SDP after receiving it from Mind API.
+        fixedSdp = fixedSdp.replaceFirst("a=simulcast:recv (~?h);(~?m);(~?l)\r\n", "a=simulcast:recv $3;$2;$1\r\n");
+        return fixedSdp;
     }
 
 }
