@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import android.os.AsyncTask;
+import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
@@ -174,12 +175,13 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                             if (pc == PC.get()) {
                                 if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(pc.getLocalDescription().description));
+                                        String localSdp = pc.getLocalDescription().description;
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(localSdp));
                                         session.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
                                                     try {
-                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp")));
+                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp"), localSdp));
                                                         pc.setRemoteDescription(new SdpObserver() {
 
                                                             @Override
@@ -596,32 +598,49 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
     }
 
-    private String fixLocalSdp(String sdp) {
-        String fixedSdp = sdp;
-        // FIXME: Mind API doesn't support switching simulcast on/off on the fly, that's why we had to add simulcast
-        // attributes to offer SDP on our own if they are missing: WebRTC library doesn't add simulcast attributes to
-        // media section if it is `inactive`.
-        if (!fixedSdp.contains("a=simulcast")) {
-            fixedSdp = fixedSdp.replaceFirst("m=video.*\r\n", "$0a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n");
+    private String fixLocalSdp(String localSdp) {
+        String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        for (int i = 0; i < localSdpSections.length; i++) {
+            if (localSdpSections[i].startsWith("m=video")) {
+                // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
+                // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
+                // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
+                if (!localSdpSections[i].contains("\na=simulcast")) {
+                    localSdpSections[i] = localSdpSections[i] + "a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n";
+                }
+                // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
+                // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
+                // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
+                // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
+                // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+                // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
+                localSdpSections[i] = localSdpSections[i].replaceFirst("a=simulcast:send (~?l);(~?m);(~?h)\r\n", "a=simulcast:send $3;$2;$1\r\n");
+            }
         }
-        // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2> RIDs should
-        // be listed in order of preference, i.e. from the most preffered to the least preferred, but WebRTC library
-        // supports only reverse order (any attempt to use the RFC's order would end up with a failure of VP8 encoder
-        // due to <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
-        // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
-        fixedSdp = fixedSdp.replaceFirst("a=simulcast:send (~?l);(~?m);(~?h)\r\n", "a=simulcast:send $3;$2;$1\r\n");
-        return fixedSdp;
+        return TextUtils.join("", localSdpSections);
     }
 
-    private String fixRemoteSdp(String sdp) {
-        String fixedSdp = sdp;
-        // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2> RIDs should
-        // be listed in order of preference, i.e. from the most preffered to the least preferred, but WebRTC library
-        // supports only reverse order (any attempt to use the RFC's order would end up with a failure of VP8 encoder
-        // due to <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
-        // That's why we have to reverse RIDs in remote SDP after receiving it from Mind API.
-        fixedSdp = fixedSdp.replaceFirst("a=simulcast:recv (~?h);(~?m);(~?l)\r\n", "a=simulcast:recv $3;$2;$1\r\n");
-        return fixedSdp;
+    private String fixRemoteSdp(String remoteSdp, String localSdp) {
+        String[] remoteSdpSections = remoteSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        for (int i = 0; i < remoteSdpSections.length; i++) {
+            if (remoteSdpSections[i].startsWith("m=video")) {
+                // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
+                // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
+                // have to remove all simulcast attributes from the answer SDP, if thew were added to the offer SDP.
+                if (!localSdpSections[i].contains("\na=simulcast")) {
+                    remoteSdpSections[i] = remoteSdpSections[i].replaceAll("a=(rid:[hml]|simulcast).*\r\n", "");
+                }
+                // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
+                // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
+                // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
+                // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
+                // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+                // That's why we have to reverse RIDs in remote SDP after receiving it from Mind API.
+                remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("a=simulcast:recv (~?h);(~?m);(~?l)\r\n", "a=simulcast:recv $3;$2;$1\r\n");
+            }
+        }
+        return TextUtils.join("", remoteSdpSections);
     }
 
 }
