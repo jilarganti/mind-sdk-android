@@ -605,7 +605,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                 // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                 // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
-                if (!localSdpSections[i].contains("\na=simulcast")) {
+                if (!localSdpSections[i].contains("\r\na=simulcast")) {
                     localSdpSections[i] = localSdpSections[i] + "a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n";
                 }
                 // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
@@ -614,7 +614,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
                 // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
                 // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
-                localSdpSections[i] = localSdpSections[i].replaceFirst("a=simulcast:send (~?l);(~?m);(~?h)\r\n", "a=simulcast:send $3;$2;$1\r\n");
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=simulcast:send (~?l);(~?m);(~?h)", "\r\na=simulcast:send $3;$2;$1");
             }
         }
         return TextUtils.join("", localSdpSections);
@@ -628,8 +628,8 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                 // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                 // have to remove all simulcast attributes from the answer SDP, if thew were added to the offer SDP.
-                if (!localSdpSections[i].contains("\na=simulcast")) {
-                    remoteSdpSections[i] = remoteSdpSections[i].replaceAll("a=(rid:[hml]|simulcast).*\r\n", "");
+                if (!localSdpSections[i].contains("\r\na=simulcast")) {
+                    remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[hml]|simulcast).*", "");
                 }
                 // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
                 // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
@@ -637,7 +637,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                 // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
                 // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
                 // That's why we have to reverse RIDs in remote SDP after receiving it from Mind API.
-                remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("a=simulcast:recv (~?h);(~?m);(~?l)\r\n", "a=simulcast:recv $3;$2;$1\r\n");
+                remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("\r\na=simulcast:recv (~?h);(~?m);(~?l)", "\r\na=simulcast:recv $3;$2;$1");
             }
         }
         return TextUtils.join("", remoteSdpSections);
