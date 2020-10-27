@@ -347,6 +347,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
             if (isSendingAudio()) {
                 audioTransceiver.getSender().setTrack(audioBuffer.getTrack(), false);
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                configureAudioTransceiver();
             } else {
                 audioTransceiver.getSender().setTrack(null, false);
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
@@ -354,22 +355,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
             if (isSendingVideo()) {
                 videoTransceiver.getSender().setTrack(videoBuffer.getTrack(), false);
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                RtpParameters parameters = videoTransceiver.getSender().getParameters();
-                int p = 0;
-                for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
-                    p += Math.pow(4, i);
-                }
-                for (int i = 0; i < parameters.encodings.size(); i++) {
-                    int j = parameters.encodings.size() - 1 - i;
-                    if (i < videoBuffer.getAdaptivity()) {
-                        parameters.encodings.get(j).active = true;
-                        parameters.encodings.get(j).maxBitrateBps = (int) (videoBuffer.getBitrate() / p * Math.pow(4, videoBuffer.getAdaptivity() - 1 - i));
-                    } else {
-                        parameters.encodings.get(j).active = false;
-                        parameters.encodings.get(j).maxBitrateBps = null;
-                    }
-                }
-                videoTransceiver.getSender().setParameters(parameters);
+                configureVideoTransceiver();
             } else {
                 videoTransceiver.getSender().setTrack(null, false);
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
@@ -596,6 +582,26 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         RtpParameters.Encoding lowRtpEncodingParameters = new RtpParameters.Encoding("l", false, 4.0);
         List<RtpParameters.Encoding> encodings = Arrays.asList(lowRtpEncodingParameters, mediumRtpEncodingParameters, highRtpEncodingParameters);
         return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+    }
+
+    private void configureAudioTransceiver() {}
+
+    private void configureVideoTransceiver() {
+        RtpParameters parameters = videoTransceiver.getSender().getParameters();
+        int p = 0;
+        for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
+            p += Math.pow(4, i);
+        }
+        for (int i = 0; i < parameters.encodings.size(); i++) {
+            parameters.encodings.get(i).active = false;
+            parameters.encodings.get(i).maxBitrateBps = 0;
+        }
+        for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
+            int j = parameters.encodings.size() - 1 - i;
+            parameters.encodings.get(j).active = true;
+            parameters.encodings.get(j).maxBitrateBps = (int) (videoBuffer.getBitrate() / p * Math.pow(4, videoBuffer.getAdaptivity() - 1 - i));
+        }
+        videoTransceiver.getSender().setParameters(parameters);
     }
 
     private String fixLocalSdp(String localSdp) {
