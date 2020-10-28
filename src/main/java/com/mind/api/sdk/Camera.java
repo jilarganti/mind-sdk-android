@@ -66,6 +66,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private int fps = 30;
     private int bitrate = 1000000;
     private int adaptivity = 2;
+    private double scale = 1.0;
 
     Camera(Application application, PeerConnectionFactory peerConnectionFactory, EglBase.Context eglBaseContext) {
         this.application = application;
@@ -127,6 +128,8 @@ public class Camera implements MediaStreamVideoSupplier {
             this.height = height;
             if (cameraCapturer != null) {
                 restartCapturing();
+                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), videoBuffer.getAdaptivity(), scale);
+                fireVideoBuffer(videoBuffer);
             }
         }
     }
@@ -145,6 +148,8 @@ public class Camera implements MediaStreamVideoSupplier {
             this.fps = fps;
             if (cameraCapturer != null) {
                 restartCapturing();
+                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), videoBuffer.getAdaptivity(), scale);
+                fireVideoBuffer(videoBuffer);
             }
         }
     }
@@ -164,7 +169,7 @@ public class Camera implements MediaStreamVideoSupplier {
         if (this.bitrate != bitrate) {
             this.bitrate = bitrate;
             if (videoBuffer != null) {
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, bitrate, videoBuffer.getAdaptivity());
+                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, bitrate, videoBuffer.getAdaptivity(), scale);
                 fireVideoBuffer(videoBuffer);
             }
         }
@@ -189,7 +194,7 @@ public class Camera implements MediaStreamVideoSupplier {
         if (this.adaptivity != adaptivity) {
             this.adaptivity = adaptivity;
             if (videoBuffer != null) {
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), adaptivity);
+                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), adaptivity, scale);
                 fireVideoBuffer(videoBuffer);
             }
         }
@@ -213,7 +218,7 @@ public class Camera implements MediaStreamVideoSupplier {
             return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
         }
         restartCapturing();
-        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource), false, bitrate, adaptivity);
+        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource), false, bitrate, adaptivity, scale);
         fireVideoBuffer(videoBuffer);
         return CompletableFuture.completedFuture(null);
     }
@@ -265,6 +270,7 @@ public class Camera implements MediaStreamVideoSupplier {
         for (CaptureFormat format : formats) {
             if ((double) format.width / format.height == (double) width / height && width <= format.width && height <= format.height && format.framerate.min <= fps && fps <= format.framerate.max) {
                 chosenFormat = format;
+                scale = (double) format.height / height;
             }
 
         }
@@ -286,6 +292,7 @@ public class Camera implements MediaStreamVideoSupplier {
         videoSource = null;
         surfaceTextureHelper.dispose();
         surfaceTextureHelper = null;
+        scale = 1.0;
     }
 
 }

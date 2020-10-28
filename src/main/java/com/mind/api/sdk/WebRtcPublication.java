@@ -594,6 +594,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         }
         for (int i = 0; i < parameters.encodings.size(); i++) {
             parameters.encodings.get(i).active = false;
+            parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, parameters.encodings.size() - 1 - i);
             parameters.encodings.get(i).maxBitrateBps = 0;
         }
         for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {

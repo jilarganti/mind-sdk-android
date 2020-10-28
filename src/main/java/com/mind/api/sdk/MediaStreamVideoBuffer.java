@@ -8,12 +8,14 @@ class MediaStreamVideoBuffer {
     private final boolean remote;
     private final int bitrate;
     private final int adaptivity;
+    private final double scale;
 
-    MediaStreamVideoBuffer(VideoTrack track, boolean remote, int bitrate, int adaptivity) {
+    MediaStreamVideoBuffer(VideoTrack track, boolean remote, int bitrate, int adaptivity, double scale) {
         this.track = track;
         this.remote = remote;
         this.bitrate = bitrate;
         this.adaptivity = adaptivity;
+        this.scale = scale;
     }
 
     VideoTrack getTrack() {
@@ -30,6 +32,10 @@ class MediaStreamVideoBuffer {
 
     public int getAdaptivity() {
         return adaptivity;
+    }
+
+    public double getScale() {
+        return scale;
     }
 
 }
