@@ -11,6 +11,7 @@ import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
+import org.webrtc.CameraEnumerationAndroid.CaptureFormat;
 import org.webrtc.CameraVideoCapturer;
 import org.webrtc.EglBase;
 import org.webrtc.PeerConnectionFactory;
@@ -18,6 +19,7 @@ import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -51,10 +53,11 @@ public class Camera implements MediaStreamVideoSupplier {
     private final Application application;
     private final PeerConnectionFactory peerConnectionFactory;
     private final EglBase.Context eglBaseContext;
+    private final Camera2Enumerator cameraEnumerator;
 
     private SurfaceTextureHelper surfaceTextureHelper;
-    private Camera2Capturer cameraCapturer;
     private VideoSource videoSource;
+    private Camera2Capturer cameraCapturer;
     private MediaStreamVideoBuffer videoBuffer;
 
     private int facing = CameraMetadata.LENS_FACING_FRONT;
@@ -68,6 +71,7 @@ public class Camera implements MediaStreamVideoSupplier {
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
         this.eglBaseContext = eglBaseContext;
+        this.cameraEnumerator = new Camera2Enumerator(application);
     }
 
     /**
@@ -122,7 +126,7 @@ public class Camera implements MediaStreamVideoSupplier {
             this.width = width;
             this.height = height;
             if (cameraCapturer != null) {
-                cameraCapturer.changeCaptureFormat(width, height, fps);
+                restartCapturing();
             }
         }
     }
@@ -140,7 +144,7 @@ public class Camera implements MediaStreamVideoSupplier {
         if (this.fps != fps) {
             this.fps = fps;
             if (cameraCapturer != null) {
-                cameraCapturer.changeCaptureFormat(width, height, fps);
+                restartCapturing();
             }
         }
     }
@@ -208,11 +212,7 @@ public class Camera implements MediaStreamVideoSupplier {
         if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
             return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
         }
-        surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
-        cameraCapturer = new Camera2Capturer(application, findCamera(), null);
-        videoSource = peerConnectionFactory.createVideoSource(false);
-        cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
-        cameraCapturer.startCapture(width, height, fps);
+        restartCapturing();
         videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource), false, bitrate, adaptivity);
         fireVideoBuffer(videoBuffer);
         return CompletableFuture.completedFuture(null);
@@ -228,12 +228,7 @@ public class Camera implements MediaStreamVideoSupplier {
             fireVideoBuffer(null);
             videoBuffer.getTrack().dispose();
             videoBuffer = null;
-            cameraCapturer.dispose();
-            cameraCapturer = null;
-            videoSource.dispose();
-            videoSource = null;
-            surfaceTextureHelper.dispose();
-            surfaceTextureHelper = null;
+            stopCapturing();
         }
     }
 
@@ -257,15 +252,40 @@ public class Camera implements MediaStreamVideoSupplier {
         }
     }
 
-    private String findCamera() {
-        Camera2Enumerator cameraEnumerator = new Camera2Enumerator(application);
-        String[] ids = cameraEnumerator.getDeviceNames();
-        for (String id : ids) {
-            if (facing == CameraMetadata.LENS_FACING_FRONT && cameraEnumerator.isFrontFacing(id) || facing == CameraMetadata.LENS_FACING_BACK && cameraEnumerator.isBackFacing(id)) {
-                return id;
+    private void restartCapturing() {
+        String[] deviceNames = cameraEnumerator.getDeviceNames();
+        String chosenDeviceName = cameraEnumerator.getDeviceNames()[0];
+        for (String deviceName : deviceNames) {
+            if (facing == CameraMetadata.LENS_FACING_FRONT && cameraEnumerator.isFrontFacing(deviceName) || facing == CameraMetadata.LENS_FACING_BACK && cameraEnumerator.isBackFacing(deviceName)) {
+                chosenDeviceName = deviceName;
             }
         }
-        throw new RuntimeException("Camera with facing " + (facing == CameraMetadata.LENS_FACING_FRONT? "front" : "back") + " not found");
+        List<CaptureFormat> formats = cameraEnumerator.getSupportedFormats(chosenDeviceName);
+        CaptureFormat chosenFormat = formats.get(0);
+        for (CaptureFormat format : formats) {
+            if ((double) format.width / format.height == (double) width / height && width <= format.width && height <= format.height && format.framerate.min <= fps && fps <= format.framerate.max) {
+                chosenFormat = format;
+            }
+
+        }
+        if (cameraCapturer == null) {
+            surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
+            videoSource = peerConnectionFactory.createVideoSource(false);
+            cameraCapturer = new Camera2Capturer(application, chosenDeviceName, null);
+            cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
+            cameraCapturer.startCapture(chosenFormat.width, chosenFormat.height, fps);
+        } else {
+            cameraCapturer.changeCaptureFormat(chosenFormat.width, chosenFormat.height, fps);
+        }
+    }
+
+    private void stopCapturing() {
+        cameraCapturer.dispose();
+        cameraCapturer = null;
+        videoSource.dispose();
+        videoSource = null;
+        surfaceTextureHelper.dispose();
+        surfaceTextureHelper = null;
     }
 
 }
