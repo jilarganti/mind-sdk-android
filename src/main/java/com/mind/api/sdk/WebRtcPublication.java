@@ -602,6 +602,10 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
             parameters.encodings.get(j).active = true;
             parameters.encodings.get(j).maxBitrateBps = (int) (videoBuffer.getBitrate() / p * Math.pow(4, videoBuffer.getAdaptivity() - 1 - i));
         }
+        // FIXME: In case of CPU overloading we prefer VP8 encoder to maintain resolution because otherwise if `scale`
+        // didn't equal `1.0` the encoder would fail during the reinitialization due to
+        // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+        parameters.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION;
         videoTransceiver.getSender().setParameters(parameters);
     }
 
