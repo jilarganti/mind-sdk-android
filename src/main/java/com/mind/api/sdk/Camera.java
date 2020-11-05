@@ -17,6 +17,7 @@ import org.webrtc.EglBase;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.SurfaceTextureHelper;
 import org.webrtc.VideoSource;
+import org.webrtc.VideoTrack;
 
 import java.util.HashSet;
 import java.util.List;
@@ -58,7 +59,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private SurfaceTextureHelper surfaceTextureHelper;
     private VideoSource videoSource;
     private Camera2Capturer cameraCapturer;
-    private MediaStreamVideoBuffer videoBuffer;
+    private VideoTrack videoTrack;
 
     private int facing = CameraMetadata.LENS_FACING_FRONT;
     private int width = 640;
@@ -87,14 +88,20 @@ public class Camera implements MediaStreamVideoSupplier {
         }
         if (this.facing != facing) {
             this.facing = facing;
-            if (cameraCapturer != null) {
+            if (videoTrack != null) {
                 cameraCapturer.switchCamera(new CameraVideoCapturer.CameraSwitchHandler() {
 
                     @Override
                     public void onCameraSwitchDone(boolean facingFront) {
                         new Handler(Looper.getMainLooper()).post(() -> { // TODO: Main looper shouldn't be used directly
-                            if (Camera.this.facing != (facingFront ? CameraMetadata.LENS_FACING_FRONT : CameraMetadata.LENS_FACING_BACK) && cameraCapturer != null) {
-                                cameraCapturer.switchCamera(this);
+                            if (cameraCapturer != null) {
+                                if (Camera.this.facing == (facingFront ? CameraMetadata.LENS_FACING_FRONT : CameraMetadata.LENS_FACING_BACK)) {
+                                    CaptureFormat format = chooseCaptureFormat();
+                                    cameraCapturer.changeCaptureFormat(format.width, format.height, fps);
+                                    fireVideoBuffer();
+                                } else {
+                                    cameraCapturer.switchCamera(this);
+                                }
                             }
                         });
                     }
@@ -126,10 +133,10 @@ public class Camera implements MediaStreamVideoSupplier {
         if (this.width != width || this.height != height) {
             this.width = width;
             this.height = height;
-            if (cameraCapturer != null) {
-                restartCapturing();
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), videoBuffer.getAdaptivity(), scale);
-                fireVideoBuffer(videoBuffer);
+            if (videoTrack != null) {
+                CaptureFormat format = chooseCaptureFormat();
+                cameraCapturer.changeCaptureFormat(format.width, format.height, fps);
+                fireVideoBuffer();
             }
         }
     }
@@ -146,10 +153,10 @@ public class Camera implements MediaStreamVideoSupplier {
         }
         if (this.fps != fps) {
             this.fps = fps;
-            if (cameraCapturer != null) {
-                restartCapturing();
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), videoBuffer.getAdaptivity(), scale);
-                fireVideoBuffer(videoBuffer);
+            if (videoTrack != null) {
+                CaptureFormat format = chooseCaptureFormat();
+                cameraCapturer.changeCaptureFormat(format.width, format.height, fps);
+                fireVideoBuffer();
             }
         }
     }
@@ -168,9 +175,8 @@ public class Camera implements MediaStreamVideoSupplier {
         }
         if (this.bitrate != bitrate) {
             this.bitrate = bitrate;
-            if (videoBuffer != null) {
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, bitrate, videoBuffer.getAdaptivity(), scale);
-                fireVideoBuffer(videoBuffer);
+            if (videoTrack != null) {
+                fireVideoBuffer();
             }
         }
     }
@@ -193,9 +199,8 @@ public class Camera implements MediaStreamVideoSupplier {
         }
         if (this.adaptivity != adaptivity) {
             this.adaptivity = adaptivity;
-            if (videoBuffer != null) {
-                videoBuffer = new MediaStreamVideoBuffer(videoBuffer.getTrack(), false, videoBuffer.getBitrate(), adaptivity, scale);
-                fireVideoBuffer(videoBuffer);
+            if (videoTrack != null) {
+                fireVideoBuffer();
             }
         }
     }
@@ -211,15 +216,20 @@ public class Camera implements MediaStreamVideoSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (videoBuffer != null) {
+        if (videoTrack != null) {
             return CompletableFuture.completedFuture(null);
         }
         if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
             return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
         }
-        restartCapturing();
-        videoBuffer = new MediaStreamVideoBuffer(peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource), false, bitrate, adaptivity, scale);
-        fireVideoBuffer(videoBuffer);
+        surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
+        videoSource = peerConnectionFactory.createVideoSource(false);
+        cameraCapturer = new Camera2Capturer(application, getCameraName(), null);
+        cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
+        CaptureFormat captureFormat = chooseCaptureFormat();
+        cameraCapturer.startCapture(captureFormat.width, captureFormat.height, fps);
+        videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+        fireVideoBuffer();
         return CompletableFuture.completedFuture(null);
     }
 
@@ -229,18 +239,30 @@ public class Camera implements MediaStreamVideoSupplier {
      * if the camera is not acquired.
      */
     public void release() {
-        if (videoBuffer != null) {
-            fireVideoBuffer(null);
-            videoBuffer.getTrack().dispose();
-            videoBuffer = null;
-            stopCapturing();
+        if (videoTrack != null) {
+            for (MediaStream consumer : consumers) {
+                consumer.onVideoBuffer(null);
+            }
+            videoTrack.dispose();
+            videoTrack = null;
+            cameraCapturer.dispose();
+            cameraCapturer = null;
+            videoSource.dispose();
+            videoSource = null;
+            surfaceTextureHelper.dispose();
+            surfaceTextureHelper = null;
+            scale = 1.0;
         }
     }
 
     @Override
     public void addVideoConsumer(MediaStream consumer) {
         if (consumers.add(consumer)) {
-            consumer.onVideoBuffer(videoBuffer);
+            if (videoTrack != null) {
+                consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
+            } else {
+                consumer.onVideoBuffer(null);
+            }
         }
     }
 
@@ -251,48 +273,32 @@ public class Camera implements MediaStreamVideoSupplier {
         }
     }
 
-    private void fireVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+    private void fireVideoBuffer() {
         for (MediaStream consumer : consumers) {
-            consumer.onVideoBuffer(videoBuffer);
+            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
         }
     }
 
-    private void restartCapturing() {
-        String[] deviceNames = cameraEnumerator.getDeviceNames();
-        String chosenDeviceName = cameraEnumerator.getDeviceNames()[0];
-        for (String deviceName : deviceNames) {
-            if (facing == CameraMetadata.LENS_FACING_FRONT && cameraEnumerator.isFrontFacing(deviceName) || facing == CameraMetadata.LENS_FACING_BACK && cameraEnumerator.isBackFacing(deviceName)) {
-                chosenDeviceName = deviceName;
+    private String getCameraName() {
+        String[] cameraNames = cameraEnumerator.getDeviceNames();
+        for (String cameraName : cameraNames) {
+            if (facing == CameraMetadata.LENS_FACING_FRONT && cameraEnumerator.isFrontFacing(cameraName) || facing == CameraMetadata.LENS_FACING_BACK && cameraEnumerator.isBackFacing(cameraName)) {
+                return cameraName;
             }
         }
-        List<CaptureFormat> formats = cameraEnumerator.getSupportedFormats(chosenDeviceName);
+        return cameraEnumerator.getDeviceNames()[0];
+    }
+
+    private CaptureFormat chooseCaptureFormat() {
+        List<CaptureFormat> formats = cameraEnumerator.getSupportedFormats(getCameraName());
         CaptureFormat chosenFormat = formats.get(0);
         for (CaptureFormat format : formats) {
             if ((double) format.width / format.height == (double) width / height && width <= format.width && height <= format.height && format.framerate.min <= fps && fps <= format.framerate.max) {
                 chosenFormat = format;
-                scale = (double) format.height / height;
             }
-
         }
-        if (cameraCapturer == null) {
-            surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
-            videoSource = peerConnectionFactory.createVideoSource(false);
-            cameraCapturer = new Camera2Capturer(application, chosenDeviceName, null);
-            cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
-            cameraCapturer.startCapture(chosenFormat.width, chosenFormat.height, fps);
-        } else {
-            cameraCapturer.changeCaptureFormat(chosenFormat.width, chosenFormat.height, fps);
-        }
-    }
-
-    private void stopCapturing() {
-        cameraCapturer.dispose();
-        cameraCapturer = null;
-        videoSource.dispose();
-        videoSource = null;
-        surfaceTextureHelper.dispose();
-        surfaceTextureHelper = null;
-        scale = 1.0;
+        scale = (double) chosenFormat.height / height;
+        return chosenFormat;
     }
 
 }

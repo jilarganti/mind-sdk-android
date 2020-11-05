@@ -7,6 +7,7 @@ import android.os.Process;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.AudioSource;
+import org.webrtc.AudioTrack;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnectionFactory;
 
@@ -39,7 +40,7 @@ public class Microphone implements MediaStreamAudioSupplier {
     private final PeerConnectionFactory peerConnectionFactory;
 
     private AudioSource audioSource;
-    private MediaStreamAudioBuffer audioBuffer;
+    private AudioTrack audioTrack;
 
     Microphone(Application application, PeerConnectionFactory peerConnectionFactory) {
         this.application = application;
@@ -57,15 +58,15 @@ public class Microphone implements MediaStreamAudioSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (audioBuffer != null) {
+        if (audioTrack != null) {
             return CompletableFuture.completedFuture(null);
         }
         if (application.checkPermission(Manifest.permission.RECORD_AUDIO, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
             return CompletableFuture.failedFuture(new SecurityException("Can't acquire microphone: permission denied"));
         }
         audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
-        audioBuffer = new MediaStreamAudioBuffer(peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource), false);
-        fireAudioBuffer(audioBuffer);
+        audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+        fireAudioBuffer();
         return CompletableFuture.completedFuture(null);
     }
 
@@ -75,10 +76,12 @@ public class Microphone implements MediaStreamAudioSupplier {
      * nothing if the microphone is not acquired.
      */
     public void release() {
-        if (audioBuffer != null) {
-            fireAudioBuffer(null);
-            audioBuffer.getTrack().dispose();
-            audioBuffer = null;
+        if (audioTrack != null) {
+            for (MediaStream consumer : consumers) {
+                consumer.onAudioBuffer(null);
+            }
+            audioTrack.dispose();
+            audioTrack = null;
             audioSource.dispose();
             audioSource = null;
         }
@@ -87,7 +90,11 @@ public class Microphone implements MediaStreamAudioSupplier {
     @Override
     public void addAudioConsumer(MediaStream consumer) {
         if (consumers.add(consumer)) {
-            consumer.onAudioBuffer(audioBuffer);
+            if (audioTrack != null) {
+                consumer.onAudioBuffer(new MediaStreamAudioBuffer(audioTrack, false));
+            } else {
+                consumer.onAudioBuffer(null);
+            }
         }
     }
 
@@ -98,9 +105,9 @@ public class Microphone implements MediaStreamAudioSupplier {
         }
     }
 
-    private void fireAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
+    private void fireAudioBuffer() {
         for (MediaStream consumer : consumers) {
-            consumer.onAudioBuffer(audioBuffer);
+            consumer.onAudioBuffer(new MediaStreamAudioBuffer(audioTrack, false));
         }
     }
 
