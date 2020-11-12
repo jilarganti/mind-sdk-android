@@ -4,20 +4,19 @@ import android.os.AsyncTask;
 import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.MainThread;
+import com.mind.api.sdk.MindSDK.PeerConnection;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Consumer;
 import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.webrtc.DataChannel;
-import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
-import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnection.IceGatheringState;
+import org.webrtc.PeerConnection.PeerConnectionState;
 import org.webrtc.RTCStats;
 import org.webrtc.RTCStatsReport;
 import org.webrtc.RtpParameters;
-import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
@@ -167,13 +166,13 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
         try {
             if (pc == null) {
                 final AtomicReference<PeerConnection> PC = new AtomicReference<>();
-                pc = MindSDK.createPeerConnection(new PeerConnection.Observer() {
+                pc = new PeerConnection() {
 
                     @Override
-                    public void onIceGatheringChange(PeerConnection.IceGatheringState iceGatheringState) {
+                    public void onIceGatheringChange(IceGatheringState iceGatheringState) {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
-                                if (iceGatheringState == PeerConnection.IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
+                                if (iceGatheringState == IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
                                         String localSdp = pc.getLocalDescription().description;
                                         JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(localSdp));
@@ -231,7 +230,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                     }
 
                     @Override
-                    public void onConnectionChange(PeerConnection.PeerConnectionState connectionState) {
+                    public void onConnectionChange(PeerConnectionState connectionState) {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 switch (connectionState) {
@@ -277,8 +276,8 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                                     public void onSetSuccess() {
                                         session.executeOnMainThread(() -> {
                                             if (pc == PC.get()) {
-                                                if (pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) {
-                                                    onIceGatheringChange(PeerConnection.IceGatheringState.COMPLETE);
+                                                if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
+                                                    onIceGatheringChange(IceGatheringState.COMPLETE);
                                                 }
                                             }
                                         });
@@ -307,34 +306,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                         });
                     }
 
-                    @Override
-                    public void onAddTrack(RtpReceiver rtpReceiver, org.webrtc.MediaStream[] mediaStreams) {}
-
-                    @Override
-                    public void onSignalingChange(PeerConnection.SignalingState signalingState) {}
-
-                    @Override
-                    public void onIceConnectionChange(PeerConnection.IceConnectionState iceConnectionState) {}
-
-                    @Override
-                    public void onIceConnectionReceivingChange(boolean receiving) {}
-
-                    @Override
-                    public void onIceCandidate(IceCandidate candidate) {}
-
-                    @Override
-                    public void onIceCandidatesRemoved(IceCandidate[] iceCandidates) {}
-
-                    @Override
-                    public void onAddStream(org.webrtc.MediaStream mediaStream) {}
-
-                    @Override
-                    public void onRemoveStream(org.webrtc.MediaStream mediaStream) {}
-
-                    @Override
-                    public void onDataChannel(DataChannel dataChannel) {}
-
-                });
+                };
                 PC.set(pc);
                 audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
                 videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());

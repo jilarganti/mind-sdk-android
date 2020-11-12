@@ -3,17 +3,30 @@ package com.mind.api.sdk;
 import android.app.Application;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
+import org.webrtc.DataChannel;
 import org.webrtc.EglBase;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RTCStatsCollectorCallback;
+import org.webrtc.RtcCertificatePem;
+import org.webrtc.RtpReceiver;
+import org.webrtc.RtpSender;
+import org.webrtc.RtpTransceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
 import org.webrtc.SoftwareVideoDecoderFactory;
 import org.webrtc.SoftwareVideoEncoderFactory;
+import org.webrtc.StatsObserver;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -156,14 +169,137 @@ public class MindSDK {
         }
     }
 
-    static PeerConnection createPeerConnection(Observer observer) {
-        PeerConnection.RTCConfiguration configuration = new PeerConnection.RTCConfiguration(Collections.emptyList());
-        configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
-        return peerConnectionFactory.createPeerConnection(configuration, observer);
-    }
-
     static EglBase.Context getEglBaseContext() {
         return eglBaseContext;
+    }
+
+    public static class PeerConnection implements Observer {
+
+        private final org.webrtc.PeerConnection pc;
+
+        public PeerConnection() {
+            org.webrtc.PeerConnection.RTCConfiguration configuration = new org.webrtc.PeerConnection.RTCConfiguration(Collections.emptyList());
+            configuration.sdpSemantics = org.webrtc.PeerConnection.SdpSemantics.UNIFIED_PLAN;
+            this.pc = peerConnectionFactory.createPeerConnection(configuration, this);
+        }
+
+        public SessionDescription getLocalDescription() {
+            return pc.getLocalDescription();
+        }
+
+        public SessionDescription getRemoteDescription() {
+            return pc.getRemoteDescription();
+        }
+
+        public DataChannel createDataChannel(String label, DataChannel.Init init) {
+            return pc.createDataChannel(label, init);
+        }
+
+        public void createOffer(SdpObserver observer, MediaConstraints constraints) {
+            pc.createOffer(observer, constraints);
+        }
+
+        public void createAnswer(SdpObserver observer, MediaConstraints constraints) {
+            pc.createAnswer(observer, constraints);
+        }
+
+        public void setLocalDescription(SdpObserver observer, SessionDescription sdp) {
+            pc.setLocalDescription(observer, sdp);
+        }
+
+        public void setRemoteDescription(SdpObserver observer, SessionDescription sdp) {
+            pc.setRemoteDescription(observer, sdp);
+        }
+
+        public boolean addIceCandidate(IceCandidate candidate) {
+            return pc.addIceCandidate(candidate);
+        }
+
+        public boolean removeIceCandidates(IceCandidate[] candidates) {
+            return pc.removeIceCandidates(candidates);
+        }
+
+        public List<RtpTransceiver> getTransceivers() {
+            return pc.getTransceivers();
+        }
+
+        public RtpTransceiver addTransceiver(MediaStreamTrack track) {
+            return pc.addTransceiver(track);
+        }
+
+        public RtpTransceiver addTransceiver(MediaStreamTrack track, RtpTransceiver.RtpTransceiverInit init) {
+            return pc.addTransceiver(track, init);
+        }
+
+        public RtpTransceiver addTransceiver(MediaStreamTrack.MediaType mediaType) {
+            return pc.addTransceiver(mediaType);
+        }
+
+        public RtpTransceiver addTransceiver(MediaStreamTrack.MediaType mediaType, RtpTransceiver.RtpTransceiverInit init) {
+            return pc.addTransceiver(mediaType, init);
+        }
+
+        public void getStats(RTCStatsCollectorCallback callback) {
+            pc.getStats(callback);
+        }
+
+        public org.webrtc.PeerConnection.SignalingState signalingState() {
+            return pc.signalingState();
+        }
+
+        public org.webrtc.PeerConnection.IceConnectionState iceConnectionState() {
+            return pc.iceConnectionState();
+        }
+
+        public org.webrtc.PeerConnection.PeerConnectionState connectionState() {
+            return pc.connectionState();
+        }
+
+        public org.webrtc.PeerConnection.IceGatheringState iceGatheringState() {
+            return pc.iceGatheringState();
+        }
+
+        public void close() {
+            pc.close();
+        }
+
+        public void dispose() {
+            pc.dispose();
+        }
+
+        @Override
+        public void onSignalingChange(org.webrtc.PeerConnection.SignalingState signalingState) {}
+
+        @Override
+        public void onIceConnectionChange(org.webrtc.PeerConnection.IceConnectionState iceConnectionState) {}
+
+        @Override
+        public void onIceConnectionReceivingChange(boolean receiving) {}
+
+        @Override
+        public void onIceGatheringChange(org.webrtc.PeerConnection.IceGatheringState iceGatheringState) {}
+
+        @Override
+        public void onIceCandidate(IceCandidate iceCandidate) {}
+
+        @Override
+        public void onIceCandidatesRemoved(IceCandidate[] iceCandidates) {}
+
+        @Override
+        public void onAddStream(org.webrtc.MediaStream mediaStream) {}
+
+        @Override
+        public void onRemoveStream(org.webrtc.MediaStream mediaStream) {}
+
+        @Override
+        public void onDataChannel(DataChannel dataChannel) {}
+
+        @Override
+        public void onRenegotiationNeeded() {}
+
+        @Override
+        public void onAddTrack(RtpReceiver rtpReceiver, org.webrtc.MediaStream[] mediaStreams) {}
+
     }
 
 }
