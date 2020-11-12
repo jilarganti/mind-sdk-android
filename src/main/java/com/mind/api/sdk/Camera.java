@@ -257,12 +257,11 @@ public class Camera implements MediaStreamVideoSupplier {
 
     @Override
     public void addVideoConsumer(MediaStream consumer) {
-        if (consumers.add(consumer)) {
-            if (videoTrack != null) {
-                consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
-            } else {
-                consumer.onVideoBuffer(null);
-            }
+        consumers.add(consumer);
+        if (videoTrack != null) {
+            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
+        } else {
+            consumer.onVideoBuffer(null);
         }
     }
 

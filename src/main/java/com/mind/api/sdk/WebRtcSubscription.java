@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import android.os.AsyncTask;
+import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.MainThread;
 import com.mind.api.sdk.MindSDK.PeerConnection;
@@ -53,6 +54,8 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private MediaStreamVideoBuffer videoBuffer;
     private boolean destroyed;
 
+    private int maxVideoBitrate;
+
     private Future<?> statisticsUpdatingFuture;
     private Map<String, Long> oldStatistics;
     private long audioTotalDuration;
@@ -68,6 +71,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         this.subscribeURI = mediaURI + "/subscribe";
         this.audioEnabled = audioEnabled;
         this.videoEnabled = videoEnabled;
+        this.maxVideoBitrate = Integer.MAX_VALUE;
         this.audioTotalDuration = 0;
         this.audioTotalRecoveryDuration = 0;
         this.audioTotalSilenceDuration = 0;
@@ -120,6 +124,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         release();
         audioConsumer = null;
         videoConsumer = null;
+        maxVideoBitrate = Integer.MAX_VALUE;
         audioTotalDuration = 0;
         audioTotalRecoveryDuration = 0;
         audioTotalSilenceDuration = 0;
@@ -132,13 +137,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (audioConsumer != consumer) {
-                audioConsumer = consumer;
-                if (audioEnabled && !isReceivingAudio()) {
-                    acquire();
-                } else {
-                    consumer.onAudioBuffer(audioBuffer);
-                }
+            audioConsumer = consumer;
+            if (audioEnabled && !isReceivingAudio()) {
+                acquire();
+            } else {
+                consumer.onAudioBuffer(audioBuffer);
             }
         }
     }
@@ -163,10 +166,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     @Override
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
-            if (videoConsumer != consumer) {
-                videoConsumer = consumer;
-                if (videoEnabled && !isReceivingVideo()) {
-                    acquire();
+            videoConsumer = consumer;
+            if (videoEnabled && !isReceivingVideo()) {
+                maxVideoBitrate = consumer.getMaxVideoBitrate();
+                acquire();
+            } else {
+                if (maxVideoBitrate != consumer.getMaxVideoBitrate()) {
+                    maxVideoBitrate = consumer.getMaxVideoBitrate();
+                    pc.onRenegotiationNeeded();
                 } else {
                     consumer.onVideoBuffer(videoBuffer);
                 }
@@ -179,6 +186,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumer == consumer) {
                 videoConsumer = null;
+                maxVideoBitrate = Integer.MAX_VALUE;
                 consumer.onVideoBuffer(null);
                 if (videoEnabled) {
                     if (audioEnabled && audioConsumer != null) {
@@ -212,12 +220,13 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                             if (pc == PC.get()) {
                                 if (iceGatheringState == IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", pc.getLocalDescription().description);
+                                        String localSdp = pc.getLocalDescription().description;
+                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(localSdp));
                                         session.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
                                                     try {
-                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, responseDTO.getString("sdp"));
+                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp"), localSdp));
                                                         pc.setRemoteDescription(new SdpObserver() {
 
                                                             @Override
@@ -590,6 +599,25 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 }
             });
         }
+    }
+
+    private String fixLocalSdp(String localSdp) {
+        String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        for (int i = 0; i < localSdpSections.length; i++) {
+            if (localSdpSections[i].startsWith("m=video")) {
+                // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
+                // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
+                // of the video which we are going to receive.
+                if (maxVideoBitrate < Integer.MAX_VALUE) {
+                    localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + maxVideoBitrate + "\r\n";
+                }
+            }
+        }
+        return TextUtils.join("", localSdpSections);
+    }
+
+    private String fixRemoteSdp(String remoteSdp, String localSdp) {
+        return remoteSdp;
     }
 
 }

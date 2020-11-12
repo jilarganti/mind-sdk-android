@@ -89,12 +89,11 @@ public class Microphone implements MediaStreamAudioSupplier {
 
     @Override
     public void addAudioConsumer(MediaStream consumer) {
-        if (consumers.add(consumer)) {
-            if (audioTrack != null) {
-                consumer.onAudioBuffer(new MediaStreamAudioBuffer(audioTrack, false));
-            } else {
-                consumer.onAudioBuffer(null);
-            }
+        consumers.add(consumer);
+        if (audioTrack != null) {
+            consumer.onAudioBuffer(new MediaStreamAudioBuffer(audioTrack, false));
+        } else {
+            consumer.onAudioBuffer(null);
         }
     }
 
