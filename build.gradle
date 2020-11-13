@@ -6,10 +6,10 @@ buildscript {
         jcenter()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:4.0.1'
+        classpath 'com.android.tools.build:gradle:4.0.2'
         classpath 'net.researchgate:gradle-release:2.8.1'
         classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.5'
-        classpath 'org.ajoberstar.grgit:grgit-gradle:4.0.2'
+        classpath 'org.ajoberstar.grgit:grgit-gradle:4.1.0'
     }
 }
 
