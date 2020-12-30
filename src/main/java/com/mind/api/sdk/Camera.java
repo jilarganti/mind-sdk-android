@@ -124,10 +124,10 @@ public class Camera implements MediaStreamVideoSupplier {
      * @param height The vertical resolution of the camera.
      */
     public void setResolution(int width, int height) {
-        if (width <= 0) {
+        if (width <= 0 || width % 4 != 0) {
             throw new IllegalArgumentException("Invalid width value: " + width);
         }
-        if (height <= 0) {
+        if (height <= 0 || height % 4 != 0) {
             throw new IllegalArgumentException("Invalid height value: " + height);
         }
         if (this.width != width || this.height != height) {
@@ -293,7 +293,16 @@ public class Camera implements MediaStreamVideoSupplier {
         CaptureFormat chosenFormat = formats.get(0);
         for (CaptureFormat format : formats) {
             if ((double) format.width / format.height == (double) width / height && width <= format.width && height <= format.height && format.framerate.min <= fps && fps <= format.framerate.max) {
-                chosenFormat = format;
+                // FIXME: We can choose a format only if its width and height exactly match `this.width` and
+                // `this.height` or if its width and height are dividable by (2 ^ number_of_simulcast_layers) (i.e. by 8
+                // in our case) without a remainder. Otherwise WebRTC library could fail silently during initialization
+                // of VP8 encoder, because `EncoderStreamFactory::CreateEncoderStreams` would produce streams with
+                // wrong resolutions, so that `SimulcastUtility::ValidSimulcastParameters` would fail at
+                // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#47>
+                // line.
+                if (format.width == width && format.height == height || format.width % 8 == 0 && format.height % 8 == 0) {
+                    chosenFormat = format;
+                }
             }
         }
         scale = (double) chosenFormat.height / height;
