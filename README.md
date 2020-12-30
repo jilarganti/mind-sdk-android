@@ -30,12 +30,12 @@ in SFU or MCU mode. The SFU mode assumes that primary and secondary media stream
 
 Mind Android SDK allows Android-applications to participate in conferences on behalf of participants only. Any
 conference (which Android-application has joined) is represented with an object of
-[Conference](../3.3.0/reference/Conference.md) class, whereas a participant can be represented as an object of either
-[Participant](../3.3.0/reference/Participant.md) or [Me](../3.3.0/reference/Me.md) class. The latter is used for
+[Conference](../3.4.0/reference/Conference.md) class, whereas a participant can be represented as an object of either
+[Participant](../3.4.0/reference/Participant.md) or [Me](../3.4.0/reference/Me.md) class. The latter is used for
 representing participant on behalf of whom Android-application is participating in the conference (aka the local
 participant), the former — for all other participants (aka the remote participants). Messages are represented with
-standard [String](https://developer.android.com/../3.3.0/reference/java/lang/String) objects, whereas media streams
-are represented with instances of [MediaStream](../3.3.0/reference/MediaStream.md) class.
+standard [String](https://developer.android.com/../3.4.0/reference/java/lang/String) objects, whereas media streams
+are represented with instances of [MediaStream](../3.4.0/reference/MediaStream.md) class.
 
 # Supported Devices
 
@@ -88,7 +88,7 @@ application, just add the following dependency to `build.gradle`:
 
 ```groovy
 dependencies {
-    implementation 'com.mind.api:mind-android-sdk:3.3.0'
+    implementation 'com.mind.api:mind-android-sdk:3.4.0'
 }
 ```
 
@@ -99,17 +99,17 @@ the [script](webrtc/build.sh) which we used for building it, so yu can rebuild t
 
 This is an index of all components (classes, interfaces and enumerations) of Mind Android SDK.
 
-  * [Camera](../3.3.0/reference/Camera.md)
-  * [Conference](../3.3.0/reference/Conference.md)
-  * [ConferenceLayout](../3.3.0/reference/ConferenceLayout.md)
-  * [ConferenceListener](../3.3.0/reference/ConferenceListener.md)
-  * [Me](../3.3.0/reference/Me.md)
-  * [MediaStream](../3.3.0/reference/MediaStream.md)
-  * [MediaStreamAudioStatistics](../3.3.0/reference/MediaStreamAudioStatistics.md)
-  * [MediaStreamAudioSupplier](../3.3.0/reference/MediaStreamAudioSupplier.md)
-  * [MediaStreamVideoStatistics](../3.3.0/reference/MediaStreamVideoStatistics.md)
-  * [MediaStreamVideoSupplier](../3.3.0/reference/MediaStreamVideoSupplier.md)
-  * [Microphone](../3.3.0/reference/Microphone.md)
-  * [MindSDK](../3.3.0/reference/MindSDK.md)
-  * [Participant](../3.3.0/reference/Participant.md)
-  * [ParticipantRole](../3.3.0/reference/ParticipantRole.md)
+  * [Camera](../3.4.0/reference/Camera.md)
+  * [Conference](../3.4.0/reference/Conference.md)
+  * [ConferenceLayout](../3.4.0/reference/ConferenceLayout.md)
+  * [ConferenceListener](../3.4.0/reference/ConferenceListener.md)
+  * [Me](../3.4.0/reference/Me.md)
+  * [MediaStream](../3.4.0/reference/MediaStream.md)
+  * [MediaStreamAudioStatistics](../3.4.0/reference/MediaStreamAudioStatistics.md)
+  * [MediaStreamAudioSupplier](../3.4.0/reference/MediaStreamAudioSupplier.md)
+  * [MediaStreamVideoStatistics](../3.4.0/reference/MediaStreamVideoStatistics.md)
+  * [MediaStreamVideoSupplier](../3.4.0/reference/MediaStreamVideoSupplier.md)
+  * [Microphone](../3.4.0/reference/Microphone.md)
+  * [MindSDK](../3.4.0/reference/MindSDK.md)
+  * [Participant](../3.4.0/reference/Participant.md)
+  * [ParticipantRole](../3.4.0/reference/ParticipantRole.md)
