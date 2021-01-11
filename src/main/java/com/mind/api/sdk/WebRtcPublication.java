@@ -476,8 +476,12 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                             newStatistics.put("audioPacketsLost", (long) ((Number) audioRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
                         }
                         if (audioSource != null) {
-                            newStatistics.put("audioLevel", (long) (((Number) audioSource.getMembers().get("audioLevel")).doubleValue() * 100));
-                            newStatistics.put("audioSamplesSent", (long) (((Number) audioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
+                            if (audioSource.getMembers().containsKey("audioLevel")) { // FIXME: During recovery `audioSource` might have no `audioLevel` property
+                                newStatistics.put("audioLevel", (long) (((Number) audioSource.getMembers().get("audioLevel")).doubleValue() * 100));
+                            }
+                            if (audioSource.getMembers().containsKey("totalSamplesDuration")) { // FIXME: During recovery `audioSource` might have no `totalSamplesDuration` property
+                                newStatistics.put("audioSamplesSent", (long) (((Number) audioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
+                            }
                         }
                         if (videoOutboundRtp != null) {
                             newStatistics.put("videoBytesSent", ((Number) videoOutboundRtp.getMembers().get("bytesSent")).longValue());
