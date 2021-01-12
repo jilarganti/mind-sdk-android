@@ -47,7 +47,9 @@ public interface ConferenceListener {
     }
 
     /**
-     * This method is called when the conference is ended by the server part of your application.
+     * This method is called when the conference is ended by the server part of your application. By the time of
+     * calling the conference object itself and all other objects related to the conference aren't functional (like
+     * after a call of {@link MindSDK#exit exit} method of {@link MindSDK} class).
      *
      * @param conference The conference that was ended.
      */
@@ -126,7 +128,8 @@ public interface ConferenceListener {
 
     /**
      * This method is called when the local participant is expelled from the conference by the server part of your
-     * application.
+     * application. By the time of calling the conference object itself and all other objects related to the conference
+     * aren't functional (like after a call of {@link MindSDK#exit exit} method of {@link MindSDK} class).
      *
      * @param me The local participant who was expelled from the conference.
      */

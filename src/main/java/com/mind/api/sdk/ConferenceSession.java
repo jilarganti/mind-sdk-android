@@ -549,11 +549,13 @@ class ConferenceSession {
 
     private void deleteModelItem(String location) {
         if (location.equals("/")) {
+            Conference conference = this.conference;
+            MindSDK.exit(conference);
             fireOnConferenceEnded(conference);
+        } else if (location.startsWith("/participants/me")) { // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+            Conference conference = this.conference;
             MindSDK.exit(conference);
-        } else if (location.startsWith("/participants/me")) {
             fireOnMeExpelled(conference.getMe());
-            MindSDK.exit(conference);
         } else if (location.startsWith("/participants/")) {
             Participant participant = conference.getParticipantById(location.substring("/participants/".length()));
             if (participant != null) {
