@@ -20,10 +20,12 @@ public class Audio implements MediaStreamAudioConsumer {
             if (this.stream != null) {
                 this.stream.removeAudioConsumer(this);
             }
-            if (stream != null) {
+            if (stream == null) {
+                this.stream = null;
+            } else {
+                this.stream = stream;
                 stream.addAudioConsumer(this, volume);
             }
-            this.stream = stream;
         }
     }
 

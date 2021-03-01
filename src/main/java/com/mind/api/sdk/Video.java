@@ -53,15 +53,16 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
             if (stream == null) {
                 if (this.stream != null) {
                     release();
+                    this.stream = null;
                 }
             } else {
                 if (this.stream == null) {
                     prepare();
                 }
+                this.stream = stream;
                 stream.addAudioConsumer(this, volume);
                 stream.addVideoConsumer(this);
             }
-            this.stream = stream;
         }
     }
 
