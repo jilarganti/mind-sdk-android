@@ -175,7 +175,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                                 if (iceGatheringState == IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
                                         String localSdp = pc.getLocalDescription().description;
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(localSdp));
+                                        JSONObject requestDTO = new JSONObject().put("sdp", fixLocalSdp(localSdp));
                                         session.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcPublication.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {

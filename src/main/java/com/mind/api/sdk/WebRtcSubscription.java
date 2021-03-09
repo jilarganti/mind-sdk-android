@@ -221,7 +221,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                 if (iceGatheringState == IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
                                     try {
                                         String localSdp = pc.getLocalDescription().description;
-                                        JSONObject requestDTO = new JSONObject().put("type", "offer").put("sdp", fixLocalSdp(localSdp));
+                                        JSONObject requestDTO = new JSONObject().put("sdp", fixLocalSdp(localSdp));
                                         session.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                             AsyncTask.execute(() -> {
                                                 if (pc == PC.get()) {
