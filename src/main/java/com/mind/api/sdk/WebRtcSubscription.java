@@ -173,10 +173,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             } else {
                 if (maxVideoBitrate != consumer.getMaxVideoBitrate()) {
                     maxVideoBitrate = consumer.getMaxVideoBitrate();
-                    pc.onRenegotiationNeeded();
-                } else {
-                    consumer.onVideoBuffer(videoBuffer);
+                    if (pc != null) {
+                        pc.onRenegotiationNeeded();
+                    }
                 }
+                consumer.onVideoBuffer(videoBuffer);
             }
         }
     }
