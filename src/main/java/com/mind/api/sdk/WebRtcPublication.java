@@ -43,6 +43,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     private final String publishURI;
     private final String unpublishURI;
     private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
+    private boolean negotiating;
     private Future<?> recoveryFuture;
     private int recoveryDelay;
     private Long recoveryStartTimestamp;
@@ -187,7 +188,13 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                                                             public void onCreateSuccess(SessionDescription description) {}
 
                                                             @Override
-                                                            public void onSetSuccess() {}
+                                                            public void onSetSuccess() {
+                                                                session.executeOnMainThread(() -> {
+                                                                    if (pc == PC.get()) {
+                                                                        negotiating = false;
+                                                                    }
+                                                                });
+                                                            }
 
                                                             @Override
                                                             public void onCreateFailure(String error) {
@@ -259,49 +266,52 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
                     public void onRenegotiationNeeded() {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
-                                pc.createOffer(new SdpObserver() {
+                                if (!negotiating) {
+                                    negotiating = true;
+                                    pc.createOffer(new SdpObserver() {
 
-                                    @Override
-                                    public void onCreateSuccess(SessionDescription description) {
-                                        session.executeOnMainThread(() -> {
-                                            AsyncTask.execute(() -> {
+                                        @Override
+                                        public void onCreateSuccess(SessionDescription description) {
+                                            session.executeOnMainThread(() -> {
+                                                AsyncTask.execute(() -> {
+                                                    if (pc == PC.get()) {
+                                                        pc.setLocalDescription(this, description);
+                                                    }
+                                                });
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onSetSuccess() {
+                                            session.executeOnMainThread(() -> {
                                                 if (pc == PC.get()) {
-                                                    pc.setLocalDescription(this, description);
+                                                    if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
+                                                        onIceGatheringChange(IceGatheringState.COMPLETE);
+                                                    }
                                                 }
                                             });
-                                        });
-                                    }
+                                        }
 
-                                    @Override
-                                    public void onSetSuccess() {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
-                                                    onIceGatheringChange(IceGatheringState.COMPLETE);
+                                        @Override
+                                        public void onCreateFailure(String error) {
+                                            session.executeOnMainThread(() -> {
+                                                if (pc == PC.get()) {
+                                                    recover.accept(new RuntimeException("Can't create local session description: " + error));
                                                 }
-                                            }
-                                        });
-                                    }
+                                            });
+                                        }
 
-                                    @Override
-                                    public void onCreateFailure(String error) {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                recover.accept(new RuntimeException("Can't create local session description: " + error));
-                                            }
-                                        });
-                                    }
+                                        @Override
+                                        public void onSetFailure(String error) {
+                                            session.executeOnMainThread(() -> {
+                                                if (pc == PC.get()) {
+                                                    recover.accept(new RuntimeException("Can't set local session description: " + error));
+                                                }
+                                            });
+                                        }
 
-                                    @Override
-                                    public void onSetFailure(String error) {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                recover.accept(new RuntimeException("Can't set local session description: " + error));
-                                            }
-                                        });
-                                    }
-
-                                }, new MediaConstraints());
+                                    }, new MediaConstraints());
+                                }
                             }
                         });
                     }
@@ -351,6 +361,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     private void abort() {
+        negotiating = false;
         if (pc != null) {
             PeerConnection pc = this.pc;
             AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).

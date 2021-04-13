@@ -44,6 +44,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private MediaStream audioConsumer;
     private MediaStream videoConsumer;
     private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
+    private boolean negotiating;
     private Future<?> recoveryFuture;
     private int recoveryDelay;
     private Long recoveryStartTimestamp;
@@ -168,14 +169,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             videoConsumer = consumer;
             if (videoEnabled && !isReceivingVideo()) {
-                maxVideoBitrate = consumer.getMaxVideoBitrate();
                 acquire();
             } else {
-                if (maxVideoBitrate != consumer.getMaxVideoBitrate()) {
-                    maxVideoBitrate = consumer.getMaxVideoBitrate();
-                    if (pc != null) {
-                        pc.onRenegotiationNeeded();
-                    }
+                if (maxVideoBitrate != consumer.getMaxVideoBitrate() && pc != null) {
+                    pc.onRenegotiationNeeded();
                 }
                 consumer.onVideoBuffer(videoBuffer);
             }
@@ -187,7 +184,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
         if (!destroyed) {
             if (videoConsumer == consumer) {
                 videoConsumer = null;
-                maxVideoBitrate = Integer.MAX_VALUE;
                 consumer.onVideoBuffer(null);
                 if (videoEnabled) {
                     if (audioEnabled && audioConsumer != null) {
@@ -234,7 +230,16 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                                             public void onCreateSuccess(SessionDescription description) {}
 
                                                             @Override
-                                                            public void onSetSuccess() {}
+                                                            public void onSetSuccess() {
+                                                                session.executeOnMainThread(() -> {
+                                                                    if (pc == PC.get()) {
+                                                                        negotiating = false;
+                                                                        if (maxVideoBitrate != (videoConsumer != null ? videoConsumer.getMaxVideoBitrate() : Integer.MAX_VALUE)) {
+                                                                            pc.onRenegotiationNeeded();
+                                                                        }
+                                                                    }
+                                                                });
+                                                            }
 
                                                             @Override
                                                             public void onCreateFailure(String error) {
@@ -307,49 +312,52 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     public void onRenegotiationNeeded() {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
-                                pc.createOffer(new SdpObserver() {
+                                if (!negotiating) {
+                                    negotiating = true;
+                                    pc.createOffer(new SdpObserver() {
 
-                                    @Override
-                                    public void onCreateSuccess(SessionDescription description) {
-                                        session.executeOnMainThread(() -> {
-                                            AsyncTask.execute(() -> {
+                                        @Override
+                                        public void onCreateSuccess(SessionDescription description) {
+                                            session.executeOnMainThread(() -> {
+                                                AsyncTask.execute(() -> {
+                                                    if (pc == PC.get()) {
+                                                        pc.setLocalDescription(this, description);
+                                                    }
+                                                });
+                                            });
+                                        }
+
+                                        @Override
+                                        public void onSetSuccess() {
+                                            session.executeOnMainThread(() -> {
                                                 if (pc == PC.get()) {
-                                                    pc.setLocalDescription(this, description);
+                                                    if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
+                                                        onIceGatheringChange(IceGatheringState.COMPLETE);
+                                                    }
                                                 }
                                             });
-                                        });
-                                    }
+                                        }
 
-                                    @Override
-                                    public void onSetSuccess() {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
-                                                    onIceGatheringChange(IceGatheringState.COMPLETE);
+                                        @Override
+                                        public void onCreateFailure(String error) {
+                                            session.executeOnMainThread(() -> {
+                                                if (pc == PC.get()) {
+                                                    recover.accept(new RuntimeException("Can't create local session description: " + error));
                                                 }
-                                            }
-                                        });
-                                    }
+                                            });
+                                        }
 
-                                    @Override
-                                    public void onCreateFailure(String error) {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                recover.accept(new RuntimeException("Can't create local session description: " + error));
-                                            }
-                                        });
-                                    }
+                                        @Override
+                                        public void onSetFailure(String error) {
+                                            session.executeOnMainThread(() -> {
+                                                if (pc == PC.get()) {
+                                                    recover.accept(new RuntimeException("Can't set local session description: " + error));
+                                                }
+                                            });
+                                        }
 
-                                    @Override
-                                    public void onSetFailure(String error) {
-                                        session.executeOnMainThread(() -> {
-                                            if (pc == PC.get()) {
-                                                recover.accept(new RuntimeException("Can't set local session description: " + error));
-                                            }
-                                        });
-                                    }
-
-                                }, new MediaConstraints());
+                                    }, new MediaConstraints());
+                                }
                             }
                         });
                     }
@@ -414,6 +422,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private void abort() {
         fireAudioBuffer(null);
         fireVideoBuffer(null);
+        negotiating = false;
         if (pc != null) {
             PeerConnection pc = this.pc;
             AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).
@@ -609,6 +618,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
                 // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
                 // of the video which we are going to receive.
+                maxVideoBitrate = (videoConsumer != null ? videoConsumer.getMaxVideoBitrate() : Integer.MAX_VALUE);
                 if (maxVideoBitrate < Integer.MAX_VALUE) {
                     localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + maxVideoBitrate + "\r\n";
                 }
