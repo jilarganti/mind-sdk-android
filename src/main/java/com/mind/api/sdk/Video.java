@@ -98,10 +98,10 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     }
 
     @Override
-    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {}
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {}
 
     @Override
-    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer, MediaStream supplier) {
         if (this.videoBuffer != videoBuffer) {
             if (this.videoBuffer != null) {
                 this.videoBuffer.getTrack().removeSink(this);

@@ -44,6 +44,6 @@ public class Audio implements MediaStreamAudioConsumer {
     }
 
     @Override
-    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {}
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {}
 
 }

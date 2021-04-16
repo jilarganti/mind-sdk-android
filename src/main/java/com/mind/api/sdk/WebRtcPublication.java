@@ -127,7 +127,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     @Override
-    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {
         if (!destroyed) {
             if (this.audioBuffer != audioBuffer) {
                 this.audioBuffer = audioBuffer;
@@ -141,7 +141,7 @@ class WebRtcPublication implements MediaStreamAudioConsumer, MediaStreamVideoCon
     }
 
     @Override
-    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer, MediaStream supplier) {
         if (!destroyed) {
             if (this.videoBuffer != videoBuffer) {
                 this.videoBuffer = videoBuffer;

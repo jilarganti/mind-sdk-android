@@ -143,7 +143,7 @@ public class MediaStream {
                 applyVolume();
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
-                consumer.onAudioBuffer(audioBuffer);
+                consumer.onAudioBuffer(audioBuffer, this);
                 if (audioBuffer == null && consumer instanceof WebRtcPublication) {
                     this.resetAudioStatistics();
                 }
@@ -155,7 +155,7 @@ public class MediaStream {
         if (this.videoBuffer != videoBuffer) {
             this.videoBuffer = videoBuffer;
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
-                consumer.onVideoBuffer(videoBuffer);
+                consumer.onVideoBuffer(videoBuffer, this);
                 if (videoBuffer == null && consumer instanceof WebRtcPublication) {
                     this.resetVideoStatistics();
                 }
@@ -180,7 +180,7 @@ public class MediaStream {
             if (audioConsumers.size() == 1 && audioSupplier != null) {
                 audioSupplier.addAudioConsumer(this);
             } else {
-                consumer.onAudioBuffer(audioBuffer);
+                consumer.onAudioBuffer(audioBuffer, this);
             }
         }
         if (audioBuffer != null) {
@@ -190,7 +190,7 @@ public class MediaStream {
 
     void removeAudioConsumer(MediaStreamAudioConsumer consumer) {
         if (audioConsumers.remove(consumer) != null) {
-            consumer.onAudioBuffer(null);
+            consumer.onAudioBuffer(null, this);
             if (audioConsumers.size() == 0 && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
                 if (this.audioSupplier instanceof WebRtcSubscription) {
@@ -205,14 +205,14 @@ public class MediaStream {
             if (videoConsumers.size() == 1 && videoSupplier != null) {
                 videoSupplier.addVideoConsumer(this);
             } else {
-                consumer.onVideoBuffer(videoBuffer);
+                consumer.onVideoBuffer(videoBuffer, this);
             }
         }
     }
 
     void removeVideoConsumer(MediaStreamVideoConsumer consumer) {
         if (videoConsumers.remove(consumer)) {
-            consumer.onVideoBuffer(null);
+            consumer.onVideoBuffer(null, this);
             if (videoConsumers.size() == 0 && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
                 if (this.videoSupplier instanceof WebRtcSubscription) {
