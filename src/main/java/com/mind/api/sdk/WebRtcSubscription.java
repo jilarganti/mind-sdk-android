@@ -212,77 +212,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 pc = new PeerConnection() {
 
                     @Override
-                    public void onIceGatheringChange(IceGatheringState iceGatheringState) {
-                        session.executeOnMainThread(() -> {
-                            if (pc == PC.get()) {
-                                if (iceGatheringState == IceGatheringState.COMPLETE && pc.getLocalDescription() != null) {
-                                    try {
-                                        String localSdp = pc.getLocalDescription().description;
-                                        JSONObject requestDTO = new JSONObject().put("sdp", fixLocalSdp(localSdp));
-                                        session.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
-                                            AsyncTask.execute(() -> {
-                                                if (pc == PC.get()) {
-                                                    try {
-                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp"), localSdp));
-                                                        pc.setRemoteDescription(new SdpObserver() {
-
-                                                            @Override
-                                                            public void onCreateSuccess(SessionDescription description) {}
-
-                                                            @Override
-                                                            public void onSetSuccess() {
-                                                                session.executeOnMainThread(() -> {
-                                                                    if (pc == PC.get()) {
-                                                                        negotiating = false;
-                                                                        if (maxVideoBitrate != (videoConsumer != null ? videoConsumer.getMaxVideoBitrate() : Integer.MAX_VALUE)) {
-                                                                            pc.onRenegotiationNeeded();
-                                                                        }
-                                                                    }
-                                                                });
-                                                            }
-
-                                                            @Override
-                                                            public void onCreateFailure(String error) {
-                                                                session.executeOnMainThread(() -> {
-                                                                    if (pc == PC.get()) {
-                                                                        recover.accept(new RuntimeException("Can't create remote session description: " + error));
-                                                                    }
-                                                                });
-                                                            }
-
-                                                            @Override
-                                                            public void onSetFailure(String error) {
-                                                                session.executeOnMainThread(() -> {
-                                                                    if (pc == PC.get()) {
-                                                                        recover.accept(new RuntimeException("Can't set remote session description: " + error));
-                                                                    }
-                                                                });
-                                                            }
-
-                                                        }, description);
-                                                    } catch (Exception exception) {
-                                                        session.executeOnMainThread(() -> {
-                                                            recover.accept(exception);
-                                                        });
-                                                    }
-                                                }
-
-                                            });
-                                        }).exceptionally((exception) -> {
-                                            if (pc == PC.get()) {
-                                                recover.accept(exception);
-                                            }
-                                            return null;
-                                        });
-                                    } catch (JSONException exception) {
-                                        recover.accept(exception);
-                                    }
-                                }
-                            }
-                        });
-                    }
-
-                    @Override
                     public void onConnectionChange(PeerConnectionState connectionState) {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
@@ -331,8 +260,66 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                         public void onSetSuccess() {
                                             session.executeOnMainThread(() -> {
                                                 if (pc == PC.get()) {
-                                                    if (pc.iceGatheringState() == IceGatheringState.COMPLETE) {
-                                                        onIceGatheringChange(IceGatheringState.COMPLETE);
+                                                    try {
+                                                        String localSdp = pc.getLocalDescription().description;
+                                                        JSONObject requestDTO = new JSONObject().put("sdp", fixLocalSdp(localSdp));
+                                                        session.newHttpPost(subscribeURI, requestDTO, httpPost -> WebRtcSubscription.this.httpPost = httpPost).thenAccept((responseDTO) -> {
+                                                            AsyncTask.execute(() -> {
+                                                                if (pc == PC.get()) {
+                                                                    try {
+                                                                        SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, fixRemoteSdp(responseDTO.getString("sdp"), localSdp));
+                                                                        pc.setRemoteDescription(new SdpObserver() {
+
+                                                                            @Override
+                                                                            public void onCreateSuccess(SessionDescription description) {}
+
+                                                                            @Override
+                                                                            public void onSetSuccess() {
+                                                                                session.executeOnMainThread(() -> {
+                                                                                    if (pc == PC.get()) {
+                                                                                        negotiating = false;
+                                                                                        if (maxVideoBitrate != (videoConsumer != null ? videoConsumer.getMaxVideoBitrate() : Integer.MAX_VALUE)) {
+                                                                                            pc.onRenegotiationNeeded();
+                                                                                        }
+                                                                                    }
+                                                                                });
+                                                                            }
+
+                                                                            @Override
+                                                                            public void onCreateFailure(String error) {
+                                                                                session.executeOnMainThread(() -> {
+                                                                                    if (pc == PC.get()) {
+                                                                                        recover.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                                    }
+                                                                                });
+                                                                            }
+
+                                                                            @Override
+                                                                            public void onSetFailure(String error) {
+                                                                                session.executeOnMainThread(() -> {
+                                                                                    if (pc == PC.get()) {
+                                                                                        recover.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                                    }
+                                                                                });
+                                                                            }
+
+                                                                        }, description);
+                                                                    } catch (Exception exception) {
+                                                                        session.executeOnMainThread(() -> {
+                                                                            recover.accept(exception);
+                                                                        });
+                                                                    }
+                                                                }
+
+                                                            });
+                                                        }).exceptionally((exception) -> {
+                                                            if (pc == PC.get()) {
+                                                                recover.accept(exception);
+                                                            }
+                                                            return null;
+                                                        });
+                                                    } catch (JSONException exception) {
+                                                        recover.accept(exception);
                                                     }
                                                 }
                                             });
@@ -612,7 +599,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     private String fixLocalSdp(String localSdp) {
-        String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         for (int i = 0; i < localSdpSections.length; i++) {
             if (localSdpSections[i].startsWith("m=video")) {
                 // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
