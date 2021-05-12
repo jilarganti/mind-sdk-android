@@ -3,15 +3,15 @@ import java.util.regex.Matcher
 plugins {
     id 'com.android.library' version '4.0.2'
     id 'maven-publish'
+    id 'signing'
     id "net.researchgate.release" version "2.8.1"
-    id "com.jfrog.bintray" version "1.8.5"
     id "org.ajoberstar.grgit" version "4.1.0"
 }
 
 allprojects {
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 }
 
@@ -61,6 +61,29 @@ publishing {
         maven(MavenPublication) {
             artifact "$buildDir/outputs/aar/mind-android-sdk-release.aar"
             artifact sourcesJar
+            pom {
+                name = 'Mind Android SDK'
+                description = 'Mind Android SDK is a JavaScript library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
+                url = 'https://gitlab.com/mindlabs/api/sdk/android'
+                licenses {
+                    license {
+                        name = 'BSD 3-Clause License'
+                        url = 'https://gitlab.com/mindlabs/api/sdk/android/-/blob/master/LICENSE'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'alexander.strikhalev'
+                        name = 'Alexander Strikhalev'
+                        email = 'alexander.strikhalev@mind.com'
+                    }
+                }
+                scm {
+                    connection = 'scm:git:git@gitlab.com:mindlabs/api/sdk/android.git'
+                    developerConnection = 'scm:git@gitlab.com:mindlabs/api/sdk/android.git'
+                    url = 'https://gitlab.com/mindlabs/api/sdk/android'
+                }
+            }
             // POM file generated for Android Library does not include the dependencies, that's why we add them manually.
             pom.withXml {
                 def dependenciesNode = asNode().appendNode('dependencies')
@@ -76,6 +99,20 @@ publishing {
 
         }
     }
+    repositories {
+        maven {
+            name 'sonatype'
+            url 'https://oss.sonatype.org/service/local/staging/deploy/maven2'
+            credentials {
+                username sonatypeUsername
+                password sonatypePassword
+            }
+        }
+    }
+}
+
+signing {
+    sign publishing.publications.maven
 }
 
 task updateReadme {
@@ -96,23 +133,10 @@ task addLatestTag {
     }
 }
 
-bintray {
-    user = project.property('bintray.user')
-    key = project.property('bintray.key')
-    publications = [ 'maven' ]
-    publish = true
-    override = true
-    pkg {
-        userOrg = 'mindlabs'
-        repo = 'api'
-        name = 'mind-android-sdk'
-    }
-}
-
 build.finalizedBy publishToMavenLocal
 
 beforeReleaseBuild.dependsOn updateReadme
 
-afterReleaseBuild.dependsOn bintrayUpload
+afterReleaseBuild.dependsOn publishMavenPublicationToSonatypeRepository
 
 commitNewVersion.finalizedBy addLatestTag

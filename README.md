@@ -83,8 +83,8 @@ should be created on behalf of server part of your application using application
 
 Mind Android SDK is an open-source library which is distributed as an
 [AAR](https://developer.android.com/studio/projects/android-library) through
-[JCenter](https://bintray.com/mindlabs/api/mind-android-sdk). To plug in the latest version of the SDK to your
-application, just add the following dependency to `build.gradle`:
+[MavenCentral](https://search.maven.org/artifact/com.mind.api/mind-android-sdk). To plug in the latest version of the
+SDK to your application, just add the following dependency to `build.gradle`:
 
 ```groovy
 dependencies {
