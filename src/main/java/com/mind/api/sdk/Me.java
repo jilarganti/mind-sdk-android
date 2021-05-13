@@ -45,11 +45,11 @@ public class Me extends Participant {
     private final WebRtcPublication secondaryPublication;
 
     static Me fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
-        return new Me(session, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
+        return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
     }
 
-    private Me(ConferenceSession session, String id, String name, ParticipantRole role, ConferenceLayout layout) {
-        super(session, id, name, role, layout, false, false, false, false);
+    private Me(ConferenceSession session, String id, String name, double priority, ParticipantRole role, ConferenceLayout layout) {
+        super(session, id, name, priority, role, layout, false, false, false, false);
         this.publication = new WebRtcPublication(session, "/participants/" + id + "/media");
         this.secondaryPublication = new WebRtcPublication(session, "/participants/" + id + "/secondaryMedia");
     }
@@ -88,6 +88,33 @@ public class Me extends Participant {
     @Override
     public CompletableFuture<Void> setName(String name) {
         return super.setName(name);
+    }
+
+    /**
+     * Returns the current priority of the local participant. The priority defines a place which local participant
+     * takes in conference media stream and recording.
+     *
+     * @return The current priority of the local participant.
+     */
+    @Override
+    public double getPriority() {
+        return super.getPriority();
+    }
+
+    /**
+     * Changes the priority of the local participant. The priority defines a place which local participant takes in
+     * conference media stream and recording. The priority changing is an asynchronous operation, that's why this
+     * method returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the
+     * operation succeeds) or an exception (if the operation fails). The operation can succeed only if the {@link Me
+     * local participant} plays a role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param priority The new priority for the local participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    @Override
+    public CompletableFuture<Void> setPriority(double priority) {
+        return super.setPriority(priority);
     }
 
     /**
@@ -305,6 +332,11 @@ public class Me extends Participant {
         if (!Objects.equals(this.name, name)) {
             this.name = name;
             session.fireOnMeNameChanged(this);
+        }
+        double priority = dto.getDouble("priority");
+        if (this.priority != priority) {
+            this.priority = priority;
+            session.fireOnMePriorityChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {

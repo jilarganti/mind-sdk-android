@@ -433,6 +433,11 @@ class ConferenceSession {
     }
 
     @MainThread
+    void fireOnParticipantPriorityChanged(Participant participant) {
+        listener.onParticipantPriorityChanged(participant);
+    }
+
+    @MainThread
     void fireOnParticipantRoleChanged(Participant participant) {
         listener.onParticipantRoleChanged(participant);
     }
@@ -460,6 +465,11 @@ class ConferenceSession {
     @MainThread
     void fireOnMeNameChanged(Me me) {
         listener.onMeNameChanged(me);
+    }
+
+    @MainThread
+    void fireOnMePriorityChanged(Me me) {
+        listener.onMePriorityChanged(me);
     }
 
     @MainThread

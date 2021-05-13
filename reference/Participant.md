@@ -54,6 +54,31 @@ exception (if the operation fails). The operation can succeed only if the [local
 
 &nbsp;&nbsp;&nbsp;&nbsp;The completable future that completes (on the main thread) with either no value or an exception.
 
+## getPriority()
+
+Returns the current priority of the remote participant. The priority defines a place which remote participant takes in
+conference media stream and recording.
+
+**Returns:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;The current priority of the remote participant.
+
+## setPriority(priority)
+
+Changes the priority of the remote participant. The priority defines a place which remote participant takes in
+conference media stream and recording. The priority changing is an asynchronous operation, that's why this method
+returns a `CompletableFuture` that completes (on the main thread) with either no value (if the operation succeeds) or
+an exception (if the operation fails). The operation can succeed only if the [local participant](Me.md) plays a role of
+a [moderator](ParticipantRole.md#moderator).
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;priority – The new priority for the remote participant.
+
+**Returns:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;The promise that either resolves with no value or rejects with an `Error`.
+
 ## getRole()
 
 Returns the current [role](ParticipantRole.md) of the remote participant. The role defines a set of permissions which

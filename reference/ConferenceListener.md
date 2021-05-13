@@ -1,4 +1,4 @@
-# `class` ConferenceListener
+# `interface` ConferenceListener
 
 ConferenceListener can be used for getting notifications of all changes in the [Conference](Conference.md) made by the
 server part of your application and remote participants. For example, if one of the remote participants who played a
@@ -69,6 +69,15 @@ himself.
 
 &nbsp;&nbsp;&nbsp;&nbsp;participant – The remote participant whose name was changed.
 
+## onParticipantPriorityChanged(participant)
+
+This method is called when the priority of a remote participant is changed by either the server part of your
+application or one of the remote participants who plays a role of a [moderator](ParticipantRole.md#moderator).
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;participant – The remote participant whose priority was changed.
+
 ## onParticipantRoleChanged(participant)
 
 This method is called when the role of a remote participant is changed by either the server part of your application or
@@ -124,6 +133,15 @@ or one of the remote participants who plays a role of a [moderator](ParticipantR
 **Parameters:**
 
 &nbsp;&nbsp;&nbsp;&nbsp;me – The local participant whose name was changed.
+
+## onMePriorityChanged(me)
+
+This method is called when the priority of the local participant is changed by either the server part of your
+application or one of the remote participants who plays a role of a [moderator](ParticipantRole.md#moderator).
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;me – The local participant whose priority was changed.
 
 ## onMeRoleChanged(me)
 

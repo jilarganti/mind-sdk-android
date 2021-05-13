@@ -35,7 +35,7 @@ public class Participant {
     static Participant fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
         JSONObject media = dto.getJSONObject("media");
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        return new Participant(session, dto.getString("id"), dto.getString("name"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
+        return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
@@ -43,6 +43,7 @@ public class Participant {
 
     private final String id;
     String name;
+    double priority;
     ParticipantRole role;
     ConferenceLayout layout;
     private final WebRtcSubscription subscription;
@@ -50,10 +51,11 @@ public class Participant {
     private final WebRtcSubscription secondarySubscription;
     private final MediaStream secondaryMediaStream;
 
-    Participant(ConferenceSession session, String id, String name, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
+    Participant(ConferenceSession session, String id, String name, Double priority, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.session = session;
         this.id = id;
         this.name = name;
+        this.priority = priority;
         this.role = role;
         this.layout = layout;
         this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media", audio, video);
@@ -97,6 +99,38 @@ public class Participant {
             JSONObject requestDTO = new JSONObject().put("name", name);
             return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.name = name;
+            });
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
+    }
+
+    /**
+     * Returns the current priority of the remote participant. The priority defines a place which remote participant
+     * takes in conference media stream and recording.
+     *
+     * @return The current priority of the remote participant.
+     */
+    public double getPriority() {
+        return priority;
+    }
+
+    /**
+     * Changes the priority of the remote participant. The priority defines a place which remote participant takes in
+     * conference media stream and recording. The priority changing is an asynchronous operation, that's why this
+     * method returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the
+     * operation succeeds) or an exception (if the operation fails). The operation can succeed only if the {@link Me
+     * local participant} plays a role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param priority The new priority for the remote participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    public CompletableFuture<Void> setPriority(double priority) {
+        try {
+            JSONObject requestDTO = new JSONObject().put("priority", priority);
+            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
+                Participant.this.priority = priority;
             });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
@@ -243,6 +277,11 @@ public class Participant {
         if (!Objects.equals(this.name, name)) {
             this.name = name;
             session.fireOnParticipantNameChanged(this);
+        }
+        double priority = dto.getDouble("priority");
+        if (this.priority != priority) {
+            this.priority = priority;
+            session.fireOnParticipantPriorityChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {

@@ -88,6 +88,16 @@ public interface ConferenceListener {
     }
 
     /**
+     * This method is called when the priority of a remote participant is changed by either the server part of your
+     * application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param participant The remote participant whose priority was changed.
+     */
+    default void onParticipantPriorityChanged(Participant participant) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " priority changed: " + participant.getPriority());
+    }
+
+    /**
      * This method is called when the role of a remote participant is changed by either the server part of your
      * application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
@@ -145,6 +155,16 @@ public interface ConferenceListener {
      */
     default void onMeNameChanged(Me me) {
         Log.i(LOGGER_TAG, "Me " + me.getId() + " name changed: " + me.getName());
+    }
+
+    /**
+     * This method is called when the priority of the local participant is changed by either the server part of your
+     * application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param me The local participant whose priority was changed.
+     */
+    default void onMePriorityChanged(Me me) {
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " priority changed: " + me.getPriority());
     }
 
     /**
