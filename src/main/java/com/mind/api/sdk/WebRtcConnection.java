@@ -585,37 +585,77 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         }
                                     }
                                     break;
-                                case "audio-outbound-rtp":
-                                    primaryAudioOutboundRtp = stats;
-                                    secondaryAudioOutboundRtp = stats;
-                                    break;
-                                case "video-outbound-rtp":
-                                    primaryVideoOutboundRtp = stats;
-                                    secondaryVideoOutboundRtp = stats;
-                                    break;
-                                case "audio-remote-inbound-rtp":
-                                    primaryAudioRemoteInboundRtp = stats;
-                                    secondaryAudioRemoteInboundRtp = stats;
-                                    break;
-                                case "video-remote-inbound-rtp":
-                                    primaryVideoRemoteInboundRtp = stats;
-                                    secondaryVideoRemoteInboundRtp = stats;
-                                    break;
                                 case "audio-track":
-                                    primaryAudioTrack = stats;
-                                    secondaryAudioTrack = stats;
+                                    if (isSendingPrimaryAudio() && Objects.equals(primaryAudioBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        primaryAudioTrack = stats;
+                                    }
+                                    if (isSendingSecondaryAudio() && Objects.equals(secondaryAudioBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        secondaryAudioTrack = stats;
+                                    }
                                     break;
                                 case "video-track":
-                                    primaryVideoTrack = stats;
-                                    secondaryVideoTrack = stats;
+                                    if (isSendingPrimaryVideo() && Objects.equals(primaryVideoBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        primaryVideoTrack = stats;
+                                    }
+                                    if (isSendingSecondaryVideo() && Objects.equals(secondaryVideoBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        secondaryVideoTrack = stats;
+                                    }
                                     break;
                                 case "audio-media-source":
-                                    primaryAudioSource = stats;
-                                    secondaryAudioSource = stats;
+                                    if (isSendingPrimaryAudio() && Objects.equals(primaryAudioBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        primaryAudioSource = stats;
+                                    }
+                                    if (isSendingSecondaryAudio() && Objects.equals(secondaryAudioBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        secondaryAudioSource = stats;
+                                    }
                                     break;
                                 case "video-media-source":
-                                    primaryVideoSource = stats;
-                                    secondaryVideoSource = stats;
+                                    if (this.isSendingPrimaryVideo() && Objects.equals(primaryVideoBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        primaryVideoSource = stats;
+                                    }
+                                    if (this.isSendingSecondaryVideo() && Objects.equals(secondaryVideoBuffer.getTrack().id(), stats.getMembers().get("trackIdentifier"))) {
+                                        secondaryVideoSource = stats;
+                                    }
+                                    break;
+                            }
+                        }
+                        for (RTCStats stats : report.getStatsMap().values()) {
+                            switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
+                                case "audio-outbound-rtp":
+                                    if (primaryAudioTrack != null && Objects.equals(primaryAudioTrack.getId(), stats.getMembers().get("trackId"))) {
+                                        primaryAudioOutboundRtp = stats;
+                                    }
+                                    if (secondaryAudioTrack != null && Objects.equals(secondaryAudioTrack.getId(), stats.getMembers().get("trackId"))) {
+                                        secondaryAudioOutboundRtp = stats;
+                                    }
+                                    break;
+                                case "video-outbound-rtp":
+                                    if (primaryVideoTrack != null && Objects.equals(primaryVideoTrack.getId(), stats.getMembers().get("trackId"))) {
+                                        primaryVideoOutboundRtp = stats;
+                                    }
+                                    if (secondaryVideoTrack != null && Objects.equals(secondaryVideoTrack.getId(), stats.getMembers().get("trackId"))) {
+                                        secondaryVideoOutboundRtp = stats;
+                                    }
+                                    break;
+                            }
+                        }
+                        for (RTCStats stats : report.getStatsMap().values()) {
+                            switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
+                                case "audio-remote-inbound-rtp":
+                                    if (primaryAudioOutboundRtp != null && Objects.equals(primaryAudioOutboundRtp.getId(), stats.getMembers().get("localId"))) {
+                                        primaryAudioRemoteInboundRtp = stats;
+                                    }
+                                    if (secondaryAudioOutboundRtp != null && Objects.equals(secondaryAudioOutboundRtp.getId(), stats.getMembers().get("localId"))) {
+                                        secondaryAudioRemoteInboundRtp = stats;
+                                    }
+                                    break;
+                                case "video-remote-inbound-rtp":
+                                    if (primaryVideoOutboundRtp != null && Objects.equals(primaryVideoOutboundRtp.getId(), stats.getMembers().get("localId"))) {
+                                        primaryVideoRemoteInboundRtp = stats;
+                                    }
+                                    if (secondaryVideoOutboundRtp != null && Objects.equals(secondaryVideoOutboundRtp.getId(), stats.getMembers().get("localId"))) {
+                                        secondaryVideoRemoteInboundRtp = stats;
+                                    }
                                     break;
                             }
                         }
