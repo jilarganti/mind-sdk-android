@@ -191,8 +191,10 @@ public class MindSDK {
             return pc.getRemoteDescription();
         }
 
-        public DataChannel createDataChannel(String label, DataChannel.Init init) {
-            return pc.createDataChannel(label, init);
+        public DataChannel createDataChannel(String label, DataChannel.Init init, DataChannel.Observer observer) {
+            DataChannel dataChannel = pc.createDataChannel(label, init);
+            dataChannel.registerObserver(observer);
+            return dataChannel;
         }
 
         public void createOffer(SdpObserver observer, MediaConstraints constraints) {

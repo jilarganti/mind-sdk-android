@@ -2,7 +2,6 @@ package com.mind.api.sdk;
 
 import android.os.AsyncTask;
 import android.text.TextUtils;
-import android.util.Log;
 import androidx.annotation.MainThread;
 import com.mind.api.sdk.MindSDK.PeerConnection;
 import java9.util.concurrent.CompletableFuture;
@@ -10,6 +9,7 @@ import java9.util.function.Consumer;
 import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.webrtc.DataChannel;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection.PeerConnectionState;
@@ -20,6 +20,7 @@ import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -39,101 +40,175 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
-    private final String publishURI;
-    private final String unpublishURI;
     private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
     private boolean negotiating;
-    private Future<?> recoveryFuture;
-    private int recoveryDelay;
-    private Long recoveryStartTimestamp;
+    private Long failureTimestamp;
     private Call httpPost;
-    private RtpTransceiver audioTransceiver;
-    private RtpTransceiver videoTransceiver;
-    private MediaStreamAudioBuffer audioBuffer;
-    private MediaStreamVideoBuffer videoBuffer;
-    private MediaStream stream;
+    private DataChannel dataChannel;
+    private RtpTransceiver primaryAudioTransceiver;
+    private RtpTransceiver primaryVideoTransceiver;
+    private MediaStreamAudioBuffer primaryAudioBuffer;
+    private MediaStreamVideoBuffer primaryVideoBuffer;
+    private MediaStream primaryStream;
+    private RtpTransceiver secondaryAudioTransceiver;
+    private RtpTransceiver secondaryVideoTransceiver;
+    private MediaStreamAudioBuffer secondaryAudioBuffer;
+    private MediaStreamVideoBuffer secondaryVideoBuffer;
+    private MediaStream secondaryStream;
     private boolean destroyed;
 
     private Future<?> statisticsUpdatingFuture;
     private Map<String, Long> oldStatistics;
-    private long audioTotalDuration;
-    private long audioTotalRecoveryDuration;
-    private long audioTotalSilenceDuration;
-    private long videoTotalDuration;
-    private long videoTotalRecoveryDuration;
-    private long videoTotalFreezesDuration;
+    private long primaryAudioTotalDuration;
+    private long primaryAudioTotalRecoveryDuration;
+    private long primaryAudioTotalSilenceDuration;
+    private long primaryVideoTotalDuration;
+    private long primaryVideoTotalRecoveryDuration;
+    private long primaryVideoTotalFreezesDuration;
+    private long secondaryAudioTotalDuration;
+    private long secondaryAudioTotalRecoveryDuration;
+    private long secondaryAudioTotalSilenceDuration;
+    private long secondaryVideoTotalDuration;
+    private long secondaryVideoTotalRecoveryDuration;
+    private long secondaryVideoTotalFreezesDuration;
     private final LinkedList<String> transports;
 
-    WebRtcConnection(ConferenceSession session, String mediaURI) {
+    WebRtcConnection(ConferenceSession session) {
         this.session = session;
-        this.publishURI = mediaURI + "/publish";
-        this.unpublishURI = mediaURI + "/unpublish";
-        this.audioTotalDuration = 0;
-        this.audioTotalRecoveryDuration = 0;
-        this.audioTotalSilenceDuration = 0;
-        this.videoTotalDuration = 0;
-        this.videoTotalRecoveryDuration = 0;
-        this.videoTotalFreezesDuration = 0;
+        this.primaryAudioTotalDuration = 0;
+        this.primaryAudioTotalRecoveryDuration = 0;
+        this.primaryAudioTotalSilenceDuration = 0;
+        this.primaryVideoTotalDuration = 0;
+        this.primaryVideoTotalRecoveryDuration = 0;
+        this.primaryVideoTotalFreezesDuration = 0;
+        this.secondaryAudioTotalDuration = 0;
+        this.secondaryAudioTotalRecoveryDuration = 0;
+        this.secondaryAudioTotalSilenceDuration = 0;
+        this.secondaryVideoTotalDuration = 0;
+        this.secondaryVideoTotalRecoveryDuration = 0;
+        this.secondaryVideoTotalFreezesDuration = 0;
         this.transports = new LinkedList<>();
     }
 
-    MediaStream getMediaStream() {
-        return stream;
+    void open() {
+        acquire();
     }
 
-    void setMediaStream(MediaStream stream) {
+    void close() {
+        destroy();
+    }
+
+    void onOpened() {}
+
+    void onMessageReceived(String message) {}
+
+    void onFailed(Throwable exception) {}
+
+    void onClosed(int code) {}
+
+    MediaStream getPrimaryMediaStream() {
+        return primaryStream;
+    }
+
+    void setPrimaryMediaStream(MediaStream primaryStream) {
         if (destroyed) {
-            throw new IllegalStateException("WebRTC publication to `" + publishURI + "` has been already destroyed");
+            throw new IllegalStateException("WebRTC connection has been already destroyed");
         }
-        if (this.stream != stream) {
-            if (this.stream != null) {
-                this.stream.removeAudioConsumer(this);
-                this.stream.removeVideoConsumer(this);
+        if (this.primaryStream != primaryStream) {
+            if (this.primaryStream != null) {
+                this.primaryStream.removeAudioConsumer(this);
+                this.primaryStream.removeVideoConsumer(this);
             }
-            this.stream = stream;
-            if (stream != null) {
-                stream.addAudioConsumer(this, 1.0);
-                stream.addVideoConsumer(this);
+            this.primaryStream = primaryStream;
+            if (primaryStream != null) {
+                primaryStream.addAudioConsumer(this, 1.0);
+                primaryStream.addVideoConsumer(this);
             }
         }
     }
 
-    boolean isSendingAudio() {
-        return audioBuffer != null;
+    boolean isSendingPrimaryAudio() {
+        return primaryAudioBuffer != null;
     }
 
-    boolean isSendingVideo() {
-        return videoBuffer != null;
+    boolean isSendingPrimaryVideo() {
+        return primaryVideoBuffer != null;
+    }
+
+    MediaStream getSecondaryMediaStream() {
+        return secondaryStream;
+    }
+
+    void setSecondaryMediaStream(MediaStream secondaryStream) {
+        if (destroyed) {
+            throw new IllegalStateException("WebRTC connection has been already destroyed");
+        }
+        if (this.secondaryStream != secondaryStream) {
+            if (this.secondaryStream != null) {
+                this.secondaryStream.removeAudioConsumer(this);
+                this.secondaryStream.removeVideoConsumer(this);
+            }
+            this.secondaryStream = secondaryStream;
+            if (secondaryStream != null) {
+                secondaryStream.addAudioConsumer(this, 1.0);
+                secondaryStream.addVideoConsumer(this);
+            }
+        }
+    }
+
+    boolean isSendingSecondaryAudio() {
+        return secondaryAudioBuffer != null;
+    }
+
+    boolean isSendingSecondaryVideo() {
+        return secondaryVideoBuffer != null;
     }
 
     void destroy() {
         destroyed = true;
         release();
-        audioBuffer = null;
-        videoBuffer = null;
-        if (stream != null) {
-            stream.removeAudioConsumer(this);
-            stream.removeVideoConsumer(this);
-            stream = null;
+        primaryAudioBuffer = null;
+        primaryVideoBuffer = null;
+        if (primaryStream != null) {
+            primaryStream.removeAudioConsumer(this);
+            primaryStream.removeVideoConsumer(this);
+            primaryStream = null;
         }
-        audioTotalDuration = 0;
-        audioTotalRecoveryDuration = 0;
-        audioTotalSilenceDuration = 0;
-        videoTotalDuration = 0;
-        videoTotalRecoveryDuration = 0;
-        videoTotalFreezesDuration = 0;
+        secondaryAudioBuffer = null;
+        secondaryVideoBuffer = null;
+        if (secondaryStream != null) {
+            secondaryStream.removeAudioConsumer(this);
+            secondaryStream.removeVideoConsumer(this);
+            secondaryStream = null;
+        }
+        primaryAudioTotalDuration = 0;
+        primaryAudioTotalRecoveryDuration = 0;
+        primaryAudioTotalSilenceDuration = 0;
+        primaryVideoTotalDuration = 0;
+        primaryVideoTotalRecoveryDuration = 0;
+        primaryVideoTotalFreezesDuration = 0;
+        secondaryAudioTotalDuration = 0;
+        secondaryAudioTotalRecoveryDuration = 0;
+        secondaryAudioTotalSilenceDuration = 0;
+        secondaryVideoTotalDuration = 0;
+        secondaryVideoTotalRecoveryDuration = 0;
+        secondaryVideoTotalFreezesDuration = 0;
         transports.clear();
     }
 
     @Override
     public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {
         if (!destroyed) {
-            if (this.audioBuffer != audioBuffer) {
-                this.audioBuffer = audioBuffer;
-                if (isSendingAudio() || isSendingVideo()) {
+            if (supplier == primaryStream) {
+                if (primaryAudioBuffer != audioBuffer) {
+                    primaryAudioBuffer = audioBuffer;
                     acquire();
-                } else {
-                    release();
+                }
+            }
+            if (supplier == secondaryStream) {
+                if (secondaryAudioBuffer != audioBuffer) {
+                    secondaryAudioBuffer = audioBuffer;
+                    acquire();
                 }
             }
         }
@@ -142,26 +217,28 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     @Override
     public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer, MediaStream supplier) {
         if (!destroyed) {
-            if (this.videoBuffer != videoBuffer) {
-                this.videoBuffer = videoBuffer;
-                if (isSendingVideo() || isSendingAudio()) {
+            if (supplier == primaryStream) {
+                if (primaryVideoBuffer != videoBuffer) {
+                    primaryVideoBuffer = videoBuffer;
                     acquire();
-                } else {
-                    release();
+                }
+            }
+            if (supplier == secondaryStream) {
+                if (secondaryVideoBuffer != videoBuffer) {
+                    secondaryVideoBuffer = videoBuffer;
+                    acquire();
                 }
             }
         }
     }
 
     private void acquire() {
-        Consumer<Throwable> recover = (exception) -> {
-            Log.w(LOGGER_TAG, "WebRTC publication to `" + publishURI + "` will be recovered in " + recoveryDelay + " seconds after a failure", exception);
+        Consumer<Throwable> onFailed = (exception) -> {
             abort();
-            if (recoveryStartTimestamp == null) {
-                recoveryStartTimestamp = System.currentTimeMillis();
+            if (failureTimestamp == null) {
+                failureTimestamp = System.currentTimeMillis();
             }
-            recoveryFuture = session.scheduleOnMainThread(this::acquire, recoveryDelay, TimeUnit.SECONDS);
-            recoveryDelay = Math.min(recoveryDelay + 1, 10);
+            onFailed(exception);
         };
         try {
             if (pc == null) {
@@ -173,21 +250,27 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 switch (connectionState) {
+                                    // TODO: We should ignore "connected" which was faired after "disconnected" (i.e. without "failed" or "new")
                                     case CONNECTED:
-                                        recoveryDelay = 0;
-                                        if (recoveryStartTimestamp != null) {
-                                            long dT = System.currentTimeMillis() - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
-                                            if (isSendingAudio()) {
-                                                audioTotalRecoveryDuration += dT;
+                                        if (failureTimestamp != null) {
+                                            long dT = System.currentTimeMillis() - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
+                                            if (isSendingPrimaryAudio()) {
+                                                primaryAudioTotalRecoveryDuration += dT;
                                             }
-                                            if (isSendingVideo()) {
-                                                videoTotalRecoveryDuration += dT;
+                                            if (isSendingPrimaryVideo()) {
+                                                primaryVideoTotalRecoveryDuration += dT;
                                             }
-                                            recoveryStartTimestamp = null;
+                                            if (isSendingSecondaryAudio()) {
+                                                secondaryAudioTotalRecoveryDuration += dT;
+                                            }
+                                            if (isSendingSecondaryVideo()) {
+                                                secondaryVideoTotalRecoveryDuration += dT;
+                                            }
+                                            failureTimestamp = null;
                                         }
                                         break;
                                     case FAILED:
-                                        recover.accept(new RuntimeException("Connection failed"));
+                                        onFailed.accept(new RuntimeException("Connection failed"));
                                         break;
                                 }
                             }
@@ -220,7 +303,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                     try {
                                                         String localSdp = pc.getLocalDescription().description;
                                                         JSONObject requestDTO = new JSONObject().put("sdp", fixLocalSdp(localSdp));
-                                                        session.newHttpPost(publishURI, requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
+                                                        session.newHttpPost("/", requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                                             AsyncTask.execute(() -> {
                                                                 if (pc == PC.get()) {
                                                                     try {
@@ -243,7 +326,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                             public void onCreateFailure(String error) {
                                                                                 session.executeOnMainThread(() -> {
                                                                                     if (pc == PC.get()) {
-                                                                                        recover.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                                        onFailed.accept(new RuntimeException("Can't create remote session description: " + error));
                                                                                     }
                                                                                 });
                                                                             }
@@ -252,7 +335,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                             public void onSetFailure(String error) {
                                                                                 session.executeOnMainThread(() -> {
                                                                                     if (pc == PC.get()) {
-                                                                                        recover.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                                        onFailed.accept(new RuntimeException("Can't set remote session description: " + error));
                                                                                     }
                                                                                 });
                                                                             }
@@ -260,19 +343,19 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                         }, description);
                                                                     } catch (Exception exception) {
                                                                         session.executeOnMainThread(() -> {
-                                                                            recover.accept(exception);
+                                                                            onFailed.accept(exception);
                                                                         });
                                                                     }
                                                                 }
                                                             });
                                                         }).exceptionally((exception) -> {
                                                             if (pc == PC.get()) {
-                                                                recover.accept(exception);
+                                                                onFailed.accept(exception);
                                                             }
                                                             return null;
                                                         });
                                                     } catch (JSONException exception) {
-                                                        recover.accept(exception);
+                                                        onFailed.accept(exception);
                                                     }
                                                 }
                                             });
@@ -282,7 +365,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         public void onCreateFailure(String error) {
                                             session.executeOnMainThread(() -> {
                                                 if (pc == PC.get()) {
-                                                    recover.accept(new RuntimeException("Can't create local session description: " + error));
+                                                    onFailed.accept(new RuntimeException("Can't create local session description: " + error));
                                                 }
                                             });
                                         }
@@ -291,7 +374,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         public void onSetFailure(String error) {
                                             session.executeOnMainThread(() -> {
                                                 if (pc == PC.get()) {
-                                                    recover.accept(new RuntimeException("Can't set local session description: " + error));
+                                                    onFailed.accept(new RuntimeException("Can't set local session description: " + error));
                                                 }
                                             });
                                         }
@@ -304,46 +387,100 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
                 };
                 PC.set(pc);
-                audioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
-                videoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
+                primaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
+                primaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
+                secondaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
+                secondaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
+                dataChannel = pc.createDataChannel("", createDataChannelInit(), new DataChannel.Observer() {
+
+                    @Override
+                    public void onStateChange() {
+                        session.executeOnMainThread(() -> {
+                            if (pc == PC.get()) {
+                                switch (dataChannel.state()) {
+                                    case OPEN:
+                                        onOpened();
+                                        break;
+                                    case CLOSED:
+                                        if (!destroyed) {
+                                            onFailed(new Error("Data channel closed without closing code"));
+                                        }
+                                        break;
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onMessage(DataChannel.Buffer buffer) {
+                        if (!buffer.binary) {
+                            String message = StandardCharsets.UTF_8.decode(buffer.data).toString();
+                            session.executeOnMainThread(() -> {
+                                if (pc == PC.get()) {
+                                    if (Objects.equals(message, "4000") || Objects.equals(message, "4001")) {
+                                        onClosed(Integer.parseInt(message));
+                                    } else {
+                                        onMessageReceived(message);
+                                    }
+                                }
+                            });
+                        }
+                    }
+
+                    @Override
+                    public void onBufferedAmountChange(long previousAmount) {}
+
+                });
                 if (statisticsUpdatingFuture == null) {
                     oldStatistics = null;
                     updateStatistics();
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (isSendingAudio()) {
-                audioTransceiver.getSender().setTrack(audioBuffer.getTrack(), false);
-                audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                configureAudioTransceiver();
+            if (isSendingPrimaryAudio()) {
+                primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                primaryAudioTransceiver.getSender().setTrack(primaryAudioBuffer.getTrack(), false);
+                configureAudioTransceiver(primaryAudioTransceiver, primaryAudioBuffer, primaryStream);
             } else {
-                audioTransceiver.getSender().setTrack(null, false);
-                audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                primaryAudioTransceiver.getSender().setTrack(null, false);
             }
-            if (isSendingVideo()) {
-                videoTransceiver.getSender().setTrack(videoBuffer.getTrack(), false);
-                videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                configureVideoTransceiver();
+            if (isSendingPrimaryVideo()) {
+                primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                primaryVideoTransceiver.getSender().setTrack(primaryVideoBuffer.getTrack(), false);
+                configureVideoTransceiver(primaryVideoTransceiver, primaryVideoBuffer, primaryStream);
             } else {
-                videoTransceiver.getSender().setTrack(null, false);
-                videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                primaryVideoTransceiver.getSender().setTrack(null, false);
+            }
+            if (isSendingSecondaryAudio()) {
+                secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                secondaryAudioTransceiver.getSender().setTrack(secondaryAudioBuffer.getTrack(), false);
+                configureAudioTransceiver(secondaryAudioTransceiver, secondaryAudioBuffer, secondaryStream);
+            } else {
+                secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                secondaryAudioTransceiver.getSender().setTrack(null, false);
+            }
+            if (isSendingSecondaryVideo()) {
+                secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                secondaryVideoTransceiver.getSender().setTrack(secondaryVideoBuffer.getTrack(), false);
+                configureVideoTransceiver(secondaryVideoTransceiver, secondaryVideoBuffer, secondaryStream);
+            } else {
+                secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                secondaryVideoTransceiver.getSender().setTrack(null, false);
             }
         } catch (Exception exception) {
-            recover.accept(exception);
+            onFailed.accept(exception);
         }
     }
 
     private void release() {
         abort();
-        if (!destroyed) {
-            session.newHttpPost(unpublishURI, new JSONObject(), httpPost -> WebRtcConnection.this.httpPost = httpPost);
-        }
         if (statisticsUpdatingFuture != null) {
             statisticsUpdatingFuture.cancel(false);
             statisticsUpdatingFuture = null;
         }
-        recoveryDelay = 0;
-        recoveryStartTimestamp = null;
+        failureTimestamp = null;
     }
 
     private void abort() {
@@ -352,16 +489,15 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             PeerConnection pc = this.pc;
             AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).
             this.pc = null;
-            audioTransceiver = null;
-            videoTransceiver = null;
+            dataChannel = null;
+            primaryAudioTransceiver = null;
+            primaryVideoTransceiver = null;
+            secondaryAudioTransceiver = null;
+            secondaryVideoTransceiver = null;
         }
         if (httpPost != null) {
             httpPost.cancel();
             httpPost = null;
-        }
-        if (recoveryFuture != null) {
-            recoveryFuture.cancel(false);
-            recoveryFuture = null;
         }
         if (oldStatistics != null) {
             oldStatistics = null;
@@ -372,19 +508,32 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private void updateStatistics() {
         Map<String, Long> newStatistics = new HashMap<>();
         newStatistics.put("roundTripTime", 0L);
-        newStatistics.put("audioBytesSent", 0L);
-        newStatistics.put("audioPacketSendDelay", 0L);
-        newStatistics.put("audioPacketsSent", 0L);
-        newStatistics.put("audioPacketsLost", 0L);
-        newStatistics.put("audioLevel", 0L);
-        newStatistics.put("audioSamplesSent", 0L);
-        newStatistics.put("videoBytesSent", 0L);
-        newStatistics.put("videoPacketSendDelay", 0L);
-        newStatistics.put("videoPacketsSent", 0L);
-        newStatistics.put("videoPacketsLost", 0L);
-        newStatistics.put("videoWidth", 0L);
-        newStatistics.put("videoHeight", 0L);
-        newStatistics.put("videoFramesSent", 0L);
+        newStatistics.put("primaryAudioBytesSent", 0L);
+        newStatistics.put("primaryAudioPacketSendDelay", 0L);
+        newStatistics.put("primaryAudioPacketsSent", 0L);
+        newStatistics.put("primaryAudioPacketsLost", 0L);
+        newStatistics.put("primaryAudioLevel", 0L);
+        newStatistics.put("primaryAudioSamplesSent", 0L);
+        newStatistics.put("primaryVideoBytesSent", 0L);
+        newStatistics.put("primaryVideoPacketSendDelay", 0L);
+        newStatistics.put("primaryVideoPacketsSent", 0L);
+        newStatistics.put("primaryVideoPacketsLost", 0L);
+        newStatistics.put("primaryVideoWidth", 0L);
+        newStatistics.put("primaryVideoHeight", 0L);
+        newStatistics.put("primaryVideoFramesSent", 0L);
+        newStatistics.put("secondaryAudioBytesSent", 0L);
+        newStatistics.put("secondaryAudioPacketSendDelay", 0L);
+        newStatistics.put("secondaryAudioPacketsSent", 0L);
+        newStatistics.put("secondaryAudioPacketsLost", 0L);
+        newStatistics.put("secondaryAudioLevel", 0L);
+        newStatistics.put("secondaryAudioSamplesSent", 0L);
+        newStatistics.put("secondaryVideoBytesSent", 0L);
+        newStatistics.put("secondaryVideoPacketSendDelay", 0L);
+        newStatistics.put("secondaryVideoPacketsSent", 0L);
+        newStatistics.put("secondaryVideoPacketsLost", 0L);
+        newStatistics.put("secondaryVideoWidth", 0L);
+        newStatistics.put("secondaryVideoHeight", 0L);
+        newStatistics.put("secondaryVideoFramesSent", 0L);
         if (oldStatistics == null) {
             long currentTimestamp = System.currentTimeMillis();
             newStatistics.put("timestamp", currentTimestamp);
@@ -409,14 +558,22 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         RTCStats selectedCandidatePair = null;
                         RTCStats localCandidate = null;
                         RTCStats remoteCandidate = null;
-                        RTCStats audioOutboundRtp = null;
-                        RTCStats videoOutboundRtp = null;
-                        RTCStats audioRemoteInboundRtp = null;
-                        RTCStats videoRemoteInboundRtp = null;
-                        RTCStats audioTrack = null;
-                        RTCStats videoTrack = null;
-                        RTCStats audioSource = null;
-                        RTCStats videoSource = null;
+                        RTCStats primaryAudioOutboundRtp = null;
+                        RTCStats primaryVideoOutboundRtp = null;
+                        RTCStats primaryAudioRemoteInboundRtp = null;
+                        RTCStats primaryVideoRemoteInboundRtp = null;
+                        RTCStats primaryAudioTrack = null;
+                        RTCStats primaryVideoTrack = null;
+                        RTCStats primaryAudioSource = null;
+                        RTCStats primaryVideoSource = null;
+                        RTCStats secondaryAudioOutboundRtp = null;
+                        RTCStats secondaryVideoOutboundRtp = null;
+                        RTCStats secondaryAudioRemoteInboundRtp = null;
+                        RTCStats secondaryVideoRemoteInboundRtp = null;
+                        RTCStats secondaryAudioTrack = null;
+                        RTCStats secondaryVideoTrack = null;
+                        RTCStats secondaryAudioSource = null;
+                        RTCStats secondaryVideoSource = null;
                         for (RTCStats stats : report.getStatsMap().values()) {
                             switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
                                 case "null-transport":
@@ -429,28 +586,36 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                     }
                                     break;
                                 case "audio-outbound-rtp":
-                                    audioOutboundRtp = stats;
+                                    primaryAudioOutboundRtp = stats;
+                                    secondaryAudioOutboundRtp = stats;
                                     break;
                                 case "video-outbound-rtp":
-                                    videoOutboundRtp = stats;
+                                    primaryVideoOutboundRtp = stats;
+                                    secondaryVideoOutboundRtp = stats;
                                     break;
                                 case "audio-remote-inbound-rtp":
-                                    audioRemoteInboundRtp = stats;
+                                    primaryAudioRemoteInboundRtp = stats;
+                                    secondaryAudioRemoteInboundRtp = stats;
                                     break;
                                 case "video-remote-inbound-rtp":
-                                    videoRemoteInboundRtp = stats;
+                                    primaryVideoRemoteInboundRtp = stats;
+                                    secondaryVideoRemoteInboundRtp = stats;
                                     break;
                                 case "audio-track":
-                                    audioTrack = stats;
+                                    primaryAudioTrack = stats;
+                                    secondaryAudioTrack = stats;
                                     break;
                                 case "video-track":
-                                    videoTrack = stats;
+                                    primaryVideoTrack = stats;
+                                    secondaryVideoTrack = stats;
                                     break;
                                 case "audio-media-source":
-                                    audioSource = stats;
+                                    primaryAudioSource = stats;
+                                    secondaryAudioSource = stats;
                                     break;
                                 case "video-media-source":
-                                    videoSource = stats;
+                                    primaryVideoSource = stats;
+                                    secondaryVideoSource = stats;
                                     break;
                             }
                         }
@@ -464,78 +629,152 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             }
                             newStatistics.put("roundTripTime", (long) (((Number) selectedCandidatePair.getMembers().get("currentRoundTripTime")).doubleValue() * 1000));
                         }
-                        if (audioOutboundRtp != null) {
-                            newStatistics.put("audioBytesSent", ((Number) audioOutboundRtp.getMembers().get("bytesSent")).longValue());
-                            newStatistics.put("audioPacketSendDelay", 0L); // TODO: Replace with `totalPacketSendDelay` when it is added
-                            newStatistics.put("audioPacketsSent", ((Number) audioOutboundRtp.getMembers().get("packetsSent")).longValue());
+                        if (primaryAudioOutboundRtp != null) {
+                            newStatistics.put("primaryAudioBytesSent", ((Number) primaryAudioOutboundRtp.getMembers().get("bytesSent")).longValue());
+                            newStatistics.put("primaryAudioPacketSendDelay", 0L); // TODO: Replace with `totalPacketSendDelay` when it is added
+                            newStatistics.put("primaryAudioPacketsSent", ((Number) primaryAudioOutboundRtp.getMembers().get("packetsSent")).longValue());
                         }
-                        if (audioRemoteInboundRtp != null) {
-                            newStatistics.put("audioPacketsLost", (long) ((Number) audioRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        if (secondaryAudioOutboundRtp != null) {
+                            newStatistics.put("secondaryAudioBytesSent", ((Number) secondaryAudioOutboundRtp.getMembers().get("bytesSent")).longValue());
+                            newStatistics.put("secondaryAudioPacketSendDelay", 0L); // TODO: Replace with `totalPacketSendDelay` when it is added
+                            newStatistics.put("secondaryAudioPacketsSent", ((Number) secondaryAudioOutboundRtp.getMembers().get("packetsSent")).longValue());
                         }
-                        if (audioSource != null) {
-                            if (audioSource.getMembers().containsKey("audioLevel")) { // FIXME: During recovery `audioSource` might have no `audioLevel` property
-                                newStatistics.put("audioLevel", (long) (((Number) audioSource.getMembers().get("audioLevel")).doubleValue() * 100));
+                        if (primaryAudioRemoteInboundRtp != null) {
+                            newStatistics.put("primaryAudioPacketsLost", (long) ((Number) primaryAudioRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (secondaryAudioRemoteInboundRtp != null) {
+                            newStatistics.put("secondaryAudioPacketsLost", (long) ((Number) secondaryAudioRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (primaryAudioSource != null) {
+                            if (primaryAudioSource.getMembers().containsKey("audioLevel")) { // FIXME: During recovery `audioSource` might have no `audioLevel` property
+                                newStatistics.put("primaryAudiolevel", (long) (((Number) primaryAudioSource.getMembers().get("audioLevel")).doubleValue() * 100));
                             }
-                            if (audioSource.getMembers().containsKey("totalSamplesDuration")) { // FIXME: During recovery `audioSource` might have no `totalSamplesDuration` property
-                                newStatistics.put("audioSamplesSent", (long) (((Number) audioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
+                            if (primaryAudioSource.getMembers().containsKey("totalSamplesDuration")) { // FIXME: During recovery `audioSource` might have no `totalSamplesDuration` property
+                                newStatistics.put("primaryAudioSamplesSent", (long) (((Number) primaryAudioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
                             }
                         }
-                        if (videoOutboundRtp != null) {
-                            newStatistics.put("videoBytesSent", ((Number) videoOutboundRtp.getMembers().get("bytesSent")).longValue());
-                            newStatistics.put("videoPacketSendDelay", (long) (((Number) videoOutboundRtp.getMembers().get("totalPacketSendDelay")).doubleValue() * 1000));
-                            newStatistics.put("videoPacketsSent", ((Number) videoOutboundRtp.getMembers().get("packetsSent")).longValue());
-                        }
-                        if (videoRemoteInboundRtp != null) {
-                            newStatistics.put("videoPacketsLost", (long) ((Number) videoRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
-                        }
-                        if (videoTrack != null) {
-                            if (videoTrack.getMembers().containsKey("frameWidth")) {
-                                newStatistics.put("videoWidth", (long) ((Number) videoTrack.getMembers().get("frameWidth")).intValue());
+                        if (secondaryAudioSource != null) {
+                            if (secondaryAudioSource.getMembers().containsKey("audioLevel")) { // FIXME: During recovery `audioSource` might have no `audioLevel` property
+                                newStatistics.put("secondaryAudiolevel", (long) (((Number) secondaryAudioSource.getMembers().get("audioLevel")).doubleValue() * 100));
                             }
-                            if (videoTrack.getMembers().containsKey("frameHeight")) {
-                                newStatistics.put("videoHeight", (long) ((Number) videoTrack.getMembers().get("frameHeight")).intValue());
+                            if (secondaryAudioSource.getMembers().containsKey("totalSamplesDuration")) { // FIXME: During recovery `audioSource` might have no `totalSamplesDuration` property
+                                newStatistics.put("secondaryAudioSamplesSent", (long) (((Number) secondaryAudioSource.getMembers().get("totalSamplesDuration")).doubleValue() * 48000));
                             }
-                            newStatistics.put("videoFramesSent", ((Number) videoTrack.getMembers().get("framesSent")).longValue());
+                        }
+                        if (primaryVideoOutboundRtp != null) {
+                            newStatistics.put("primaryVideoBytesSent", ((Number) primaryVideoOutboundRtp.getMembers().get("bytesSent")).longValue());
+                            newStatistics.put("primaryVideoPacketSendDelay", (long) (((Number) primaryVideoOutboundRtp.getMembers().get("totalPacketSendDelay")).doubleValue() * 1000));
+                            newStatistics.put("primaryVideoPacketsSent", ((Number) primaryVideoOutboundRtp.getMembers().get("packetsSent")).longValue());
+                        }
+                        if (secondaryVideoOutboundRtp != null) {
+                            newStatistics.put("secondaryVideoBytesSent", ((Number) secondaryVideoOutboundRtp.getMembers().get("bytesSent")).longValue());
+                            newStatistics.put("secondaryVideoPacketSendDelay", (long) (((Number) secondaryVideoOutboundRtp.getMembers().get("totalPacketSendDelay")).doubleValue() * 1000));
+                            newStatistics.put("secondaryVideoPacketsSent", ((Number) secondaryVideoOutboundRtp.getMembers().get("packetsSent")).longValue());
+                        }
+                        if (primaryVideoRemoteInboundRtp != null) {
+                            newStatistics.put("primaryVideoPacketsLost", (long) ((Number) primaryVideoRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (secondaryVideoRemoteInboundRtp != null) {
+                            newStatistics.put("secondaryVideoPacketsLost", (long) ((Number) secondaryVideoRemoteInboundRtp.getMembers().get("packetsLost")).intValue());
+                        }
+                        if (primaryVideoTrack != null) {
+                            if (primaryVideoTrack.getMembers().containsKey("frameWidth")) {
+                                newStatistics.put("primaryVideoWidth", (long) ((Number) primaryVideoTrack.getMembers().get("frameWidth")).intValue());
+                            }
+                            if (primaryVideoTrack.getMembers().containsKey("frameHeight")) {
+                                newStatistics.put("primaryVideoHeight", (long) ((Number) primaryVideoTrack.getMembers().get("frameHeight")).intValue());
+                            }
+                            newStatistics.put("primaryVideoFramesSent", ((Number) primaryVideoTrack.getMembers().get("framesSent")).longValue());
+                        }
+                        if (secondaryVideoTrack != null) {
+                            if (secondaryVideoTrack.getMembers().containsKey("frameWidth")) {
+                                newStatistics.put("secondaryVideoWidth", (long) ((Number) secondaryVideoTrack.getMembers().get("frameWidth")).intValue());
+                            }
+                            if (secondaryVideoTrack.getMembers().containsKey("frameHeight")) {
+                                newStatistics.put("secondaryVideoHeight", (long) ((Number) secondaryVideoTrack.getMembers().get("frameHeight")).intValue());
+                            }
+                            newStatistics.put("secondaryVideoFramesSent", ((Number) secondaryVideoTrack.getMembers().get("framesSent")).longValue());
                         }
                     }
                     double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
-                    MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
-                    MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
-                    if (isSendingAudio()) {
-                        audioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
-                        if (recoveryStartTimestamp != null) {
-                            audioTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
+                    MediaStreamAudioStatistics primaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, primaryAudioTotalDuration, primaryAudioTotalRecoveryDuration, primaryAudioTotalSilenceDuration, transports);
+                    MediaStreamVideoStatistics primaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, primaryVideoTotalDuration, primaryVideoTotalRecoveryDuration, primaryVideoTotalFreezesDuration, transports);
+                    MediaStreamAudioStatistics secondaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, secondaryAudioTotalDuration, secondaryAudioTotalRecoveryDuration, secondaryAudioTotalSilenceDuration, transports);
+                    MediaStreamVideoStatistics secondaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, secondaryVideoTotalDuration, secondaryVideoTotalRecoveryDuration, secondaryVideoTotalFreezesDuration, transports);
+                    if (isSendingPrimaryAudio()) {
+                        primaryAudioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
+                        if (failureTimestamp != null) {
+                            primaryAudioTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
                         }
-                        audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
-                                                                         (newStatistics.get("audioBytesSent") - oldStatistics.get("audioBytesSent")) * 8.0 / dT,
-                                                                         (newStatistics.get("audioPacketSendDelay") - oldStatistics.get("audioPacketSendDelay")) * 1.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent")),
-                                                                         (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
-                                                                         newStatistics.get("audioLevel").intValue(),
-                                                                         (newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT,
-                                                                         audioTotalDuration,
-                                                                         audioTotalRecoveryDuration,
-                                                                         audioTotalSilenceDuration,
-                                                                         transports);
+                        primaryAudioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                                (newStatistics.get("primaryAudioBytesSent") - oldStatistics.get("primaryAudioBytesSent")) * 8.0 / dT,
+                                                                                (newStatistics.get("primaryAudioPacketSendDelay") - oldStatistics.get("primaryAudioPacketSendDelay")) * 1.0 / (newStatistics.get("primaryAudioPacketsSent") - oldStatistics.get("primaryAudioPacketsSent")),
+                                                                                (newStatistics.get("primaryAudioPacketsLost") - oldStatistics.get("primaryAudioPacketsLost")) * 100.0 / (newStatistics.get("primaryAudioPacketsSent") - oldStatistics.get("primaryAudioPacketsSent") + newStatistics.get("primaryAudioPacketsLost") - oldStatistics.get("primaryAudioPacketsLost")),
+                                                                                newStatistics.get("primaryAudioLevel").intValue(),
+                                                                                (newStatistics.get("primaryAudioSamplesSent") - oldStatistics.get("primaryAudioSamplesSent")) / dT,
+                                                                                primaryAudioTotalDuration,
+                                                                                primaryAudioTotalRecoveryDuration,
+                                                                                primaryAudioTotalSilenceDuration,
+                                                                                transports);
                     }
-                    if (isSendingVideo()) {
-                        videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
-                        if (recoveryStartTimestamp != null) {
-                            videoTotalRecoveryDuration += currentTimestamp - Math.max(recoveryStartTimestamp, oldStatistics.get("timestamp"));
+                    if (isSendingPrimaryVideo()) {
+                        primaryVideoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
+                        if (failureTimestamp != null) {
+                            primaryVideoTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
                         }
-                        videoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
-                                                                         (newStatistics.get("videoBytesSent") - oldStatistics.get("videoBytesSent")) * 8.0 / dT,
-                                                                         (newStatistics.get("videoPacketSendDelay") - oldStatistics.get("videoPacketSendDelay")) * 1.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent")),
-                                                                         (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
-                                                                         newStatistics.get("videoWidth").intValue(),
-                                                                         newStatistics.get("videoHeight").intValue(),
-                                                                         (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT,
-                                                                         videoTotalDuration,
-                                                                         videoTotalRecoveryDuration,
-                                                                         videoTotalFreezesDuration,
-                                                                         transports);
+                        primaryVideoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                                (newStatistics.get("primaryVideoBytesSent") - oldStatistics.get("primaryVideoBytesSent")) * 8.0 / dT,
+                                                                                (newStatistics.get("primaryVideoPacketSendDelay") - oldStatistics.get("primaryVideoPacketSendDelay")) * 1.0 / (newStatistics.get("primaryVideoPacketsSent") - oldStatistics.get("primaryVideoPacketsSent")),
+                                                                                (newStatistics.get("primaryVideoPacketsLost") - oldStatistics.get("primaryVideoPacketsLost")) * 100.0 / (newStatistics.get("primaryVideoPacketsSent") - oldStatistics.get("primaryVideoPacketsSent") + newStatistics.get("primaryVideoPacketsLost") - oldStatistics.get("primaryVideoPacketsLost")),
+                                                                                newStatistics.get("primaryVideoWidth").intValue(),
+                                                                                newStatistics.get("primaryVideoHeight").intValue(),
+                                                                                (newStatistics.get("primaryVideoFramesSent") - oldStatistics.get("primaryVideoFramesSent")) / dT,
+                                                                                primaryVideoTotalDuration,
+                                                                                primaryVideoTotalRecoveryDuration,
+                                                                                primaryVideoTotalFreezesDuration,
+                                                                                transports);
                     }
-                    stream.onAudioStatistics(this, audioStatistics);
-                    stream.onVideoStatistics(this, videoStatistics);
+                    if (isSendingSecondaryAudio()) {
+                        secondaryAudioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
+                        if (failureTimestamp != null) {
+                            secondaryAudioTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
+                        }
+                        secondaryAudioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                                  (newStatistics.get("secondaryAudioBytesSent") - oldStatistics.get("secondaryAudioBytesSent")) * 8.0 / dT,
+                                                                                  (newStatistics.get("secondaryAudioPacketSendDelay") - oldStatistics.get("secondaryAudioPacketSendDelay")) * 1.0 / (newStatistics.get("secondaryAudioPacketsSent") - oldStatistics.get("secondaryAudioPacketsSent")),
+                                                                                  (newStatistics.get("secondaryAudioPacketsLost") - oldStatistics.get("secondaryAudioPacketsLost")) * 100.0 / (newStatistics.get("secondaryAudioPacketsSent") - oldStatistics.get("secondaryAudioPacketsSent") + newStatistics.get("secondaryAudioPacketsLost") - oldStatistics.get("secondaryAudioPacketsLost")),
+                                                                                  newStatistics.get("secondaryAudioLevel").intValue(),
+                                                                                  (newStatistics.get("secondaryAudioSamplesSent") - oldStatistics.get("secondaryAudioSamplesSent")) / dT,
+                                                                                  secondaryAudioTotalDuration,
+                                                                                  secondaryAudioTotalRecoveryDuration,
+                                                                                  secondaryAudioTotalSilenceDuration,
+                                                                                  transports);
+                    }
+                    if (isSendingSecondaryVideo()) {
+                        secondaryVideoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
+                        if (failureTimestamp != null) {
+                            secondaryVideoTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
+                        }
+                        secondaryVideoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
+                                                                                  (newStatistics.get("secondaryVideoBytesSent") - oldStatistics.get("secondaryVideoBytesSent")) * 8.0 / dT,
+                                                                                  (newStatistics.get("secondaryVideoPacketSendDelay") - oldStatistics.get("secondaryVideoPacketSendDelay")) * 1.0 / (newStatistics.get("secondaryVideoPacketsSent") - oldStatistics.get("secondaryVideoPacketsSent")),
+                                                                                  (newStatistics.get("secondaryVideoPacketsLost") - oldStatistics.get("secondaryVideoPacketsLost")) * 100.0 / (newStatistics.get("secondaryVideoPacketsSent") - oldStatistics.get("secondaryVideoPacketsSent") + newStatistics.get("secondaryVideoPacketsLost") - oldStatistics.get("secondaryVideoPacketsLost")),
+                                                                                  newStatistics.get("secondaryVideoWidth").intValue(),
+                                                                                  newStatistics.get("secondaryVideoHeight").intValue(),
+                                                                                  (newStatistics.get("secondaryVideoFramesSent") - oldStatistics.get("secondaryVideoFramesSent")) / dT,
+                                                                                  secondaryVideoTotalDuration,
+                                                                                  secondaryVideoTotalRecoveryDuration,
+                                                                                  secondaryVideoTotalFreezesDuration,
+                                                                                  transports);
+                    }
+                    if (primaryStream != null) {
+                        primaryStream.onAudioStatistics(this, primaryAudioStatistics);
+                        primaryStream.onVideoStatistics(this, primaryVideoStatistics);
+                    }
+                    if (secondaryStream != null) {
+                        secondaryStream.onAudioStatistics(this, secondaryAudioStatistics);
+                        secondaryStream.onVideoStatistics(this, secondaryVideoStatistics);
+                    }
                     oldStatistics = newStatistics;
                 }
             });
@@ -557,9 +796,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
     }
 
-    private void configureAudioTransceiver() {}
+    private DataChannel.Init createDataChannelInit() {
+        DataChannel.Init init = new DataChannel.Init();
+        init.ordered = true;
+        init.negotiated = true;
+        init.id = 1;
+        return init;
+    }
 
-    private void configureVideoTransceiver() {
+    private void configureAudioTransceiver(RtpTransceiver audioTransceiver, MediaStreamAudioBuffer audioBuffer, MediaStream stream) {}
+
+    private void configureVideoTransceiver(RtpTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
         RtpParameters parameters = videoTransceiver.getSender().getParameters();
         int p = 0;
         for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
@@ -590,6 +837,13 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private String fixLocalSdp(String localSdp) {
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         for (int i = 0; i < localSdpSections.length; i++) {
+            int mid = i - 1;
+            if (mid == Integer.parseInt(primaryAudioTransceiver.getMid()) || mid == Integer.parseInt(primaryVideoTransceiver.getMid())) {
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
+            }
+            if (mid == Integer.parseInt(secondaryAudioTransceiver.getMid()) || mid == Integer.parseInt(secondaryVideoTransceiver.getMid())) {
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
+            }
             if (localSdpSections[i].startsWith("m=video")) {
                 // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                 // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
