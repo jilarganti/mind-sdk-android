@@ -630,10 +630,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                     }
                                     break;
                                 case "video-outbound-rtp":
-                                    if (isSendingPrimaryVideo() && primaryVideoTrack != null && Objects.equals(primaryVideoTrack.getId(), stats.getMembers().get("trackId"))) {
+                                    if (isSendingPrimaryVideo() && primaryVideoTrack != null && Objects.equals(primaryVideoTrack.getId(), stats.getMembers().get("trackId")) && Objects.equals(primaryVideoTrack.getMembers().get("frameWidth"), stats.getMembers().get("frameWidth")) && Objects.equals(primaryVideoTrack.getMembers().get("frameHeight"), stats.getMembers().get("frameHeight"))) {
                                         primaryVideoOutboundRtp = stats;
                                     }
-                                    if (isSendingSecondaryVideo() && secondaryVideoTrack != null && Objects.equals(secondaryVideoTrack.getId(), stats.getMembers().get("trackId"))) {
+                                    if (isSendingSecondaryVideo() && secondaryVideoTrack != null && Objects.equals(secondaryVideoTrack.getId(), stats.getMembers().get("trackId")) && Objects.equals(secondaryVideoTrack.getMembers().get("frameWidth"), stats.getMembers().get("frameWidth")) && Objects.equals(secondaryVideoTrack.getMembers().get("frameHeight"), stats.getMembers().get("frameHeight"))) {
                                         secondaryVideoOutboundRtp = stats;
                                     }
                                     break;
