@@ -485,11 +485,16 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private void abort() {
         negotiating = false;
+        if (this.dataChannel != null) {
+            if (this.destroyed) {
+                this.dataChannel.close();
+            }
+            this.dataChannel = null;
+        }
         if (pc != null) {
             PeerConnection pc = this.pc;
             AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).
             this.pc = null;
-            dataChannel = null;
             primaryAudioTransceiver = null;
             primaryVideoTransceiver = null;
             secondaryAudioTransceiver = null;
