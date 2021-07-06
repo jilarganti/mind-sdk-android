@@ -41,17 +41,12 @@ import java.util.Objects;
 @MainThread
 public class Me extends Participant {
 
-    private final WebRtcPublication publication;
-    private final WebRtcPublication secondaryPublication;
-
     static Me fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
         return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
     }
 
     private Me(ConferenceSession session, String id, String name, double priority, ParticipantRole role, ConferenceLayout layout) {
         super(session, id, name, priority, role, layout, false, false, false, false);
-        this.publication = new WebRtcPublication(session, "/participants/" + id + "/media");
-        this.secondaryPublication = new WebRtcPublication(session, "/participants/" + id + "/secondaryMedia");
     }
 
     /**
@@ -179,7 +174,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingAudio() {
-        return publication.isSendingAudio();
+        return session.getWebRtcConnection().isSendingPrimaryAudio();
     }
 
     /**
@@ -191,7 +186,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingVideo() {
-        return publication.isSendingVideo();
+        return session.getWebRtcConnection().isSendingPrimaryVideo();
     }
 
     /**
@@ -204,7 +199,7 @@ public class Me extends Participant {
      */
     @Override
     public MediaStream getMediaStream() {
-        return publication.getMediaStream();
+        return session.getWebRtcConnection().getPrimaryMediaStream();
     }
 
     /**
@@ -217,7 +212,7 @@ public class Me extends Participant {
      * @param stream The new primary media stream of the local participant.
      */
     public void setMediaStream(MediaStream stream) {
-        publication.setMediaStream(stream);
+        session.getWebRtcConnection().setPrimaryMediaStream(stream);
     }
 
     /**
@@ -229,7 +224,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingSecondaryAudio() {
-        return secondaryPublication.isSendingAudio();
+        return session.getWebRtcConnection().isSendingSecondaryAudio();
     }
 
     /**
@@ -241,7 +236,7 @@ public class Me extends Participant {
      */
     @Override
     public boolean isStreamingSecondaryVideo() {
-        return secondaryPublication.isSendingVideo();
+        return session.getWebRtcConnection().isSendingSecondaryVideo();
     }
 
     /**
@@ -254,7 +249,7 @@ public class Me extends Participant {
      */
     @Override
     public MediaStream getSecondaryMediaStream() {
-        return secondaryPublication.getMediaStream();
+        return session.getWebRtcConnection().getSecondaryMediaStream();
     }
 
     /**
@@ -267,7 +262,7 @@ public class Me extends Participant {
      * @param stream The new secondary media stream of the local participant.
      */
     public void setSecondaryMediaStream(MediaStream stream) {
-        secondaryPublication.setMediaStream(stream);
+        session.getWebRtcConnection().setSecondaryMediaStream(stream);
     }
 
     /**
@@ -352,8 +347,6 @@ public class Me extends Participant {
 
     @Override
     void destroy() {
-        publication.destroy();
-        secondaryPublication.destroy();
         super.destroy();
     }
 

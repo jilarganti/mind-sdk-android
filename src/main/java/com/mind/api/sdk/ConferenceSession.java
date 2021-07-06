@@ -82,6 +82,11 @@ class ConferenceSession {
     }
 
     @MainThread
+    WebRtcConnection getWebRtcConnection() {
+        return wrc;
+    }
+
+    @MainThread
     CompletableFuture<Conference> open() {
         OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).addHeader("Mind-SDK", "Mind Android SDK " + BuildConfig.VERSION_NAME).addHeader("User-Agent", "Android " + Build.VERSION.SDK_INT).build()));
         // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384

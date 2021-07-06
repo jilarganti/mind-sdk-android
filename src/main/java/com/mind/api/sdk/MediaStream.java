@@ -144,7 +144,7 @@ public class MediaStream {
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
                 consumer.onAudioBuffer(audioBuffer, this);
-                if (audioBuffer == null && consumer instanceof WebRtcPublication) {
+                if (audioBuffer == null && consumer instanceof WebRtcConnection) {
                     this.resetAudioStatistics();
                 }
             }
@@ -156,7 +156,7 @@ public class MediaStream {
             this.videoBuffer = videoBuffer;
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
                 consumer.onVideoBuffer(videoBuffer, this);
-                if (videoBuffer == null && consumer instanceof WebRtcPublication) {
+                if (videoBuffer == null && consumer instanceof WebRtcConnection) {
                     this.resetVideoStatistics();
                 }
             }
