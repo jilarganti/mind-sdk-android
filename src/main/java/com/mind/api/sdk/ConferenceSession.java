@@ -18,8 +18,6 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import okhttp3.WebSocket;
-import okhttp3.WebSocketListener;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,7 +48,7 @@ class ConferenceSession {
     private OkHttpClient httpClient;
     private boolean destroyed;
 
-    private ConferenceWebSocket ws;
+    private WebRtcConnection wrc;
     private int recoveryDelay;
     private Future<?> recoveryFuture;
 
@@ -102,13 +100,13 @@ class ConferenceSession {
             if (joined.get()) {
                 Log.w(LOGGER_TAG, "Conference session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
                 notifications.clear();
-                recoveryFuture = scheduleOnMainThread(() -> ws.open(), recoveryDelay, TimeUnit.SECONDS);
+                recoveryFuture = scheduleOnMainThread(() -> wrc.open(), recoveryDelay, TimeUnit.SECONDS);
                 recoveryDelay = Math.min(recoveryDelay + 1, 10);
             } else {
                 result.completeExceptionally(exception);
             }
         };
-        ws = new ConferenceWebSocket(this) {
+        wrc = new WebRtcConnection(this) {
 
             @Override
             public void onOpened() {
@@ -144,13 +142,8 @@ class ConferenceSession {
             }
 
             @Override
-            public void onStagnated() {
-                Log.w(LOGGER_TAG, "Conference session stagnated");
-            }
-
-            @Override
-            public void onRecovered() {
-                Log.w(LOGGER_TAG, "Conference session recovered");
+            public void onFailed(Throwable exception) {
+                recover.accept(exception);
             }
 
             @Override
@@ -169,12 +162,12 @@ class ConferenceSession {
                         }
                         break;
                     default:
-                        recover.accept(new IOException("WebSocket closed: " + code));
+                        recover.accept(new IOException("WebRTC connection closed: " + code));
                 }
             }
 
         };
-        ws.open();
+        wrc.open();
         return result;
     }
 
@@ -188,9 +181,9 @@ class ConferenceSession {
             conference.destroy();
             conference = null;
         }
-        if (ws != null) {
-            ws.close();
-            ws = null;
+        if (wrc != null) {
+            wrc.close();
+            wrc = null;
         }
         destroyed = true;
     }
@@ -390,11 +383,6 @@ class ConferenceSession {
 
         });
         return result;
-    }
-
-    @MainThread
-    WebSocket newWebSocket(WebSocketListener listener) {
-        return httpClient.newWebSocket(new Request.Builder().url(uri).build(), listener);
     }
 
     @MainThread
