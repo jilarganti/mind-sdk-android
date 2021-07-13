@@ -403,7 +403,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         break;
                                     case CLOSED:
                                         if (!destroyed) {
-                                            onFailed(new Error("Data channel closed without closing code"));
+                                            onFailed.accept(new Error("Data channel closed without closing code"));
                                         }
                                         break;
                                 }
