@@ -7,13 +7,11 @@ import androidx.annotation.MainThread;
 import com.mind.api.sdk.MindSDK.PeerConnection;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Consumer;
-import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.AudioTrack;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
-import org.webrtc.PeerConnection.IceGatheringState;
 import org.webrtc.PeerConnection.PeerConnectionState;
 import org.webrtc.RTCStats;
 import org.webrtc.RTCStatsReport;
@@ -48,7 +46,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private Future<?> recoveryFuture;
     private int recoveryDelay;
     private Long recoveryStartTimestamp;
-    private Call httpPost;
+    private Future<?> httpPost;
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
     private MediaStreamAudioBuffer audioBuffer;
@@ -418,7 +416,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             videoTransceiver = null;
         }
         if (httpPost != null) {
-            httpPost.cancel();
+            httpPost.cancel(true);
             httpPost = null;
         }
         if (recoveryFuture != null) {

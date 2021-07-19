@@ -6,7 +6,6 @@ import androidx.annotation.MainThread;
 import com.mind.api.sdk.MindSDK.PeerConnection;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Consumer;
-import okhttp3.Call;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.DataChannel;
@@ -43,7 +42,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
     private boolean negotiating;
     private Long failureTimestamp;
-    private Call httpPost;
+    private Future<?> httpPost;
     private DataChannel dataChannel;
     private RtpTransceiver primaryAudioTransceiver;
     private RtpTransceiver primaryVideoTransceiver;
@@ -501,7 +500,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             secondaryVideoTransceiver = null;
         }
         if (httpPost != null) {
-            httpPost.cancel();
+            httpPost.cancel(true);
             httpPost = null;
         }
         if (oldStatistics != null) {

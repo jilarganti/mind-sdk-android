@@ -8,27 +8,24 @@ import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import java9.util.function.Consumer;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.CipherSuite;
-import okhttp3.ConnectionSpec;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.Arrays;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,7 +42,7 @@ class ConferenceSession {
     private final String token;
     private final ConferenceListener listener;
 
-    private OkHttpClient httpClient;
+    private ExecutorService httpExecutorService = Executors.newSingleThreadExecutor();
     private boolean destroyed;
 
     private WebRtcConnection wrc;
@@ -88,16 +85,6 @@ class ConferenceSession {
 
     @MainThread
     CompletableFuture<Conference> open() {
-        OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder().addInterceptor(chain -> chain.proceed(chain.request().newBuilder().addHeader("Authorization", "Bearer " + token).addHeader("Mind-SDK", "Mind Android SDK " + BuildConfig.VERSION_NAME).addHeader("User-Agent", "Android " + Build.VERSION.SDK_INT).build()));
-        // Android 7.0 Nougat (API level 24) supports only `secp256r1` curve for TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
-        // key exchange algorithm (see https://stackoverflow.com/q/39133437 for details). The curve is insecure and HTTP
-        // gate of Mind API doesn't support it, that's why for Android Nougat we use TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
-        // key exchange algorithm which is slower but not less secure. Otherwise any HTTP connection would end up with
-        // `SSLHandshakeException: Handshake failed`.
-        if (Build.VERSION.SDK_INT == 24) {
-            httpClientBuilder.connectionSpecs(Arrays.asList(new ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS).cipherSuites(CipherSuite.TLS_DHE_RSA_WITH_AES_256_GCM_SHA384).build(), ConnectionSpec.CLEARTEXT));
-        }
-        httpClient = httpClientBuilder.build();
         destroyed = false;
         final CompletableFuture<Conference> result = new CompletableFuture<>();
         final AtomicBoolean joined = new AtomicBoolean();
@@ -190,6 +177,7 @@ class ConferenceSession {
             wrc.close();
             wrc = null;
         }
+        httpExecutorService.shutdownNow();
         destroyed = true;
     }
 
@@ -258,44 +246,8 @@ class ConferenceSession {
     }
 
     @MainThread
-    CompletableFuture<JSONObject> newHttpGet(String relativeURI, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).build());
-        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
-        if (cancellation != null) {
-            cancellation.accept(call);
-        }
-        call.enqueue(new Callback() {
-
-            @Override
-            public void onResponse(Call call, Response response) {
-                try (ResponseBody body = response.body()) {
-                    if (response.isSuccessful()) {
-                        String content = body.string().trim();
-                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
-                        executeOnMainThread(() -> {
-                            result.complete(responseDTO);
-                        });
-                    } else {
-                        throw new IOException("Can't GET " + uri + relativeURI + ": " + response.code());
-                    }
-                } catch (Exception exception) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-            }
-
-            @Override
-            public void onFailure(Call call, IOException exception) {
-                if (!call.isCanceled()) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-            }
-
-        });
-        return result;
+    CompletableFuture<JSONObject> newHttpGet(String relativeURI, Consumer<Future<?>> cancellation) {
+        return newHttpRequest("GET", uri + relativeURI, null, cancellation);
     }
 
     @MainThread
@@ -304,44 +256,8 @@ class ConferenceSession {
     }
 
     @MainThread
-    CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).post(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
-        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
-        if (cancellation != null) {
-            cancellation.accept(call);
-        }
-        call.enqueue(new Callback() {
-
-            @Override
-            public void onResponse(Call call, Response response) {
-                try (ResponseBody body = response.body()) {
-                    if (response.isSuccessful()) {
-                        String content = body.string().trim();
-                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
-                        executeOnMainThread(() -> {
-                            result.complete(responseDTO);
-                        });
-                    } else {
-                        throw new IOException("Can't POST to " + uri + relativeURI + ": " + response.code());
-                    }
-                } catch (Exception exception) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-            }
-
-            @Override
-            public void onFailure(Call call, IOException exception) {
-                if (!call.isCanceled()) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
-            }
-
-        });
-        return result;
+    CompletableFuture<JSONObject> newHttpPost(String relativeURI, JSONObject dto, Consumer<Future<?>> cancellation) {
+        return newHttpRequest("POST", uri + relativeURI, dto, cancellation);
     }
 
     @MainThread
@@ -350,43 +266,63 @@ class ConferenceSession {
     }
 
     @MainThread
-    CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto, Consumer<Call> cancellation) {
-        final Call call = httpClient.newCall(new Request.Builder().url(uri + relativeURI).patch(RequestBody.create(MediaType.parse("application/json; charset=UTF-8"), dto.toString())).build());
-        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
-        if (cancellation != null) {
-            cancellation.accept(call);
-        }
-        call.enqueue(new Callback() {
+    CompletableFuture<JSONObject> newHttpPatch(String relativeURI, JSONObject dto, Consumer<Future<?>> cancellation) {
+        return newHttpRequest("PATCH", uri + relativeURI, dto, cancellation);
+    }
 
-            @Override
-            public void onResponse(Call call, Response response) {
-                try (ResponseBody body = response.body()) {
-                    if (response.isSuccessful()) {
-                        String content = body.string().trim();
-                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+    @MainThread
+    CompletableFuture<JSONObject> newHttpRequest(String method, String url, JSONObject json, Consumer<Future<?>> cancellation) {
+        final CompletableFuture<JSONObject> result = new CompletableFuture<>();
+        final AtomicReference<Future<?>> future = new AtomicReference<>();
+        future.set(httpExecutorService.submit(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setRequestMethod(method);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Mind-SDK", "Mind Android SDK " + BuildConfig.VERSION_NAME);
+                connection.setRequestProperty("User-Agent", "Android " + Build.VERSION.SDK_INT);
+                if (json != null) {
+                    connection.setDoOutput(true);
+                    OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream());
+                    writer.write(json.toString());
+                    writer.close();
+                }
+                int responseCode = connection.getResponseCode();
+                if (responseCode >= 200 && responseCode < 300) {
+                    StringBuilder sb = new StringBuilder();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
+                    for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                        sb.append(line).append("\n");
+                    }
+                    reader.close();
+                    String content = sb.toString().trim();
+                    JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                    if (!future.get().isCancelled()) {
                         executeOnMainThread(() -> {
                             result.complete(responseDTO);
                         });
-                    } else {
-                        throw new IOException("Can't PATCH " + uri + relativeURI + ": " + response.code());
                     }
-                } catch (Exception exception) {
+                } else {
+                    throw new IOException("HTTP response status code: " + connection.getResponseCode());
+                }
+            } catch (Exception exception) {
+                if (!future.get().isCancelled()) {
                     executeOnMainThread(() -> {
                         result.completeExceptionally(exception);
                     });
                 }
-            }
-
-            @Override
-            public void onFailure(Call call, IOException exception) {
-                if (!call.isCanceled()) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
                 }
             }
-
-        });
+        }));
+        if (cancellation != null) {
+            cancellation.accept(future.get());
+        }
         return result;
     }
 
