@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 class ConferenceSession {
 
     private static final String LOGGER_TAG = "MindSDK";
+    private static final int HTTP_CONNECTION_TIMEOUT_MS = 10_000;
 
     // Thread-Safety: `mainLooperHandler` can be accessed on any thread
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
@@ -279,6 +280,8 @@ class ConferenceSession {
             try {
                 connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setRequestMethod(method);
+                connection.setConnectTimeout(HTTP_CONNECTION_TIMEOUT_MS);
+                connection.setReadTimeout(HTTP_CONNECTION_TIMEOUT_MS);
                 connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("Authorization", "Bearer " + token);
@@ -294,26 +297,24 @@ class ConferenceSession {
                 if (responseCode >= 200 && responseCode < 300) {
                     StringBuilder sb = new StringBuilder();
                     BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
-                    for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                    for (String line = reader.readLine(); !future.get().isCancelled() && line != null; line = reader.readLine()) {
                         sb.append(line).append("\n");
                     }
                     reader.close();
                     String content = sb.toString().trim();
-                    JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
-                    if (!future.get().isCancelled()) {
-                        executeOnMainThread(() -> {
+                    JSONObject responseDTO = !future.get().isCancelled() && content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                    executeOnMainThread(() -> {
+                        if (!future.get().isCancelled()) {
                             result.complete(responseDTO);
-                        });
-                    }
+                        }
+                    });
                 } else {
                     throw new IOException("HTTP response status code: " + connection.getResponseCode());
                 }
             } catch (Exception exception) {
-                if (!future.get().isCancelled()) {
-                    executeOnMainThread(() -> {
-                        result.completeExceptionally(exception);
-                    });
-                }
+                executeOnMainThread(() -> {
+                    result.completeExceptionally(exception);
+                });
             } finally {
                 if (connection != null) {
                     connection.disconnect();
