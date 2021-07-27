@@ -272,7 +272,7 @@ class ConferenceSession {
     }
 
     @MainThread
-    CompletableFuture<JSONObject> newHttpRequest(String method, String url, JSONObject json, Consumer<Future<?>> cancellation) {
+    CompletableFuture<JSONObject> newHttpRequest(String method, String url, JSONObject dto, Consumer<Future<?>> cancellation) {
         final CompletableFuture<JSONObject> result = new CompletableFuture<>();
         final AtomicReference<Future<?>> future = new AtomicReference<>();
         future.set(httpExecutorService.submit(() -> {
@@ -287,10 +287,10 @@ class ConferenceSession {
                 connection.setRequestProperty("Authorization", "Bearer " + token);
                 connection.setRequestProperty("Mind-SDK", "Mind Android SDK " + BuildConfig.VERSION_NAME);
                 connection.setRequestProperty("User-Agent", "Android " + Build.VERSION.SDK_INT);
-                if (json != null) {
+                if (dto != null) {
                     connection.setDoOutput(true);
                     OutputStreamWriter writer = new OutputStreamWriter(connection.getOutputStream());
-                    writer.write(json.toString());
+                    writer.write(dto.toString());
                     writer.close();
                 }
                 int responseCode = connection.getResponseCode();
