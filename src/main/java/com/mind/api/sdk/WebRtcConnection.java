@@ -89,14 +89,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         this.transports = new LinkedList<>();
     }
 
-    void open() {
-        acquire();
-    }
-
-    void close() {
-        destroy();
-    }
-
     void onOpened() {}
 
     void onMessageReceived(String message) {}
@@ -105,133 +97,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     void onClosed(int code) {}
 
-    MediaStream getPrimaryMediaStream() {
-        return primaryStream;
-    }
-
-    void setPrimaryMediaStream(MediaStream primaryStream) {
-        if (destroyed) {
-            throw new IllegalStateException("WebRTC connection has been already destroyed");
-        }
-        if (this.primaryStream != primaryStream) {
-            if (this.primaryStream != null) {
-                this.primaryStream.removeAudioConsumer(this);
-                this.primaryStream.removeVideoConsumer(this);
-            }
-            this.primaryStream = primaryStream;
-            if (primaryStream != null) {
-                primaryStream.addAudioConsumer(this, 1.0);
-                primaryStream.addVideoConsumer(this);
-            }
-        }
-    }
-
-    boolean isSendingPrimaryAudio() {
-        return primaryAudioBuffer != null;
-    }
-
-    boolean isSendingPrimaryVideo() {
-        return primaryVideoBuffer != null;
-    }
-
-    MediaStream getSecondaryMediaStream() {
-        return secondaryStream;
-    }
-
-    void setSecondaryMediaStream(MediaStream secondaryStream) {
-        if (destroyed) {
-            throw new IllegalStateException("WebRTC connection has been already destroyed");
-        }
-        if (this.secondaryStream != secondaryStream) {
-            if (this.secondaryStream != null) {
-                this.secondaryStream.removeAudioConsumer(this);
-                this.secondaryStream.removeVideoConsumer(this);
-            }
-            this.secondaryStream = secondaryStream;
-            if (secondaryStream != null) {
-                secondaryStream.addAudioConsumer(this, 1.0);
-                secondaryStream.addVideoConsumer(this);
-            }
-        }
-    }
-
-    boolean isSendingSecondaryAudio() {
-        return secondaryAudioBuffer != null;
-    }
-
-    boolean isSendingSecondaryVideo() {
-        return secondaryVideoBuffer != null;
-    }
-
-    void destroy() {
-        destroyed = true;
-        release();
-        primaryAudioBuffer = null;
-        primaryVideoBuffer = null;
-        if (primaryStream != null) {
-            primaryStream.removeAudioConsumer(this);
-            primaryStream.removeVideoConsumer(this);
-            primaryStream = null;
-        }
-        secondaryAudioBuffer = null;
-        secondaryVideoBuffer = null;
-        if (secondaryStream != null) {
-            secondaryStream.removeAudioConsumer(this);
-            secondaryStream.removeVideoConsumer(this);
-            secondaryStream = null;
-        }
-        primaryAudioTotalDuration = 0;
-        primaryAudioTotalRecoveryDuration = 0;
-        primaryAudioTotalSilenceDuration = 0;
-        primaryVideoTotalDuration = 0;
-        primaryVideoTotalRecoveryDuration = 0;
-        primaryVideoTotalFreezesDuration = 0;
-        secondaryAudioTotalDuration = 0;
-        secondaryAudioTotalRecoveryDuration = 0;
-        secondaryAudioTotalSilenceDuration = 0;
-        secondaryVideoTotalDuration = 0;
-        secondaryVideoTotalRecoveryDuration = 0;
-        secondaryVideoTotalFreezesDuration = 0;
-        transports.clear();
-    }
-
-    @Override
-    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {
-        if (!destroyed) {
-            if (supplier == primaryStream) {
-                if (primaryAudioBuffer != audioBuffer) {
-                    primaryAudioBuffer = audioBuffer;
-                    acquire();
-                }
-            }
-            if (supplier == secondaryStream) {
-                if (secondaryAudioBuffer != audioBuffer) {
-                    secondaryAudioBuffer = audioBuffer;
-                    acquire();
-                }
-            }
-        }
-    }
-
-    @Override
-    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer, MediaStream supplier) {
-        if (!destroyed) {
-            if (supplier == primaryStream) {
-                if (primaryVideoBuffer != videoBuffer) {
-                    primaryVideoBuffer = videoBuffer;
-                    acquire();
-                }
-            }
-            if (supplier == secondaryStream) {
-                if (secondaryVideoBuffer != videoBuffer) {
-                    secondaryVideoBuffer = videoBuffer;
-                    acquire();
-                }
-            }
-        }
-    }
-
-    private void acquire() {
+    void open() {
         Consumer<Throwable> onFailed = (exception) -> {
             abort();
             if (failureTimestamp == null) {
@@ -473,13 +339,135 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         }
     }
 
-    private void release() {
+    void close() {
+        destroyed = true;
         abort();
         if (statisticsUpdatingFuture != null) {
             statisticsUpdatingFuture.cancel(false);
             statisticsUpdatingFuture = null;
         }
         failureTimestamp = null;
+        primaryAudioBuffer = null;
+        primaryVideoBuffer = null;
+        if (primaryStream != null) {
+            primaryStream.removeAudioConsumer(this);
+            primaryStream.removeVideoConsumer(this);
+            primaryStream = null;
+        }
+        secondaryAudioBuffer = null;
+        secondaryVideoBuffer = null;
+        if (secondaryStream != null) {
+            secondaryStream.removeAudioConsumer(this);
+            secondaryStream.removeVideoConsumer(this);
+            secondaryStream = null;
+        }
+        primaryAudioTotalDuration = 0;
+        primaryAudioTotalRecoveryDuration = 0;
+        primaryAudioTotalSilenceDuration = 0;
+        primaryVideoTotalDuration = 0;
+        primaryVideoTotalRecoveryDuration = 0;
+        primaryVideoTotalFreezesDuration = 0;
+        secondaryAudioTotalDuration = 0;
+        secondaryAudioTotalRecoveryDuration = 0;
+        secondaryAudioTotalSilenceDuration = 0;
+        secondaryVideoTotalDuration = 0;
+        secondaryVideoTotalRecoveryDuration = 0;
+        secondaryVideoTotalFreezesDuration = 0;
+        transports.clear();
+    }
+
+    MediaStream getPrimaryMediaStream() {
+        return primaryStream;
+    }
+
+    void setPrimaryMediaStream(MediaStream primaryStream) {
+        if (destroyed) {
+            throw new IllegalStateException("WebRTC connection has been already destroyed");
+        }
+        if (this.primaryStream != primaryStream) {
+            if (this.primaryStream != null) {
+                this.primaryStream.removeAudioConsumer(this);
+                this.primaryStream.removeVideoConsumer(this);
+            }
+            this.primaryStream = primaryStream;
+            if (primaryStream != null) {
+                primaryStream.addAudioConsumer(this, 1.0);
+                primaryStream.addVideoConsumer(this);
+            }
+        }
+    }
+
+    boolean isSendingPrimaryAudio() {
+        return primaryAudioBuffer != null;
+    }
+
+    boolean isSendingPrimaryVideo() {
+        return primaryVideoBuffer != null;
+    }
+
+    MediaStream getSecondaryMediaStream() {
+        return secondaryStream;
+    }
+
+    void setSecondaryMediaStream(MediaStream secondaryStream) {
+        if (destroyed) {
+            throw new IllegalStateException("WebRTC connection has been already destroyed");
+        }
+        if (this.secondaryStream != secondaryStream) {
+            if (this.secondaryStream != null) {
+                this.secondaryStream.removeAudioConsumer(this);
+                this.secondaryStream.removeVideoConsumer(this);
+            }
+            this.secondaryStream = secondaryStream;
+            if (secondaryStream != null) {
+                secondaryStream.addAudioConsumer(this, 1.0);
+                secondaryStream.addVideoConsumer(this);
+            }
+        }
+    }
+
+    boolean isSendingSecondaryAudio() {
+        return secondaryAudioBuffer != null;
+    }
+
+    boolean isSendingSecondaryVideo() {
+        return secondaryVideoBuffer != null;
+    }
+
+    @Override
+    public void onAudioBuffer(MediaStreamAudioBuffer audioBuffer, MediaStream supplier) {
+        if (!destroyed) {
+            if (supplier == primaryStream) {
+                if (primaryAudioBuffer != audioBuffer) {
+                    primaryAudioBuffer = audioBuffer;
+                    open();
+                }
+            }
+            if (supplier == secondaryStream) {
+                if (secondaryAudioBuffer != audioBuffer) {
+                    secondaryAudioBuffer = audioBuffer;
+                    open();
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onVideoBuffer(MediaStreamVideoBuffer videoBuffer, MediaStream supplier) {
+        if (!destroyed) {
+            if (supplier == primaryStream) {
+                if (primaryVideoBuffer != videoBuffer) {
+                    primaryVideoBuffer = videoBuffer;
+                    open();
+                }
+            }
+            if (supplier == secondaryStream) {
+                if (secondaryVideoBuffer != videoBuffer) {
+                    secondaryVideoBuffer = videoBuffer;
+                    open();
+                }
+            }
+        }
     }
 
     private void abort() {
