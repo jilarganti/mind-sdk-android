@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 class ConferenceSession {
 
     private static final String LOGGER_TAG = "MindSDK";
-    private static final int HTTP_CONNECTION_TIMEOUT_MS = 10_000;
+    private static final int HTTP_CONNECTION_TIMEOUT_SECONDS = 10;
 
     // Thread-Safety: `mainLooperHandler` can be accessed on any thread
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
@@ -280,8 +280,8 @@ class ConferenceSession {
             try {
                 connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setRequestMethod(method);
-                connection.setConnectTimeout(HTTP_CONNECTION_TIMEOUT_MS);
-                connection.setReadTimeout(HTTP_CONNECTION_TIMEOUT_MS);
+                connection.setConnectTimeout(HTTP_CONNECTION_TIMEOUT_SECONDS * 1000);
+                connection.setReadTimeout(HTTP_CONNECTION_TIMEOUT_SECONDS * 1000);
                 connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("Authorization", "Bearer " + token);
