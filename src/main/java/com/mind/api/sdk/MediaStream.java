@@ -58,6 +58,7 @@ public class MediaStream {
     private final Map<MediaStreamAudioConsumer, Double> audioConsumers = new HashMap<>();
     private final Set<MediaStreamVideoConsumer> videoConsumers = new HashSet<>();
 
+    private final String label;
     private final MediaStreamAudioSupplier audioSupplier;
     private final MediaStreamVideoSupplier videoSupplier;
 
@@ -69,7 +70,8 @@ public class MediaStream {
 
     private int maxVideoBitrate;
 
-    MediaStream(MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
+    MediaStream(String label, MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
+        this.label = label;
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
         this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
@@ -134,6 +136,10 @@ public class MediaStream {
      */
     public MediaStreamVideoStatistics getVideoStatistics() {
         return videoStatistics;
+    }
+
+    String getLabel() {
+        return label;
     }
 
     void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {

@@ -128,7 +128,7 @@ public class MindSDK {
         if (audioSupplier == null && videoSupplier == null) {
             throw new IllegalArgumentException("Can't create MediaStream of `" + audioSupplier + "` audio supplier and `" + videoSupplier + "` video supplier");
         }
-        return new MediaStream(audioSupplier, videoSupplier);
+        return new MediaStream("local", audioSupplier, videoSupplier);
     }
 
     /**

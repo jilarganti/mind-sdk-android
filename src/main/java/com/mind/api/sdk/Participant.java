@@ -59,9 +59,9 @@ public class Participant {
         this.role = role;
         this.layout = layout;
         this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media", audio, video);
-        this.mediaStream = new MediaStream(subscription, subscription);
+        this.mediaStream = new MediaStream(id + ":primary", subscription, subscription);
         this.secondarySubscription = new WebRtcSubscription(session, "/participants/" + id + "/secondaryMedia", secondaryAudio, secondaryVideo);
-        this.secondaryMediaStream = new MediaStream(secondarySubscription, secondarySubscription);
+        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondarySubscription, secondarySubscription);
     }
 
     /**

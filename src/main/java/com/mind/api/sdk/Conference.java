@@ -69,7 +69,7 @@ public class Conference {
         this.me = me;
         this.participants = participants;
         this.subscription = new WebRtcSubscription(session, "/media", true, true);
-        this.mediaStream = new MediaStream(this.subscription, this.subscription);
+        this.mediaStream = new MediaStream("conference", this.subscription, this.subscription);
         this.index = new HashMap<>();
         this.index.put(me.getId(), me);
         for (Participant participant : participants) {
