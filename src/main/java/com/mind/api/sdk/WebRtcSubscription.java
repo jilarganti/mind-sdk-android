@@ -49,8 +49,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private Future<?> httpPost;
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
-    private MediaStreamAudioBuffer audioBuffer;
-    private MediaStreamVideoBuffer videoBuffer;
     private boolean destroyed;
 
     private int maxVideoBitrate;
@@ -81,11 +79,11 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     boolean isReceivingAudio() {
-        return audioBuffer != null;
+        return audioTransceiver != null && audioTransceiver.getDirection() == RtpTransceiver.RtpTransceiverDirection.RECV_ONLY;
     }
 
     boolean isReceivingVideo() {
-        return videoBuffer != null;
+        return videoTransceiver != null && videoTransceiver.getDirection() == RtpTransceiver.RtpTransceiverDirection.RECV_ONLY;
     }
 
     boolean isAudioEnabled() {
@@ -137,10 +135,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
             audioConsumer = consumer;
-            if (audioEnabled && !isReceivingAudio()) {
-                acquire();
+            if (isReceivingAudio()) {
+                consumer.onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track(), true));
             } else {
-                consumer.onAudioBuffer(audioBuffer);
+                if (audioEnabled) {
+                    acquire();
+                } else {
+                    consumer.onAudioBuffer(null);
+                }
             }
         }
     }
@@ -166,13 +168,17 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
             videoConsumer = consumer;
-            if (videoEnabled && !isReceivingVideo()) {
-                acquire();
-            } else {
-                if (maxVideoBitrate != consumer.getMaxVideoBitrate() && pc != null) {
+            if (isReceivingVideo()) {
+                if (maxVideoBitrate != consumer.getMaxVideoBitrate()) {
                     pc.onRenegotiationNeeded();
                 }
-                consumer.onVideoBuffer(videoBuffer);
+                consumer.onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
+            } else {
+                if (videoEnabled) {
+                    acquire();
+                } else {
+                    consumer.onVideoBuffer(null);
+                }
             }
         }
     }
@@ -387,20 +393,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     }
 
     private void fireAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
-        if (this.audioBuffer != audioBuffer) {
-            this.audioBuffer = audioBuffer;
-            if (audioConsumer != null) {
-                audioConsumer.onAudioBuffer(audioBuffer);
-            }
+        if (audioConsumer != null) {
+            audioConsumer.onAudioBuffer(audioBuffer);
         }
     }
 
     private void fireVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
-        if (this.videoBuffer != videoBuffer) {
-            this.videoBuffer = videoBuffer;
-            if (videoConsumer != null) {
-                videoConsumer.onVideoBuffer(videoBuffer);
-            }
+        if (videoConsumer != null) {
+            videoConsumer.onVideoBuffer(videoBuffer);
         }
     }
 
