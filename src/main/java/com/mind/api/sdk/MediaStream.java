@@ -59,8 +59,8 @@ public class MediaStream {
     private final Set<MediaStreamVideoConsumer> videoConsumers = new HashSet<>();
 
     private final String label;
-    private final MediaStreamAudioSupplier audioSupplier;
-    private final MediaStreamVideoSupplier videoSupplier;
+    private MediaStreamAudioSupplier audioSupplier;
+    private MediaStreamVideoSupplier videoSupplier;
 
     private MediaStreamAudioBuffer audioBuffer;
     private MediaStreamVideoBuffer videoBuffer;
@@ -140,6 +140,46 @@ public class MediaStream {
 
     String getLabel() {
         return label;
+    }
+
+    boolean hasAudioSupplier() {
+        return audioSupplier != null;
+    }
+
+    void setAudioSupplier(MediaStreamAudioSupplier audioSupplier) {
+        if (this.audioSupplier != audioSupplier) {
+            if (audioConsumers.size() > 0) {
+                if (this.audioSupplier != null) {
+                    this.audioSupplier.removeAudioConsumer(this);
+                }
+                this.audioSupplier = audioSupplier;
+                if (audioSupplier != null) {
+                    audioSupplier.addAudioConsumer(this);
+                }
+            } else {
+                this.audioSupplier = audioSupplier;
+            }
+        }
+    }
+
+    boolean hasVideoSupplier() {
+        return videoSupplier != null;
+    }
+
+    void setVideoSupplier(MediaStreamVideoSupplier videoSupplier) {
+        if (this.videoSupplier != videoSupplier) {
+            if (videoConsumers.size() > 0) {
+                if (this.videoSupplier != null) {
+                    this.videoSupplier.removeVideoConsumer(this);
+                }
+                this.videoSupplier = videoSupplier;
+                if (videoSupplier != null) {
+                    videoSupplier.addVideoConsumer(this);
+                }
+            } else {
+                this.videoSupplier = videoSupplier;
+            }
+        }
     }
 
     void onAudioBuffer(MediaStreamAudioBuffer audioBuffer) {

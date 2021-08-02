@@ -58,10 +58,10 @@ public class Participant {
         this.priority = priority;
         this.role = role;
         this.layout = layout;
-        this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media", audio, video);
-        this.mediaStream = new MediaStream(id + ":primary", subscription, subscription);
-        this.secondarySubscription = new WebRtcSubscription(session, "/participants/" + id + "/secondaryMedia", secondaryAudio, secondaryVideo);
-        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondarySubscription, secondarySubscription);
+        this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media");
+        this.mediaStream = new MediaStream(id + ":primary", audio ? subscription : null, video ? subscription : null);
+        this.secondarySubscription = new WebRtcSubscription(session, "/participants/" + id + "/secondaryMedia");
+        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondaryAudio ? secondarySubscription : null, secondaryVideo ? secondarySubscription : null);
     }
 
     /**
@@ -210,7 +210,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary audio or not.
      */
     public boolean isStreamingAudio() {
-        return subscription.isAudioEnabled();
+        return mediaStream.hasAudioSupplier();
     }
 
     /**
@@ -221,7 +221,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming primary video or not.
      */
     public boolean isStreamingVideo() {
-        return subscription.isVideoEnabled();
+        return mediaStream.hasVideoSupplier();
     }
 
     /**
@@ -245,7 +245,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary audio or not.
      */
     public boolean isStreamingSecondaryAudio() {
-        return secondarySubscription.isAudioEnabled();
+        return secondaryMediaStream.hasAudioSupplier();
     }
 
     /**
@@ -256,7 +256,7 @@ public class Participant {
      * @return The boolean value which indicates if the remote participant is streaming secondary video or not.
      */
     public boolean isStreamingSecondaryVideo() {
-        return secondarySubscription.isVideoEnabled();
+        return secondaryMediaStream.hasVideoSupplier();
     }
 
     /**
@@ -294,15 +294,15 @@ public class Participant {
             session.fireOnParticipantLayoutChanged(this);
         }
         JSONObject media = dto.getJSONObject("media");
-        if (subscription.isAudioEnabled() != media.getBoolean("audio") || subscription.isVideoEnabled() != media.getBoolean("video")) {
-            subscription.setAudioEnabled(media.getBoolean("audio"));
-            subscription.setVideoEnabled(media.getBoolean("video"));
+        if (mediaStream.hasAudioSupplier() != media.getBoolean("audio") || mediaStream.hasVideoSupplier() != media.getBoolean("video")) {
+            mediaStream.setAudioSupplier(media.getBoolean("audio") ? subscription : null);
+            mediaStream.setVideoSupplier(media.getBoolean("video") ? subscription : null);
             session.fireOnParticipantMediaChanged(this);
         }
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        if (secondarySubscription.isAudioEnabled() != secondaryMedia.getBoolean("audio") || secondarySubscription.isVideoEnabled() != secondaryMedia.getBoolean("video")) {
-            secondarySubscription.setAudioEnabled(secondaryMedia.getBoolean("audio"));
-            secondarySubscription.setVideoEnabled(secondaryMedia.getBoolean("video"));
+        if (secondaryMediaStream.hasAudioSupplier() != secondaryMedia.getBoolean("audio") || secondaryMediaStream.hasVideoSupplier() != secondaryMedia.getBoolean("video")) {
+            secondaryMediaStream.setAudioSupplier(secondaryMedia.getBoolean("audio") ? secondarySubscription : null);
+            secondaryMediaStream.setVideoSupplier(secondaryMedia.getBoolean("video") ? secondarySubscription : null);
             session.fireOnParticipantSecondaryMediaChanged(this);
         }
     }

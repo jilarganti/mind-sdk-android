@@ -68,7 +68,7 @@ public class Conference {
         this.recordingStarted = recordingStarted;
         this.me = me;
         this.participants = participants;
-        this.subscription = new WebRtcSubscription(session, "/media", true, true);
+        this.subscription = new WebRtcSubscription(session, "/media");
         this.mediaStream = new MediaStream("conference", this.subscription, this.subscription);
         this.index = new HashMap<>();
         this.index.put(me.getId(), me);

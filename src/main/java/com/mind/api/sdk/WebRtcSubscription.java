@@ -37,8 +37,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private final ConferenceSession session;
 
     private final String subscribeURI;
-    private boolean audioEnabled;
-    private boolean videoEnabled;
     private MediaStream audioConsumer;
     private MediaStream videoConsumer;
     private PeerConnection pc; // Thread-Safety: accessed on the background treadh and on the main thread
@@ -63,11 +61,9 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
     private long videoTotalFreezesDuration;
     private final LinkedList<String> transports;
 
-    WebRtcSubscription(ConferenceSession session, String mediaURI, boolean audioEnabled, boolean videoEnabled) {
+    WebRtcSubscription(ConferenceSession session, String mediaURI) {
         this.session = session;
         this.subscribeURI = mediaURI + "/subscribe";
-        this.audioEnabled = audioEnabled;
-        this.videoEnabled = videoEnabled;
         this.maxVideoBitrate = Integer.MAX_VALUE;
         this.audioTotalDuration = 0;
         this.audioTotalRecoveryDuration = 0;
@@ -84,36 +80,6 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
 
     boolean isReceivingVideo() {
         return videoTransceiver != null && videoTransceiver.getDirection() == RtpTransceiver.RtpTransceiverDirection.RECV_ONLY;
-    }
-
-    boolean isAudioEnabled() {
-        return audioEnabled;
-    }
-
-    void setAudioEnabled(boolean audioEnabled) {
-        if (this.audioEnabled != audioEnabled) {
-            this.audioEnabled = audioEnabled;
-            if (audioConsumer != null && audioEnabled || videoConsumer != null && videoEnabled) {
-                acquire();
-            } else {
-                release();
-            }
-        }
-    }
-
-    boolean isVideoEnabled() {
-        return videoEnabled;
-    }
-
-    void setVideoEnabled(boolean videoEnabled) {
-        if (this.videoEnabled != videoEnabled) {
-            this.videoEnabled = videoEnabled;
-            if (audioConsumer != null && audioEnabled || videoConsumer != null && videoEnabled) {
-                acquire();
-            } else {
-                release();
-            }
-        }
     }
 
     void destroy() {
@@ -138,11 +104,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (isReceivingAudio()) {
                 consumer.onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track(), true));
             } else {
-                if (audioEnabled) {
-                    acquire();
-                } else {
-                    consumer.onAudioBuffer(null);
-                }
+                acquire();
             }
         }
     }
@@ -153,12 +115,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (audioConsumer == consumer) {
                 audioConsumer = null;
                 consumer.onAudioBuffer(null);
-                if (audioEnabled) {
-                    if (videoEnabled && videoConsumer != null) {
-                        acquire();
-                    } else {
-                        release();
-                    }
+                if (videoConsumer != null) {
+                    acquire();
+                } else {
+                    release();
                 }
             }
         }
@@ -174,11 +134,7 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                 }
                 consumer.onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
             } else {
-                if (videoEnabled) {
-                    acquire();
-                } else {
-                    consumer.onVideoBuffer(null);
-                }
+                acquire();
             }
         }
     }
@@ -189,12 +145,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
             if (videoConsumer == consumer) {
                 videoConsumer = null;
                 consumer.onVideoBuffer(null);
-                if (videoEnabled) {
-                    if (audioEnabled && audioConsumer != null) {
-                        acquire();
-                    } else {
-                        release();
-                    }
+                if (audioConsumer != null) {
+                    acquire();
+                } else {
+                    release();
                 }
             }
         }
@@ -363,14 +317,14 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (audioConsumer != null && audioEnabled) {
+            if (audioConsumer != null) {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) audioTransceiver.getReceiver().track(), true));
             } else {
                 audioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 fireAudioBuffer(null);
             }
-            if (videoConsumer != null && videoEnabled) {
+            if (videoConsumer != null) {
                 videoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
                 fireVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) videoTransceiver.getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
             } else {
