@@ -225,10 +225,6 @@ public class MediaStream {
         }
     }
 
-    boolean hasAudioConsumers() {
-        return this.audioConsumers.size() > 0;
-    }
-
     void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {
         if (audioConsumers.put(consumer, volume) == null) {
             if (audioConsumers.size() == 1 && audioSupplier != null) {
@@ -252,10 +248,6 @@ public class MediaStream {
                 }
             }
         }
-    }
-
-    boolean hasVideoConsumers() {
-        return this.videoConsumers.size() > 0;
     }
 
     void addVideoConsumer(MediaStreamVideoConsumer consumer) {
