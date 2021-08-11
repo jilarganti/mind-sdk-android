@@ -150,7 +150,9 @@ public class MediaStream {
         if (this.audioSupplier != audioSupplier) {
             if (audioConsumers.size() > 0) {
                 if (this.audioSupplier != null) {
-                    this.audioSupplier.removeAudioConsumer(this);
+                    MediaStreamAudioSupplier oldAudioSupplier = this.audioSupplier;
+                    this.audioSupplier = null;
+                    oldAudioSupplier.removeAudioConsumer(this);
                 }
                 this.audioSupplier = audioSupplier;
                 if (audioSupplier != null) {
@@ -170,7 +172,9 @@ public class MediaStream {
         if (this.videoSupplier != videoSupplier) {
             if (videoConsumers.size() > 0) {
                 if (this.videoSupplier != null) {
-                    this.videoSupplier.removeVideoConsumer(this);
+                    MediaStreamVideoSupplier oldVideoSupplier = this.videoSupplier;
+                    this.videoSupplier = null;
+                    oldVideoSupplier.removeVideoConsumer(this);
                 }
                 this.videoSupplier = videoSupplier;
                 if (videoSupplier != null) {
@@ -221,6 +225,10 @@ public class MediaStream {
         }
     }
 
+    boolean hasAudioConsumers() {
+        return this.audioConsumers.size() > 0;
+    }
+
     void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {
         if (audioConsumers.put(consumer, volume) == null) {
             if (audioConsumers.size() == 1 && audioSupplier != null) {
@@ -244,6 +252,10 @@ public class MediaStream {
                 }
             }
         }
+    }
+
+    boolean hasVideoConsumers() {
+        return this.videoConsumers.size() > 0;
     }
 
     void addVideoConsumer(MediaStreamVideoConsumer consumer) {
