@@ -519,8 +519,14 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
             WebRtcTransmission transmission = getTransmission(consumer);
-            transmission.setVideoConsumer(consumer);
-            consumer.onVideoBuffer(null);
+            // The same video consumer can be passed into this method multiple times only if its "max video bitrate"
+            // have changed, and in such situation we have to trigger "SDP renegotiation" on our own (i.e. manually).
+            if (transmission.getVideoConsumer() == consumer && pc != null) {
+                pc.onRenegotiationNeeded();
+            } else {
+                transmission.setVideoConsumer(consumer);
+                consumer.onVideoBuffer(null);
+            }
             open();
         }
     }
@@ -1008,7 +1014,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             if (remoteSdpSections[i].startsWith("m=video")) {
                 // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                 // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
-                // have to remove all simulcast attributes from the answer SDP, if thew were added to the offer SDP.
+                // have to remove all simulcast attributes from the answer SDP, if they were added to the offer SDP.
                 if (!localSdpSections[i].contains("\r\na=simulcast")) {
                     remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[hml]|simulcast).*", "");
                 }
