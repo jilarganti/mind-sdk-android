@@ -43,7 +43,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private final ConferenceSession session;
 
     private PeerConnection pc; // Thread-Safety: accessed on the background thread and on the main thread
-    private boolean negotiating;
+    private int pendingNegotiations;
     private Long failureTimestamp;
     private Future<?> httpPost;
     private DataChannel dataChannel;
@@ -151,8 +151,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     public void onRenegotiationNeeded() {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
-                                if (!negotiating) {
-                                    negotiating = true;
+                                pendingNegotiations++;
+                                if (pendingNegotiations == 1) {
                                     pc.createOffer(new SdpObserver() {
 
                                         @Override
@@ -187,7 +187,11 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                             public void onSetSuccess() {
                                                                                 session.executeOnMainThread(() -> {
                                                                                     if (pc == PC.get()) {
-                                                                                        negotiating = false;
+                                                                                        pendingNegotiations--;
+                                                                                        if (pendingNegotiations > 0) {
+                                                                                            pendingNegotiations = 0;
+                                                                                            pc.onRenegotiationNeeded();
+                                                                                        }
                                                                                     }
                                                                                 });
                                                                             }
@@ -558,7 +562,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     }
 
     private void abort() {
-        negotiating = false;
+        pendingNegotiations = 0;
         if (this.dataChannel != null) {
             if (this.destroyed) {
                 this.dataChannel.close();
