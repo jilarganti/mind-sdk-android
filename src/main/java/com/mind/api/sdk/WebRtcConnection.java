@@ -351,14 +351,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     transmission.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
                 }
                 if (transmission.getAudioConsumer() != null) {
-                    transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                    transmission.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) transmission.getAudioTransceiver().getReceiver().track(), true));
+                    if (transmission.getAudioTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
+                        transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
+                        transmission.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) transmission.getAudioTransceiver().getReceiver().track(), true));
+                    }
                 } else {
                     transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 }
                 if (transmission.getVideoConsumer() != null) {
-                    transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                    transmission.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) transmission.getVideoTransceiver().getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
+                    if (transmission.getVideoTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
+                        transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
+                        transmission.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) transmission.getVideoTransceiver().getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
+                    }
                 } else {
                     transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                 }
@@ -504,7 +508,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (!destroyed) {
             WebRtcTransmission transmission = getTransmission(consumer);
             transmission.setAudioConsumer(consumer);
-            consumer.onAudioBuffer(null);
             open();
         }
     }
@@ -527,10 +530,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             // have changed, and in such situation we have to trigger "SDP renegotiation" on our own (i.e. manually).
             if (transmission.getVideoConsumer() == consumer && pc != null) {
                 pc.onRenegotiationNeeded();
-            } else {
-                transmission.setVideoConsumer(consumer);
-                consumer.onVideoBuffer(null);
             }
+            transmission.setVideoConsumer(consumer);
             open();
         }
     }
