@@ -27,19 +27,19 @@ class WebRtcTransmission {
         this.videoTransceiver = videoTransceiver;
     }
 
-    public MediaStream getAudioConsumer() {
+    MediaStream getAudioConsumer() {
         return audioConsumer;
     }
 
-    public void setAudioConsumer(MediaStream audioConsumer) {
+    void setAudioConsumer(MediaStream audioConsumer) {
         this.audioConsumer = audioConsumer;
     }
 
-    public MediaStream getVideoConsumer() {
+    MediaStream getVideoConsumer() {
         return videoConsumer;
     }
 
-    public void setVideoConsumer(MediaStream videoConsumer) {
+    void setVideoConsumer(MediaStream videoConsumer) {
         this.videoConsumer = videoConsumer;
     }
 
