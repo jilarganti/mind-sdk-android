@@ -213,16 +213,12 @@ public class MediaStream {
         }
     }
 
-    void onAudioStatistics(Object reporter, MediaStreamAudioStatistics audioStatistics) {
-        if (reporter == audioSupplier || audioConsumers.containsKey(reporter)) {
-            this.audioStatistics = audioStatistics;
-        }
+    void onAudioStatistics(MediaStreamAudioStatistics audioStatistics) {
+        this.audioStatistics = audioStatistics;
     }
 
-    void onVideoStatistics(Object reporter, MediaStreamVideoStatistics videoStatistics) {
-        if (reporter == videoSupplier || videoConsumers.contains(reporter)) {
-            this.videoStatistics = videoStatistics;
-        }
+    void onVideoStatistics(MediaStreamVideoStatistics videoStatistics) {
+        this.videoStatistics = videoStatistics;
     }
 
     void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {

@@ -902,12 +902,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                   transports);
                     }
                     if (primaryStream != null) {
-                        primaryStream.onAudioStatistics(this, primaryAudioStatistics);
-                        primaryStream.onVideoStatistics(this, primaryVideoStatistics);
+                        primaryStream.onAudioStatistics(primaryAudioStatistics);
+                        primaryStream.onVideoStatistics(primaryVideoStatistics);
                     }
                     if (secondaryStream != null) {
-                        secondaryStream.onAudioStatistics(this, secondaryAudioStatistics);
-                        secondaryStream.onVideoStatistics(this, secondaryVideoStatistics);
+                        secondaryStream.onAudioStatistics(secondaryAudioStatistics);
+                        secondaryStream.onVideoStatistics(secondaryVideoStatistics);
                     }
                     oldStatistics = newStatistics;
                 }

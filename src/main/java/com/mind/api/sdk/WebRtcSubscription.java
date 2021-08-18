@@ -539,10 +539,10 @@ class WebRtcSubscription implements MediaStreamAudioSupplier, MediaStreamVideoSu
                                                                          transports);
                     }
                     if (audioConsumer != null) {
-                        audioConsumer.onAudioStatistics(this, audioStatistics);
+                        audioConsumer.onAudioStatistics(audioStatistics);
                     }
                     if (videoConsumer != null) {
-                        videoConsumer.onVideoStatistics(this, videoStatistics);
+                        videoConsumer.onVideoStatistics(videoStatistics);
                     }
                     oldStatistics = newStatistics;
                 }
