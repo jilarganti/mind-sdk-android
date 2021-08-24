@@ -306,6 +306,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
                 });
                 if (statisticsUpdatingFuture == null) {
+                    for (WebRtcTransmission transmission : transmissions) {
+                        if (transmission.getAudioConsumer() != null || transmission.getVideoConsumer() != null) {
+                            MediaStream stream = transmission.getAudioConsumer() != null ? transmission.getAudioConsumer() : transmission.getVideoConsumer();
+                            stream.resetStatistics();
+                        }
+                    }
                     oldStatistics = null;
                     updateStatistics();
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
@@ -594,6 +600,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             httpPost = null;
         }
         if (oldStatistics != null) {
+            for (WebRtcTransmission transmission : transmissions) {
+                if (transmission.getAudioConsumer() != null || transmission.getVideoConsumer() != null) {
+                    MediaStream stream = transmission.getAudioConsumer() != null ? transmission.getAudioConsumer() : transmission.getVideoConsumer();
+                    stream.resetStatistics();
+                }
+            }
             oldStatistics = null;
             updateStatistics();
         }
@@ -629,6 +641,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         newStatistics.put("secondaryVideoHeight", 0L);
         newStatistics.put("secondaryVideoFramesSent", 0L);
         if (oldStatistics == null) {
+            for (WebRtcTransmission transmission : transmissions) {
+                if (transmission.getAudioConsumer() != null || transmission.getVideoConsumer() != null) {
+                    MediaStream stream = transmission.getAudioConsumer() != null ? transmission.getAudioConsumer() : transmission.getVideoConsumer();
+                    stream.updateStatistics(null, transports, failureTimestamp);
+                }
+            }
             long currentTimestamp = System.currentTimeMillis();
             newStatistics.put("timestamp", currentTimestamp);
             oldStatistics = newStatistics;
@@ -646,6 +664,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             gettingStatsFuture.thenAccept(report -> {
                 if (pc == PC) {
+                    for (WebRtcTransmission transmission : transmissions) {
+                        if (transmission.getAudioConsumer() != null || transmission.getVideoConsumer() != null) {
+                            MediaStream stream = transmission.getAudioConsumer() != null ? transmission.getAudioConsumer() : transmission.getVideoConsumer();
+                            stream.updateStatistics(report, transports, failureTimestamp);
+                        }
+                    }
                     long currentTimestamp = System.currentTimeMillis();
                     newStatistics.put("timestamp", currentTimestamp);
                     if (report != null) {
