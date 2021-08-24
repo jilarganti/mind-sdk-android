@@ -46,9 +46,7 @@ public class Participant {
     double priority;
     ParticipantRole role;
     ConferenceLayout layout;
-    private final WebRtcSubscription subscription;
     private final MediaStream mediaStream;
-    private final WebRtcSubscription secondarySubscription;
     private final MediaStream secondaryMediaStream;
 
     Participant(ConferenceSession session, String id, String name, Double priority, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
@@ -58,10 +56,8 @@ public class Participant {
         this.priority = priority;
         this.role = role;
         this.layout = layout;
-        this.subscription = new WebRtcSubscription(session, "/participants/" + id + "/media");
-        this.mediaStream = new MediaStream(id + ":primary", audio ? subscription : null, video ? subscription : null);
-        this.secondarySubscription = new WebRtcSubscription(session, "/participants/" + id + "/secondaryMedia");
-        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondaryAudio ? secondarySubscription : null, secondaryVideo ? secondarySubscription : null);
+        this.mediaStream = new MediaStream(id + ":primary", audio ? session.getWebRtcConnection() : null, video ? session.getWebRtcConnection() : null);
+        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondaryAudio ? session.getWebRtcConnection() : null, secondaryVideo ? session.getWebRtcConnection() : null);
     }
 
     /**
@@ -295,21 +291,23 @@ public class Participant {
         }
         JSONObject media = dto.getJSONObject("media");
         if (mediaStream.hasAudioSupplier() != media.getBoolean("audio") || mediaStream.hasVideoSupplier() != media.getBoolean("video")) {
-            mediaStream.setAudioSupplier(media.getBoolean("audio") ? subscription : null);
-            mediaStream.setVideoSupplier(media.getBoolean("video") ? subscription : null);
+            mediaStream.setAudioSupplier(media.getBoolean("audio") ? session.getWebRtcConnection() : null);
+            mediaStream.setVideoSupplier(media.getBoolean("video") ? session.getWebRtcConnection() : null);
             session.fireOnParticipantMediaChanged(this);
         }
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
         if (secondaryMediaStream.hasAudioSupplier() != secondaryMedia.getBoolean("audio") || secondaryMediaStream.hasVideoSupplier() != secondaryMedia.getBoolean("video")) {
-            secondaryMediaStream.setAudioSupplier(secondaryMedia.getBoolean("audio") ? secondarySubscription : null);
-            secondaryMediaStream.setVideoSupplier(secondaryMedia.getBoolean("video") ? secondarySubscription : null);
+            secondaryMediaStream.setAudioSupplier(secondaryMedia.getBoolean("audio") ? session.getWebRtcConnection() : null);
+            secondaryMediaStream.setVideoSupplier(secondaryMedia.getBoolean("video") ? session.getWebRtcConnection() : null);
             session.fireOnParticipantSecondaryMediaChanged(this);
         }
     }
 
     void destroy() {
-        subscription.destroy();
-        secondarySubscription.destroy();
+        mediaStream.setAudioSupplier(null);
+        mediaStream.setVideoSupplier(null);
+        secondaryMediaStream.setAudioSupplier(null);
+        secondaryMediaStream.setVideoSupplier(null);
     }
 
 }

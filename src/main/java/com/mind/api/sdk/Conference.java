@@ -57,7 +57,6 @@ public class Conference {
     private boolean recordingStarted;
     private final Me me;
     private final List<Participant> participants;
-    private final WebRtcSubscription subscription;
     private final MediaStream mediaStream;
     private final Map<String, Participant> index;
 
@@ -68,8 +67,7 @@ public class Conference {
         this.recordingStarted = recordingStarted;
         this.me = me;
         this.participants = participants;
-        this.subscription = new WebRtcSubscription(session, "/media");
-        this.mediaStream = new MediaStream("conference", this.subscription, this.subscription);
+        this.mediaStream = new MediaStream("conference", session.getWebRtcConnection(), session.getWebRtcConnection());
         this.index = new HashMap<>();
         this.index.put(me.getId(), me);
         for (Participant participant : participants) {
@@ -241,7 +239,8 @@ public class Conference {
         for (Participant participant : participants) {
             participant.destroy();
         }
-        subscription.destroy();
+        mediaStream.setAudioSupplier(null);
+        mediaStream.setVideoSupplier(null);
     }
 
 }
