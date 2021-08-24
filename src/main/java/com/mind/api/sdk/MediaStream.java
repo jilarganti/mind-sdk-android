@@ -169,6 +169,8 @@ public class MediaStream {
                 this.audioSupplier = audioSupplier;
                 if (audioSupplier != null) {
                     audioSupplier.addAudioConsumer(this);
+                } else {
+                    resetAudioStatistics();
                 }
             } else {
                 this.audioSupplier = audioSupplier;
@@ -191,6 +193,8 @@ public class MediaStream {
                 this.videoSupplier = videoSupplier;
                 if (videoSupplier != null) {
                     videoSupplier.addVideoConsumer(this);
+                } else {
+                    resetVideoStatistics();
                 }
             } else {
                 this.videoSupplier = videoSupplier;
@@ -206,9 +210,6 @@ public class MediaStream {
             }
             for (MediaStreamAudioConsumer consumer : audioConsumers.keySet()) {
                 consumer.onAudioBuffer(audioBuffer, this);
-                if (audioBuffer == null && consumer instanceof WebRtcConnection) {
-                    this.resetAudioStatistics();
-                }
             }
         }
     }
@@ -218,9 +219,6 @@ public class MediaStream {
             this.videoBuffer = videoBuffer;
             for (MediaStreamVideoConsumer consumer : videoConsumers) {
                 consumer.onVideoBuffer(videoBuffer, this);
-                if (videoBuffer == null && consumer instanceof WebRtcConnection) {
-                    this.resetVideoStatistics();
-                }
             }
         }
     }
@@ -251,9 +249,7 @@ public class MediaStream {
             consumer.onAudioBuffer(null, this);
             if (audioConsumers.size() == 0 && audioSupplier != null) {
                 audioSupplier.removeAudioConsumer(this);
-                if (this.audioSupplier instanceof WebRtcSubscription) {
-                    this.resetAudioStatistics();
-                }
+                resetAudioStatistics();
             }
         }
     }
@@ -273,9 +269,7 @@ public class MediaStream {
             consumer.onVideoBuffer(null, this);
             if (videoConsumers.size() == 0 && videoSupplier != null) {
                 videoSupplier.removeVideoConsumer(this);
-                if (this.videoSupplier instanceof WebRtcSubscription) {
-                    this.resetVideoStatistics();
-                }
+                resetVideoStatistics();
             }
         }
     }
