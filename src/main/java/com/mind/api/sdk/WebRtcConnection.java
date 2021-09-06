@@ -47,6 +47,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private Long failureTimestamp;
     private Future<?> httpPost;
     private DataChannel dataChannel;
+    private boolean dataChannelOpened;
     private RtpTransceiver primaryAudioTransceiver;
     private RtpTransceiver primaryVideoTransceiver;
     private MediaStreamAudioBuffer primaryAudioBuffer;
@@ -273,6 +274,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             if (pc == PC.get()) {
                                 switch (dataChannel.state()) {
                                     case OPEN:
+                                        dataChannelOpened = true;
+                                        if (transmissions.size() > 0) {
+                                            pc.onRenegotiationNeeded();
+                                        }
                                         onOpened();
                                         break;
                                     case CLOSED:
@@ -317,60 +322,62 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     statisticsUpdatingFuture = session.scheduleOnMainThreadWithFixedDelay(this::updateStatistics, 1, TimeUnit.SECONDS);
                 }
             }
-            if (isSendingPrimaryAudio()) {
-                primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                primaryAudioTransceiver.getSender().setTrack(primaryAudioBuffer.getTrack(), false);
-                configureAudioTransceiver(primaryAudioTransceiver, primaryAudioBuffer, primaryStream);
-            } else {
-                primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                primaryAudioTransceiver.getSender().setTrack(null, false);
-            }
-            if (isSendingPrimaryVideo()) {
-                primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                primaryVideoTransceiver.getSender().setTrack(primaryVideoBuffer.getTrack(), false);
-                configureVideoTransceiver(primaryVideoTransceiver, primaryVideoBuffer, primaryStream);
-            } else {
-                primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                primaryVideoTransceiver.getSender().setTrack(null, false);
-            }
-            if (isSendingSecondaryAudio()) {
-                secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                secondaryAudioTransceiver.getSender().setTrack(secondaryAudioBuffer.getTrack(), false);
-                configureAudioTransceiver(secondaryAudioTransceiver, secondaryAudioBuffer, secondaryStream);
-            } else {
-                secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                secondaryAudioTransceiver.getSender().setTrack(null, false);
-            }
-            if (isSendingSecondaryVideo()) {
-                secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                secondaryVideoTransceiver.getSender().setTrack(secondaryVideoBuffer.getTrack(), false);
-                configureVideoTransceiver(secondaryVideoTransceiver, secondaryVideoBuffer, secondaryStream);
-            } else {
-                secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                secondaryVideoTransceiver.getSender().setTrack(null, false);
-            }
-            for (WebRtcTransmission transmission : transmissions) {
-                if (transmission.getAudioTransceiver() == null) {
-                    transmission.setAudioTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
-                }
-                if (transmission.getVideoTransceiver() == null) {
-                    transmission.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
-                }
-                if (transmission.getAudioConsumer() != null) {
-                    if (transmission.getAudioTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
-                        transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                        transmission.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) transmission.getAudioTransceiver().getReceiver().track(), true));
-                    }
+            if (dataChannelOpened) {
+                if (isSendingPrimaryAudio()) {
+                    primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                    primaryAudioTransceiver.getSender().setTrack(primaryAudioBuffer.getTrack(), false);
+                    configureAudioTransceiver(primaryAudioTransceiver, primaryAudioBuffer, primaryStream);
                 } else {
-                    transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    primaryAudioTransceiver.getSender().setTrack(null, false);
                 }
-                if (transmission.getVideoConsumer() != null) {
-                    if (transmission.getVideoTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
-                        transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                        transmission.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) transmission.getVideoTransceiver().getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
-                    }
+                if (isSendingPrimaryVideo()) {
+                    primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                    primaryVideoTransceiver.getSender().setTrack(primaryVideoBuffer.getTrack(), false);
+                    configureVideoTransceiver(primaryVideoTransceiver, primaryVideoBuffer, primaryStream);
                 } else {
-                    transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    primaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    primaryVideoTransceiver.getSender().setTrack(null, false);
+                }
+                if (isSendingSecondaryAudio()) {
+                    secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                    secondaryAudioTransceiver.getSender().setTrack(secondaryAudioBuffer.getTrack(), false);
+                    configureAudioTransceiver(secondaryAudioTransceiver, secondaryAudioBuffer, secondaryStream);
+                } else {
+                    secondaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    secondaryAudioTransceiver.getSender().setTrack(null, false);
+                }
+                if (isSendingSecondaryVideo()) {
+                    secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
+                    secondaryVideoTransceiver.getSender().setTrack(secondaryVideoBuffer.getTrack(), false);
+                    configureVideoTransceiver(secondaryVideoTransceiver, secondaryVideoBuffer, secondaryStream);
+                } else {
+                    secondaryVideoTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    secondaryVideoTransceiver.getSender().setTrack(null, false);
+                }
+                for (WebRtcTransmission transmission : transmissions) {
+                    if (transmission.getAudioTransceiver() == null) {
+                        transmission.setAudioTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
+                    }
+                    if (transmission.getVideoTransceiver() == null) {
+                        transmission.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
+                    }
+                    if (transmission.getAudioConsumer() != null) {
+                        if (transmission.getAudioTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
+                            transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
+                            transmission.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) transmission.getAudioTransceiver().getReceiver().track(), true));
+                        }
+                    } else {
+                        transmission.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    }
+                    if (transmission.getVideoConsumer() != null) {
+                        if (transmission.getVideoTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
+                            transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
+                            transmission.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) transmission.getVideoTransceiver().getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
+                        }
+                    } else {
+                        transmission.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                    }
                 }
             }
         } catch (Exception exception) {
@@ -570,11 +577,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private void abort() {
         pendingNegotiations = 0;
-        if (this.dataChannel != null) {
-            if (this.destroyed) {
-                this.dataChannel.close();
+        if (dataChannel != null) {
+            if (destroyed) {
+                dataChannel.close();
             }
-            this.dataChannel = null;
+            dataChannel = null;
+            dataChannelOpened = false;
         }
         if (pc != null) {
             PeerConnection pc = this.pc;
