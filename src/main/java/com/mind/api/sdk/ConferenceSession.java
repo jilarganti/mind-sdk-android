@@ -28,7 +28,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 class ConferenceSession {
@@ -88,9 +87,8 @@ class ConferenceSession {
     CompletableFuture<Conference> open() {
         destroyed = false;
         final CompletableFuture<Conference> result = new CompletableFuture<>();
-        final AtomicBoolean joined = new AtomicBoolean();
         Consumer<Throwable> recover = (exception) -> {
-            if (joined.get()) {
+            if (conference != null) {
                 Log.w(LOGGER_TAG, "Conference session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
                 notifications.clear();
                 recoveryFuture = scheduleOnMainThread(() -> wrc.open(), recoveryDelay, TimeUnit.SECONDS);
@@ -108,15 +106,12 @@ class ConferenceSession {
                     try {
                         if (conference == null) {
                             conference = Conference.fromDTO(ConferenceSession.this, responseDTO);
+                            result.complete(conference);
                         } else {
                             updateEntireModel(responseDTO);
                         }
+                        processNotifications();
                         recoveryDelay = 0;
-                        if (!joined.get()) {
-                            joined.set(true);
-                            result.complete(conference);
-                            processNotifications();
-                        }
                     } catch (Exception exception) {
                         recover.accept(exception);
                     }
@@ -129,7 +124,7 @@ class ConferenceSession {
             @Override
             public void onMessageReceived(String notification) {
                 notifications.add(notification);
-                if (joined.get()) {
+                if (conference != null) {
                     processNotifications();
                 }
             }
@@ -144,13 +139,13 @@ class ConferenceSession {
                 switch (code) {
                     case 4000:
                         notifications.add("{\"type\":\"deleted\",\"location\":\"/\"}");
-                        if (joined.get()) {
+                        if (conference != null) {
                             processNotifications();
                         }
                         break;
                     case 4001:
                         notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
-                        if (joined.get()) {
+                        if (conference != null) {
                             processNotifications();
                         }
                         break;
