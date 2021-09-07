@@ -296,15 +296,24 @@ class ConferenceSession {
                         sb.append(line).append("\n");
                     }
                     reader.close();
-                    String content = sb.toString().trim();
-                    JSONObject responseDTO = !future.get().isCancelled() && content.length() > 0 ? new JSONObject(content) : new JSONObject();
-                    executeOnMainThread(() -> {
-                        if (!future.get().isCancelled()) {
-                            result.complete(responseDTO);
-                        }
-                    });
+                    if (!future.get().isCancelled()) {
+                        String content = sb.toString().trim();
+                        JSONObject responseDTO = content.length() > 0 ? new JSONObject(content) : new JSONObject();
+                        executeOnMainThread(() -> {
+                            if (!future.get().isCancelled()) {
+                                result.complete(responseDTO);
+                            }
+                        });
+                    }
                 } else {
-                    throw new IOException("HTTP response status code: " + connection.getResponseCode());
+                    if (responseCode == 404 && conference != null) {
+                        executeOnMainThread(() -> {
+                            notifications.add("{\"type\":\"deleted\",\"location\":\"/participants/me\"}"); // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
+                            processNotifications();
+                        });
+                    } else {
+                        throw new IOException("HTTP response status code: " + connection.getResponseCode());
+                    }
                 }
             } catch (Exception exception) {
                 executeOnMainThread(() -> {
