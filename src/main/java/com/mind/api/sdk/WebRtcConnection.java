@@ -262,10 +262,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
                 };
                 PC.set(pc);
-                primaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
-                primaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
-                secondaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
-                secondaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
                 dataChannel = pc.createDataChannel("", createDataChannelInit(), new DataChannel.Observer() {
 
                     @Override
@@ -275,9 +271,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                 switch (dataChannel.state()) {
                                     case OPEN:
                                         dataChannelOpened = true;
-                                        if (transmissions.size() > 0) {
-                                            pc.onRenegotiationNeeded();
-                                        }
+                                        open();
                                         onOpened();
                                         break;
                                     case CLOSED:
@@ -323,6 +317,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 }
             }
             if (dataChannelOpened) {
+                if (primaryAudioTransceiver == null) {
+                    primaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
+                }
+                if (primaryVideoTransceiver == null) {
+                    primaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
+                }
+                if (secondaryAudioTransceiver == null) {
+                    secondaryAudioTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit());
+                }
+                if (secondaryVideoTransceiver == null) {
+                    secondaryVideoTransceiver = pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit());
+                }
                 if (isSendingPrimaryAudio()) {
                     primaryAudioTransceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
                     primaryAudioTransceiver.getSender().setTrack(primaryAudioBuffer.getTrack(), false);
@@ -1002,42 +1008,44 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private String fixLocalSdp(String localSdp) {
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
-        for (int i = 1; i < 6 && i < localSdpSections.length; i++) {
-            int mid = i - 1;
-            if (mid == Integer.parseInt(primaryAudioTransceiver.getMid()) || mid == Integer.parseInt(primaryVideoTransceiver.getMid())) {
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
-            }
-            if (mid == Integer.parseInt(secondaryAudioTransceiver.getMid()) || mid == Integer.parseInt(secondaryVideoTransceiver.getMid())) {
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
-            }
-            if (localSdpSections[i].startsWith("m=video")) {
-                // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
-                // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
-                // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
-                if (!localSdpSections[i].contains("\r\na=simulcast")) {
-                    localSdpSections[i] = localSdpSections[i] + "a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n";
+        if (this.dataChannelOpened) {
+            for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
+                int mid = i - 1;
+                if (mid == Integer.parseInt(primaryAudioTransceiver.getMid()) || mid == Integer.parseInt(primaryVideoTransceiver.getMid())) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
                 }
-                // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
-                // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
-                // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
-                // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
-                // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
-                // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=simulcast:send (~?l);(~?m);(~?h)", "\r\na=simulcast:send $3;$2;$1");
+                if (mid == Integer.parseInt(secondaryAudioTransceiver.getMid()) || mid == Integer.parseInt(secondaryVideoTransceiver.getMid())) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
+                }
+                if (localSdpSections[i].startsWith("m=video")) {
+                    // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
+                    // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
+                    // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
+                    if (!localSdpSections[i].contains("\r\na=simulcast")) {
+                        localSdpSections[i] = localSdpSections[i] + "a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n";
+                    }
+                    // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
+                    // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
+                    // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
+                    // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
+                    // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
+                    // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=simulcast:send (~?l);(~?m);(~?h)", "\r\na=simulcast:send $3;$2;$1");
+                }
             }
-        }
-        for (int i = 6; i < localSdpSections.length; i++) {
-            WebRtcTransmission transmission = transmissions.get((i - 6) / 2);
-            if (transmission.getAudioConsumer() != null && localSdpSections[i].startsWith("m=audio")) {
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getAudioConsumer().getLabel());
-            }
-            if (transmission.getVideoConsumer() != null && localSdpSections[i].startsWith("m=video")) {
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getVideoConsumer().getLabel());
-                // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
-                // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
-                // of the video which we are going to receive.
-                if (transmission.getVideoConsumer().getMaxVideoBitrate() < Integer.MAX_VALUE) {
-                    localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + transmission.getVideoConsumer().getMaxVideoBitrate() + "\r\n";
+            for (int i = 6; i < localSdpSections.length; i++) {
+                WebRtcTransmission transmission = transmissions.get((i - 6) / 2);
+                if (transmission.getAudioConsumer() != null && localSdpSections[i].startsWith("m=audio")) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getAudioConsumer().getLabel());
+                }
+                if (transmission.getVideoConsumer() != null && localSdpSections[i].startsWith("m=video")) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getVideoConsumer().getLabel());
+                    // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
+                    // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
+                    // of the video which we are going to receive.
+                    if (transmission.getVideoConsumer().getMaxVideoBitrate() < Integer.MAX_VALUE) {
+                        localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + transmission.getVideoConsumer().getMaxVideoBitrate() + "\r\n";
+                    }
                 }
             }
         }
