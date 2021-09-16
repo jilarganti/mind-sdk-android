@@ -1015,11 +1015,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         if (this.dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
-                int mid = i - 1;
-                if (mid == Integer.parseInt(primaryAudioTransceiver.getMid()) || mid == Integer.parseInt(primaryVideoTransceiver.getMid())) {
+                if (i == 2 || i == 3) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
                 }
-                if (mid == Integer.parseInt(secondaryAudioTransceiver.getMid()) || mid == Integer.parseInt(secondaryVideoTransceiver.getMid())) {
+                if (i == 4 || i == 5) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
                 }
                 if (localSdpSections[i].startsWith("m=video")) {
