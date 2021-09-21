@@ -672,7 +672,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         } else {
             PeerConnection PC = pc;
             CompletableFuture<RTCStatsReport> gettingStatsFuture = new CompletableFuture<>();
-            if (pc == null) {
+            if (!dataChannelOpened) {
                 gettingStatsFuture.complete(null);
             } else {
                 pc.getStats((report) -> {
