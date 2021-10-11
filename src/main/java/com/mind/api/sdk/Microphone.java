@@ -42,9 +42,27 @@ public class Microphone implements MediaStreamAudioSupplier {
     private AudioSource audioSource;
     private AudioTrack audioTrack;
 
+    private boolean muted;
+
     Microphone(Application application, PeerConnectionFactory peerConnectionFactory) {
         this.application = application;
         this.peerConnectionFactory = peerConnectionFactory;
+    }
+
+    /**
+     * Sets the muted state of the microphone. The muted state of the microphone determines whether the microphone
+     * produces an actual audio (if it is unmuted) or silence (if it is muted). The muted state can be changed at any
+     * moment regardless whether the microphone is acquired or not.
+     *
+     * @param muted The muted state of the microphone.
+     */
+    public void setMuted(boolean muted) {
+        if (this.muted != muted) {
+            this.muted = muted;
+            if (audioTrack != null) {
+                audioTrack.setEnabled(!muted);
+            }
+        }
     }
 
     /**
@@ -66,6 +84,7 @@ public class Microphone implements MediaStreamAudioSupplier {
         }
         audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
         audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
+        audioTrack.setEnabled(!muted);
         fireAudioBuffer();
         return CompletableFuture.completedFuture(null);
     }
