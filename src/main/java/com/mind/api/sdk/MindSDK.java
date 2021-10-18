@@ -8,19 +8,16 @@ import org.webrtc.EglBase;
 import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
-import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.RTCStatsCollectorCallback;
-import org.webrtc.RtcCertificatePem;
 import org.webrtc.RtpReceiver;
-import org.webrtc.RtpSender;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 import org.webrtc.SoftwareVideoDecoderFactory;
 import org.webrtc.SoftwareVideoEncoderFactory;
-import org.webrtc.StatsObserver;
+import org.webrtc.VideoCodecInfo;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
@@ -80,11 +77,25 @@ public class MindSDK {
             eglBaseContext = eglBase.getEglBaseContext();
         }
         if (peerConnectionFactory == null) {
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/").createInitializationOptions());
+            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/WebRTC-FlexFEC-03-Advertised/Disabled/WebRTC-FlexFEC-03/Disabled/").createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
-                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
-                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory()).createPeerConnectionFactory();
+                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory() {
+
+                                                                       @Override
+                                                                       public VideoCodecInfo[] getSupportedCodecs() {
+                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()) };
+                                                                       }
+
+                                                                   })
+                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory() {
+
+                                                                       @Override
+                                                                       public VideoCodecInfo[] getSupportedCodecs() {
+                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()) };
+                                                                       }
+
+                                                                   }).createPeerConnectionFactory();
         }
         if (microphone == null) {
             microphone = new Microphone(application, peerConnectionFactory);
