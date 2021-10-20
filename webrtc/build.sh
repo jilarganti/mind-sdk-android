@@ -18,9 +18,12 @@ cd src
 git checkout branch-heads/4606 # Which corresponds to Chromium 94 <https://chromiumdash.appspot.com/branches>
 gclient sync -D
 ./build/install-build-deps-android.sh
+# Disable `telephone-event/*` audio payloads.
 sed -Ei 's/dtmf->second = true/dtmf->second = false/' media/engine/webrtc_voice_engine.cc
+# Disable all audio codecs except Opus.
 sed -Ei 's/<AudioEncoderMultiChannelOpus>,/<AudioEncoderMultiChannelOpus>>();/; /AudioEncoderIsac|AudioEncoderG722|AudioEncoderIlbc|AudioEncoderG711/d' api/audio_codecs/builtin_audio_encoder_factory.cc
 sed -Ei 's/<AudioDecoderMultiChannelOpus>,/<AudioDecoderMultiChannelOpus>>();/; /AudioDecoderIsac|AudioDecoderG722|AudioDecoderIlbc|AudioDecoderG711/d' api/audio_codecs/builtin_audio_decoder_factory.cc
+# Make `PeerConnectionFactory` class load native WebRTC library from `libwebrtc.so` file.
 sed -Ei 's/jingle_peerconnection_so/webrtc/' sdk/android/api/org/webrtc/PeerConnectionFactory.java
 ./tools_webrtc/android/build_aar.py
 unzip libwebrtc.aar
