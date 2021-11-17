@@ -163,8 +163,9 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                             session.executeOnMainThread(() -> {
                                                 AsyncTask.execute(() -> {
                                                     if (pc == PC.get()) {
-                                                        localSdp = fixLocalSdp(description.description);
-                                                        pc.setLocalDescription(this, description);
+                                                        String sdp = enableRedForOpus(description.description);
+                                                        localSdp = fixLocalSdp(sdp);
+                                                        pc.setLocalDescription(this, new SessionDescription(description.type, sdp));
                                                     }
                                                 });
                                             });
@@ -1081,6 +1082,16 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
         }
         return TextUtils.join("", remoteSdpSections);
+    }
+
+    private String enableRedForOpus(String description) {
+        // FIXME: WebRTC library doesn't activate RED for Opus by default, so we have to activate it explicitly, but
+        // since `setCodecPreferences` API isn't available in WebRTC library for Android, we have to munge the offer
+        // SDP and change the order of codecs for all `a=audio` sections such that RED payload appears before Opus
+        // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
+        // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
+        // for Opus and `63` for RED).
+        return description.replaceAll("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
     }
 
 }
