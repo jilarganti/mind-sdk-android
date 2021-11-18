@@ -1091,7 +1091,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
         // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
         // for Opus and `63` for RED).
-        return description.replaceAll("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
+        return description.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
     }
 
 }
