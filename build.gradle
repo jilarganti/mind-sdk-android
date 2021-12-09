@@ -34,8 +34,8 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.annotation:annotation:1.3.0'
-    implementation 'net.sourceforge.streamsupport:android-retrofuture:1.7.4'
+    api 'androidx.annotation:annotation:1.3.0'
+    api 'net.sourceforge.streamsupport:android-retrofuture:1.7.4'
     implementation files('webrtc/libwebrtc.jar')
 }
 
@@ -57,44 +57,34 @@ release {
 publishing {
     publications {
         maven(MavenPublication) {
-            artifact "$buildDir/outputs/aar/mind-android-sdk-release.aar"
-            artifact sourcesJar
-            pom {
-                name = 'Mind Android SDK'
-                description = 'Mind Android SDK is a JavaScript library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
-                url = 'https://gitlab.com/mindlabs/api/sdk/android'
-                licenses {
-                    license {
-                        name = 'BSD 3-Clause License'
-                        url = 'https://gitlab.com/mindlabs/api/sdk/android/-/blob/master/LICENSE'
-                    }
-                }
-                developers {
-                    developer {
-                        id = 'alexander.strikhalev'
-                        name = 'Alexander Strikhalev'
-                        email = 'alexander.strikhalev@mind.com'
-                    }
-                }
-                scm {
-                    connection = 'scm:git:git@gitlab.com:mindlabs/api/sdk/android.git'
-                    developerConnection = 'scm:git@gitlab.com:mindlabs/api/sdk/android.git'
+            // Since the `components` are created only during the `afterEvaluate` phase, we have to configure our publication using the `afterEvaluate` lifecycle method
+            afterEvaluate {
+                from components.release
+                artifact sourcesJar
+                pom {
+                    name = 'Mind Android SDK'
+                    description = 'Mind Android SDK is a JavaScript library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
                     url = 'https://gitlab.com/mindlabs/api/sdk/android'
-                }
-            }
-            // POM file generated for Android Library does not include the dependencies, that's why we add them manually.
-            pom.withXml {
-                def dependenciesNode = asNode().appendNode('dependencies')
-                configurations.implementation.allDependencies.each {
-                    if (it.name != 'unspecified') {
-                        def dependencyNode = dependenciesNode.appendNode('dependency')
-                        dependencyNode.appendNode('groupId', it.group)
-                        dependencyNode.appendNode('artifactId', it.name)
-                        dependencyNode.appendNode('version', it.version)
+                    licenses {
+                        license {
+                            name = 'BSD 3-Clause License'
+                            url = 'https://gitlab.com/mindlabs/api/sdk/android/-/blob/master/LICENSE'
+                        }
+                    }
+                    developers {
+                        developer {
+                            id = 'alexander.strikhalev'
+                            name = 'Alexander Strikhalev'
+                            email = 'alexander.strikhalev@mind.com'
+                        }
+                    }
+                    scm {
+                        connection = 'scm:git:git@gitlab.com:mindlabs/api/sdk/android.git'
+                        developerConnection = 'scm:git@gitlab.com:mindlabs/api/sdk/android.git'
+                        url = 'https://gitlab.com/mindlabs/api/sdk/android'
                     }
                 }
             }
-
         }
     }
     repositories {
