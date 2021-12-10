@@ -114,7 +114,7 @@ task updateReadme {
 
 task addLatestTag {
     doLast {
-        grgit.open()
+        grgit.open(dir: project.rootDir)
         grgit.tag.add(name: 'latest', pointsTo: grgit.resolve.toRevisionString('HEAD^1'), force: true)
         grgit.push(tags: true, force: true)
         grgit.close()
