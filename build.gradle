@@ -16,10 +16,10 @@ allprojects {
 }
 
 android {
-    compileSdkVersion 30
+    compileSdkVersion 31
     defaultConfig {
         minSdkVersion 21
-        targetSdkVersion 30
+        targetSdkVersion 31
         buildConfigField 'String', 'VERSION_NAME', "\"${project.property('version')}\""
     }
     compileOptions {
