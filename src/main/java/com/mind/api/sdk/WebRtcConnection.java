@@ -1021,11 +1021,22 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         if (this.dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
-                if (i == 2 || i == 3) {
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
+                if (i == 2) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (this.primaryAudioTransceiver.getSender().track() != null ? this.primaryAudioTransceiver.getSender().track().id() : "-"));
                 }
-                if (i == 4 || i == 5) {
+                if (i == 3) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (this.primaryVideoTransceiver.getSender().track() != null ? this.primaryVideoTransceiver.getSender().track().id() : "-"));
+                }
+                if (i == 4) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (this.secondaryAudioTransceiver.getSender().track() != null ? this.secondaryAudioTransceiver.getSender().track().id() : "-"));
+                }
+                if (i == 5) {
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (this.secondaryVideoTransceiver.getSender().track() != null ? this.secondaryVideoTransceiver.getSender().track().id() : "-"));
                 }
                 if (localSdpSections[i].startsWith("m=video")) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
@@ -1044,12 +1055,16 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 }
             }
             for (int i = 6; i < localSdpSections.length; i++) {
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- -");
                 WebRtcTransmission transmission = transmissions.get((i - 6) / 2);
                 if (transmission.getAudioConsumer() != null && localSdpSections[i].startsWith("m=audio")) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getAudioConsumer().getLabel());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + transmission.getAudioConsumer().getLabel().replace(':', '#') + ' ' + transmission.getAudioTransceiver().getReceiver().track().id());
                 }
                 if (transmission.getVideoConsumer() != null && localSdpSections[i].startsWith("m=video")) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + transmission.getVideoConsumer().getLabel());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + transmission.getVideoConsumer().getLabel().replace(':', '#') + ' ' + transmission.getVideoTransceiver().getReceiver().track().id());
                     // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
                     // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
                     // of the video which we are going to receive.
