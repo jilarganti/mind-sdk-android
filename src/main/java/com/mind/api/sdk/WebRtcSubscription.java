@@ -2,14 +2,14 @@ package com.mind.api.sdk;
 
 import org.webrtc.RtpTransceiver;
 
-class WebRtcTransmission {
+class WebRtcSubscription {
 
     private RtpTransceiver audioTransceiver;
     private RtpTransceiver videoTransceiver;
     private MediaStream audioConsumer;
     private MediaStream videoConsumer;
 
-    WebRtcTransmission() {}
+    WebRtcSubscription() {}
 
     RtpTransceiver getAudioTransceiver() {
         return audioTransceiver;
