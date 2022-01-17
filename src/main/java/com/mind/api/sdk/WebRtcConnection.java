@@ -58,16 +58,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private Map<String, Long> oldStatistics;
     private long primaryAudioTotalDuration;
     private long primaryAudioTotalRecoveryDuration;
-    private long primaryAudioTotalSilenceDuration;
     private long primaryVideoTotalDuration;
     private long primaryVideoTotalRecoveryDuration;
-    private long primaryVideoTotalFreezesDuration;
     private long secondaryAudioTotalDuration;
     private long secondaryAudioTotalRecoveryDuration;
-    private long secondaryAudioTotalSilenceDuration;
     private long secondaryVideoTotalDuration;
     private long secondaryVideoTotalRecoveryDuration;
-    private long secondaryVideoTotalFreezesDuration;
     private final LinkedList<String> transports;
 
     private final List<WebRtcSubscription> subscriptions = new ArrayList<>();
@@ -78,16 +74,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         this.secondaryPublication = new WebRtcPublication();
         this.primaryAudioTotalDuration = 0;
         this.primaryAudioTotalRecoveryDuration = 0;
-        this.primaryAudioTotalSilenceDuration = 0;
         this.primaryVideoTotalDuration = 0;
         this.primaryVideoTotalRecoveryDuration = 0;
-        this.primaryVideoTotalFreezesDuration = 0;
         this.secondaryAudioTotalDuration = 0;
         this.secondaryAudioTotalRecoveryDuration = 0;
-        this.secondaryAudioTotalSilenceDuration = 0;
         this.secondaryVideoTotalDuration = 0;
         this.secondaryVideoTotalRecoveryDuration = 0;
-        this.secondaryVideoTotalFreezesDuration = 0;
         this.transports = new LinkedList<>();
     }
 
@@ -418,16 +410,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         }
         primaryAudioTotalDuration = 0;
         primaryAudioTotalRecoveryDuration = 0;
-        primaryAudioTotalSilenceDuration = 0;
         primaryVideoTotalDuration = 0;
         primaryVideoTotalRecoveryDuration = 0;
-        primaryVideoTotalFreezesDuration = 0;
         secondaryAudioTotalDuration = 0;
         secondaryAudioTotalRecoveryDuration = 0;
-        secondaryAudioTotalSilenceDuration = 0;
         secondaryVideoTotalDuration = 0;
         secondaryVideoTotalRecoveryDuration = 0;
-        secondaryVideoTotalFreezesDuration = 0;
         transports.clear();
     }
 
@@ -874,10 +862,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         }
                     }
                     double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
-                    MediaStreamAudioStatistics primaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, primaryAudioTotalDuration, primaryAudioTotalRecoveryDuration, primaryAudioTotalSilenceDuration, transports);
-                    MediaStreamVideoStatistics primaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, primaryVideoTotalDuration, primaryVideoTotalRecoveryDuration, primaryVideoTotalFreezesDuration, transports);
-                    MediaStreamAudioStatistics secondaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, secondaryAudioTotalDuration, secondaryAudioTotalRecoveryDuration, secondaryAudioTotalSilenceDuration, transports);
-                    MediaStreamVideoStatistics secondaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, secondaryVideoTotalDuration, secondaryVideoTotalRecoveryDuration, secondaryVideoTotalFreezesDuration, transports);
+                    MediaStreamAudioStatistics primaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, primaryAudioTotalDuration, primaryAudioTotalRecoveryDuration, 0, transports);
+                    MediaStreamVideoStatistics primaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, primaryVideoTotalDuration, primaryVideoTotalRecoveryDuration, 0, transports);
+                    MediaStreamAudioStatistics secondaryAudioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, secondaryAudioTotalDuration, secondaryAudioTotalRecoveryDuration, 0, transports);
+                    MediaStreamVideoStatistics secondaryVideoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, secondaryVideoTotalDuration, secondaryVideoTotalRecoveryDuration, 0, transports);
                     if (isSendingPrimaryAudio()) {
                         primaryAudioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
                         if (failureTimestamp != null) {
@@ -891,7 +879,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                 (newStatistics.get("primaryAudioSamplesSent") - oldStatistics.get("primaryAudioSamplesSent")) / dT,
                                                                                 primaryAudioTotalDuration,
                                                                                 primaryAudioTotalRecoveryDuration,
-                                                                                primaryAudioTotalSilenceDuration,
+                                                                                0,
                                                                                 transports);
                     }
                     if (isSendingPrimaryVideo()) {
@@ -908,7 +896,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                 (newStatistics.get("primaryVideoFramesSent") - oldStatistics.get("primaryVideoFramesSent")) / dT,
                                                                                 primaryVideoTotalDuration,
                                                                                 primaryVideoTotalRecoveryDuration,
-                                                                                primaryVideoTotalFreezesDuration,
+                                                                                0,
                                                                                 transports);
                     }
                     if (isSendingSecondaryAudio()) {
@@ -924,7 +912,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                   (newStatistics.get("secondaryAudioSamplesSent") - oldStatistics.get("secondaryAudioSamplesSent")) / dT,
                                                                                   secondaryAudioTotalDuration,
                                                                                   secondaryAudioTotalRecoveryDuration,
-                                                                                  secondaryAudioTotalSilenceDuration,
+                                                                                  0,
                                                                                   transports);
                     }
                     if (isSendingSecondaryVideo()) {
@@ -941,7 +929,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                   (newStatistics.get("secondaryVideoFramesSent") - oldStatistics.get("secondaryVideoFramesSent")) / dT,
                                                                                   secondaryVideoTotalDuration,
                                                                                   secondaryVideoTotalRecoveryDuration,
-                                                                                  secondaryVideoTotalFreezesDuration,
+                                                                                  0,
                                                                                   transports);
                     }
                     if (primaryPublication.getStream() != null) {
