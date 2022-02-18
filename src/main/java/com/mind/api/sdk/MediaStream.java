@@ -75,19 +75,13 @@ public class MediaStream {
     private int maxVideoBitrate;
 
     private Map<String, Long> oldStatistics;
-    private long audioTotalDuration;
-    private long audioTotalRecoveryDuration;
-    private long audioTotalSilenceDuration;
-    private long videoTotalDuration;
-    private long videoTotalRecoveryDuration;
-    private long videoTotalFreezesDuration;
 
     MediaStream(String label, MediaStreamAudioSupplier audioSupplier, MediaStreamVideoSupplier videoSupplier) {
         this.label = label;
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
-        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
-        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, Collections.emptyList());
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
         this.maxVideoBitrate = Integer.MAX_VALUE;
     }
 
@@ -276,10 +270,10 @@ public class MediaStream {
 
     void resetStatistics() {
         oldStatistics = null;
-        updateStatistics(null, null, null);
+        updateStatistics(null, null);
     }
 
-    void updateStatistics(RTCStatsReport report, List<String> transports, Long failureTimestamp) {
+    void updateStatistics(RTCStatsReport report, List<String> transports) {
         Map<String, Long> newStatistics = new HashMap<>();
         newStatistics.put("roundTripTime", 0L);
         newStatistics.put("audioBytesSent", 0L);
@@ -465,13 +459,9 @@ public class MediaStream {
                 }
             }
             double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
-            MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, audioTotalDuration, audioTotalRecoveryDuration, audioTotalSilenceDuration, transports);
-            MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, videoTotalDuration, videoTotalRecoveryDuration, videoTotalFreezesDuration, transports);
+            MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, transports);
+            MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, transports);
             if (audioBuffer != null) {
-                audioTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
-                if (failureTimestamp != null) {
-                    audioTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
-                }
                 if (Objects.equals(label, "local")) { // FIXME: We should use more robust approach for detecting local media streams
                     audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("audioBytesSent") - oldStatistics.get("audioBytesSent")) * 8.0 / dT,
@@ -479,61 +469,35 @@ public class MediaStream {
                                                                      (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
                                                                      newStatistics.get("audioLevel").intValue(),
                                                                      (newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT,
-                                                                     audioTotalDuration,
-                                                                     audioTotalRecoveryDuration,
-                                                                     0,
                                                                      transports);
                 } else {
-                    long audioSilenceDuration = newStatistics.get("audioSilenceDuration") - oldStatistics.get("audioSilenceDuration");
-                    if (audioSilenceDuration > 100) {
-                        audioTotalSilenceDuration += audioSilenceDuration;
-                    }
                     audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("audioBytesReceived") - oldStatistics.get("audioBytesReceived")) * 8.0 / dT,
                                                                      (newStatistics.get("audioJitterBufferDelay") - oldStatistics.get("audioJitterBufferDelay")) * 1.0 / (newStatistics.get("audioJitterBufferEmittedCount") - oldStatistics.get("audioJitterBufferEmittedCount")),
                                                                      (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsReceived") - oldStatistics.get("audioPacketsReceived") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
                                                                      newStatistics.get("audioLevel").intValue(),
                                                                      (newStatistics.get("audioSamplesPlayedOut") - oldStatistics.get("audioSamplesPlayedOut")) / dT,
-                                                                     audioTotalDuration,
-                                                                     audioTotalRecoveryDuration,
-                                                                     audioTotalSilenceDuration,
                                                                      transports);
-
                 }
             }
             if (videoBuffer != null) {
-                videoTotalDuration += currentTimestamp - oldStatistics.get("timestamp");
-                if (failureTimestamp != null) {
-                    videoTotalRecoveryDuration += currentTimestamp - Math.max(failureTimestamp, oldStatistics.get("timestamp"));
-                }
                 if (Objects.equals(label, "local")) {  // FIXME: We should use more robust approach for detecting local media streams
-                    double videoRate = (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT;
                     videoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("videoBytesSent") - oldStatistics.get("videoBytesSent")) * 8.0 / dT,
                                                                      (newStatistics.get("videoPacketSendDelay") - oldStatistics.get("videoPacketSendDelay")) * 1.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent")),
                                                                      (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
                                                                      newStatistics.get("videoWidth").intValue(),
                                                                      newStatistics.get("videoHeight").intValue(),
-                                                                     videoRate,
-                                                                     videoTotalDuration,
-                                                                     videoTotalRecoveryDuration,
-                                                                     0,
+                                                                     (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT,
                                                                      transports);
                 } else {
-                    double videoRate = (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT;
-                    if (videoRate < 1) {
-                        videoTotalFreezesDuration += currentTimestamp - oldStatistics.get("timestamp");
-                    }
                     videoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("videoBytesReceived") - oldStatistics.get("videoBytesReceived")) * 8.0 / dT,
                                                                      (newStatistics.get("videoJitterBufferDelay") - oldStatistics.get("videoJitterBufferDelay")) * 1.0 / (newStatistics.get("videoJitterBufferEmittedCount") - oldStatistics.get("videoJitterBufferEmittedCount")),
                                                                      (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsReceived") - oldStatistics.get("videoPacketsReceived") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
                                                                      newStatistics.get("videoWidth").intValue(),
                                                                      newStatistics.get("videoHeight").intValue(),
-                                                                     videoRate,
-                                                                     videoTotalDuration,
-                                                                     videoTotalRecoveryDuration,
-                                                                     videoTotalFreezesDuration,
+                                                                     (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT,
                                                                      transports);
                 }
             }
@@ -548,19 +512,11 @@ public class MediaStream {
     }
 
     private void resetAudioStatistics() {
-        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0,
-                                                              this.audioStatistics.getTotalDuration(),
-                                                              this.audioStatistics.getTotalRecoveryDuration(),
-                                                              this.audioStatistics.getTotalSilenceDuration(),
-                                                              this.audioStatistics.getTransports());
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, this.audioStatistics.getTransports());
     }
 
     private void resetVideoStatistics() {
-        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0,
-                                                              this.videoStatistics.getTotalDuration(),
-                                                              this.videoStatistics.getTotalRecoveryDuration(),
-                                                              this.videoStatistics.getTotalFreezesDuration(),
-                                                              this.videoStatistics.getTransports());
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, this.videoStatistics.getTransports());
     }
 
     private void applyVolume() {

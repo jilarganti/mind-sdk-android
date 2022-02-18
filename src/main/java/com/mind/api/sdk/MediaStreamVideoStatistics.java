@@ -8,11 +8,11 @@ import java.util.List;
 
 /**
  * MediaStreamVideoStatistics class is used for representing video statistics of a {@link MediaStream media stream}.
- * The statistics consists of instant and cumulative measures of the network connection which is currently used for
- * transmitting the video. If no video is transmitted at the moment or if the media stream does not have a video (at
- * all or yet), the values of the cumulative measures do not change and the values of the instant measures are reset to
- * zeros, otherwise the values of all measures are updated about once a second. You can always get the latest video
- * statistics for any media stream with a help of {@link MediaStream#getVideoStatistics() getVideoStatistics} method:
+ * The statistics consists of instant measures of the network connection which is currently used for transmitting the
+ * video. If no video is transmitted at the moment or if the media stream does not have a video at all or yet, the
+ * values of all measures are reset to zeros, otherwise the values of all measures are updated about once a second. You
+ * can always get the latest video statistics for any media stream with a help of
+ * {@link MediaStream#getVideoStatistics() getVideoStatistics} method:
  *
  * <pre>
  * // We assume that microphone and camera have been already acquired
@@ -51,13 +51,9 @@ public class MediaStreamVideoStatistics {
     private final int height;
     private final int rate;
 
-    private final long totalDuration;
-    private final long totalRecoveryDuration;
-    private final long totalFreezesDuration;
-
     private final List<String> transports;
 
-    MediaStreamVideoStatistics(int rtt, double bitrate, double delay, double losses, int width, int height, double rate, long totalDuration, long totalRecoveryDuration, long totalFreezesDuration, List<String> transports) {
+    MediaStreamVideoStatistics(int rtt, double bitrate, double delay, double losses, int width, int height, double rate, List<String> transports) {
         this.timestamp = System.currentTimeMillis();
         this.rtt = rtt;
         this.bitrate = integerify(bitrate);
@@ -66,9 +62,6 @@ public class MediaStreamVideoStatistics {
         this.width = width;
         this.height = height;
         this.rate = integerify(rate);
-        this.totalDuration = totalDuration;
-        this.totalRecoveryDuration = totalRecoveryDuration;
-        this.totalFreezesDuration = totalFreezesDuration;
         this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
     }
 
@@ -162,49 +155,33 @@ public class MediaStreamVideoStatistics {
     }
 
     /**
-     * Returns the total duration of the video transmission. The total duration of the video transmission is a total
-     * number of milliseconds during which the video has been (or should have been) transmitted over the network
-     * connection. It also includes the {@link MediaStreamVideoStatistics#getTotalFreezesDuration() total duration of
-     * forced freezes during the video transmission}.
-     *
-     * @return The total duration of the video transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalDuration() {
-        return totalDuration;
+        return 0;
     }
 
     /**
-     * Returns the total recovery duration of the video transmission. The total recovery duration of the video
-     * transmission is a number of milliseconds that have been spent on recovering the network connection which is used
-     * for transmitting the video.
-     *
-     * @return The total recovery duration of the video transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalRecoveryDuration() {
-        return totalRecoveryDuration;
+        return 0;
     }
 
     /**
-     * Returns the total duration of forced freezes during the video transmission. The total duration of forced freezes
-     * during the video transmission is a total number of milliseconds during which the video should have been
-     * transmitted but could not because of network congestion or camera malfunction. It also includes the {@link
-     * MediaStreamVideoStatistics#getTotalRecoveryDuration() total recovery duration of the video transmission}.
-     *
-     * @return The total duration of forced freezes during the video transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalFreezesDuration() {
-        return totalFreezesDuration;
+        return 0;
     }
 
     /**
-     * Returns the list of all used transports for the video transmission. A transport for the video transmission is a
-     * string which describes one of the network connections that have been used for transmitting the video over the
-     * network. The string includes a protocol and network addresses of the client and the server. The list is sorted
-     * from the newest to the oldest transport, thereby, the currently used transport is always in the beginning of the
-     * list.
-     *
-     * @return The list of all used transports for the video transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public List<String> getTransports() {
         return transports;
     }
@@ -219,11 +196,7 @@ public class MediaStreamVideoStatistics {
                 "  losses: " + losses + "%,\n" +
                 "  width: " + width + "px,\n" +
                 "  height: " + height +  "px,\n" +
-                "  rate: " + rate + "fps,\n" +
-                "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
-                "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
-                "  totalFreezesDuration: " + (totalFreezesDuration / 1000.0) + "s,\n" +
-                "  transports: " + transports + "\n" +
+                "  rate: " + rate + "fps\n" +
                 "}";
     }
 

@@ -37,8 +37,6 @@ import java.util.concurrent.atomic.AtomicReference;
 @MainThread
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
 
-    private static final String LOGGER_TAG = "MindSDK";
-
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final ConferenceSession session;
 
@@ -46,7 +44,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private String localSdp;
     private String remoteSdp;
     private int pendingNegotiations;
-    private Long failureTimestamp;
     private Future<?> httpPost;
     private DataChannel dataChannel;
     private boolean dataChannelOpened;
@@ -78,9 +75,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     void open() {
         Consumer<Throwable> onFailed = (exception) -> {
             abort();
-            if (failureTimestamp == null) {
-                failureTimestamp = System.currentTimeMillis();
-            }
             onFailed(exception);
         };
         try {
@@ -93,10 +87,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
                                 switch (connectionState) {
-                                    // TODO: We should ignore "connected" which was faired after "disconnected" (i.e. without "failed" or "new")
-                                    case CONNECTED:
-                                        failureTimestamp = null;
-                                        break;
                                     case FAILED:
                                         onFailed.accept(new RuntimeException("Connection failed"));
                                         break;
@@ -368,7 +358,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             statisticsUpdatingFuture.cancel(false);
             statisticsUpdatingFuture = null;
         }
-        failureTimestamp = null;
         primaryPublication.setAudioBuffer(null);
         primaryPublication.setVideoBuffer(null);
         if (primaryPublication.getStream() != null) {
@@ -595,15 +584,15 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         Map<String, Long> newStatistics = new HashMap<>();
         if (oldStatistics == null) {
             if (primaryPublication.getStream() != null) {
-                primaryPublication.getStream().updateStatistics(null, transports, failureTimestamp);
+                primaryPublication.getStream().updateStatistics(null, transports);
             }
             if (secondaryPublication.getStream() != null) {
-                secondaryPublication.getStream().updateStatistics(null, transports, failureTimestamp);
+                secondaryPublication.getStream().updateStatistics(null, transports);
             }
             for (WebRtcSubscription subscription : subscriptions) {
                 if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
                     MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                    stream.updateStatistics(null, transports, failureTimestamp);
+                    stream.updateStatistics(null, transports);
                 }
             }
             oldStatistics = newStatistics;
@@ -649,15 +638,15 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         }
                     }
                     if (primaryPublication.getStream() != null) {
-                        primaryPublication.getStream().updateStatistics(report, transports, failureTimestamp);
+                        primaryPublication.getStream().updateStatistics(report, transports);
                     }
                     if (secondaryPublication.getStream() != null) {
-                        secondaryPublication.getStream().updateStatistics(report, transports, failureTimestamp);
+                        secondaryPublication.getStream().updateStatistics(report, transports);
                     }
                     for (WebRtcSubscription subscription : subscriptions) {
                         if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
                             MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                            stream.updateStatistics(report, transports, failureTimestamp);
+                            stream.updateStatistics(report, transports);
                         }
                     }
                     oldStatistics = newStatistics;

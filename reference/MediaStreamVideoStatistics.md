@@ -1,11 +1,11 @@
 # `class` MediaStreamVideoStatistics
 
 MediaStreamVideoStatistics class is used for representing video statistics of a [media stream](MediaStream.md). The
-statistics consists of instant and cumulative measures of the network connection which is currently used for
-transmitting the video. If no video is transmitted at the moment or if the media stream does not have a video (at all
-or yet), the values of the cumulative measures do not change and the values of the instant measures are reset to zeros,
-otherwise the values of all measures are updated about once a second. You can always get the latest video statistics
-for any media stream with a help of [getVideoStatistics](MediaStream.md#getvideostatistics) method:
+statistics consists of instant measures of the network connection which is currently used for transmitting the video.
+If no video is transmitted at the moment or if the media stream does not have a video at all or yet, the values of all
+measures are reset to zeros, otherwise the values of all measures are updated about once a second. You can always get
+the latest video statistics for any media stream with a help of [getVideoStatistics](MediaStream.md#getvideostatistics)
+method:
 
 ```java
 // We assume that microphone and camera have been already acquired
@@ -108,45 +108,3 @@ of video frames that have been successfully transmitted over the network connect
 **Returns:**
 
 &nbsp;&nbsp;&nbsp;&nbsp;The instant frame rate of the video transmission.
-
-## getTotalDuration()
-
-Returns the total duration of the video transmission. The total duration of the video transmission is a total number of
-milliseconds during which the video has been (or should have been) transmitted over the network connection. It also
-includes the [total duration of forced freezes during the video transmission](#gettotalfreezesduration).
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The total duration of the video transmission.
-
-## getTotalRecoveryDuration()
-
-Returns the total recovery duration of the video transmission. The total recovery duration of the video transmission is
-a number of milliseconds that have been spent on recovering the network connection which is used for transmitting the
-video.
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The total recovery duration of the video transmission.
-
-## getTotalFreezesDuration()
-
-Returns the total duration of forced freezes during the video transmission. The total duration of forced freezes during
-the video transmission is a total number of milliseconds during which the video should have been transmitted but could
-not because of network congestion or camera malfunction. It also includes the [total recovery duration of the video
-transmission](#gettotalrecoveryduration).
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The total duration of forced freezes during the video transmission.
-
-## getTransports()
-
-Returns the list of all used transports for the video transmission. A transport for the video transmission is a string
-which describes one of the network connections that have been used for transmitting the video over the network. The
-string includes a protocol and network addresses of the client and the server. The list is sorted from the newest to
-the oldest transport, thereby, the currently used transport is always in the beginning of the list.
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The list of all used transports for the video transmission.

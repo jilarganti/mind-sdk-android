@@ -8,11 +8,11 @@ import java.util.List;
 
 /**
  * MediaStreamAudioStatistics class is used for representing audio statistics of a {@link MediaStream media stream}.
- * The statistics consists of instant and cumulative measures of the network connection which is currently used for
- * transmitting the audio. If no audio is transmitted at the moment or if the media stream does not have an audio (at
- * all or yet), the values of the cumulative measures do not change and the values of the instant measures are reset to
- * zeros, otherwise the values of all measures are updated about once a second. You can always get the latest audio
- * statistics for any media stream with a help of {@link MediaStream#getAudioStatistics() getAudioStatistics} method:
+ * The statistics consists of instant measures of the network connection which is currently used for transmitting the
+ * audio. If no audio is transmitted at the moment or if the media stream does not have an audio at all or yet, the
+ * values of all measures are reset to zeros, otherwise the values of all measures are updated about once a second. You
+ * can always get the latest audio statistics for any media stream with a help of
+ * {@link MediaStream#getAudioStatistics() getAudioStatistics} method:
  *
  * <pre>
  * // We assume that microphone and camera have been already acquired
@@ -50,13 +50,9 @@ public class MediaStreamAudioStatistics {
     private final int level;
     private final int rate;
 
-    private final long totalDuration;
-    private final long totalRecoveryDuration;
-    private final long totalSilenceDuration;
-
     private final List<String> transports;
 
-    MediaStreamAudioStatistics(int rtt, double bitrate, double delay, double losses, int level, double rate, long totalDuration, long totalRecoveryDuration, long totalSilenceDuration, List<String> transports) {
+    MediaStreamAudioStatistics(int rtt, double bitrate, double delay, double losses, int level, double rate, List<String> transports) {
         this.timestamp = System.currentTimeMillis();
         this.rtt = rtt;
         this.bitrate = integerify(bitrate);
@@ -64,9 +60,6 @@ public class MediaStreamAudioStatistics {
         this.losses = integerify(losses);
         this.level = level;
         this.rate = integerify(rate);
-        this.totalDuration = totalDuration;
-        this.totalRecoveryDuration = totalRecoveryDuration;
-        this.totalSilenceDuration = totalSilenceDuration;
         this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
     }
 
@@ -151,49 +144,33 @@ public class MediaStreamAudioStatistics {
     }
 
     /**
-     * Returns the total duration of the audio transmission. The total duration of the audio transmission is a total
-     * number of milliseconds during which the audio has been (or should have been) transmitted over the network
-     * connection. It also includes the {@link MediaStreamAudioStatistics#getTotalSilenceDuration() total duration of
-     * forced silence during the audio transmission}.
-     *
-     * @return The total duration of the audio transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalDuration() {
-        return totalDuration;
+        return 0;
     }
 
     /**
-     * Returns the total recovery duration of the audio transmission. The total recovery duration of the audio
-     * transmission is a number of milliseconds that have been spent on recovering the network connection which is used
-     * for transmitting the audio.
-     *
-     * @return The total recovery duration of the audio transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalRecoveryDuration() {
-        return totalRecoveryDuration;
+        return 0;
     }
 
     /**
-     * Returns the total duration of forced silence during the audio transmission. The total duration of forced silence
-     * during the audio transmission is a total number of milliseconds during which the audio should have been
-     * transmitted but could not because of network congestion or microphone malfunction. It also includes the {@link
-     * MediaStreamAudioStatistics#getTotalRecoveryDuration() total recovery duration of the audio transmission}.
-     *
-     * @return The total duration of forced silence during the audio transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public long getTotalSilenceDuration() {
-        return totalSilenceDuration;
+        return 0;
     }
 
     /**
-     * Returns the list of all used transports for the audio transmission. A transport for the audio transmission is a
-     * string which describes one of the network connections that have been used for transmitting the audio over the
-     * network. The string includes a protocol and network addresses of the client and the server. The list is sorted
-     * from the newest to the oldest transport, thereby, the currently used transport is always in the beginning of the
-     * list.
-     *
-     * @return The list of all used transports for the audio transmission.
+     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
      */
+    @Deprecated
     public List<String> getTransports() {
         return transports;
     }
@@ -207,11 +184,7 @@ public class MediaStreamAudioStatistics {
                 "  delay: " + delay + "ms,\n" +
                 "  losses: " + losses + "%,\n" +
                 "  level: " + level + "%,\n" +
-                "  rate: " + rate + "sps,\n" +
-                "  totalDuration: " + (totalDuration / 1000)+ "s,\n" +
-                "  totalRecoveryDuration: " + (totalRecoveryDuration / 1000.0) + "s,\n" +
-                "  totalSilenceDuration: " + (totalSilenceDuration / 1000.0) + "s,\n" +
-                "  transports: " + transports + "\n" +
+                "  rate: " + rate + "sps\n" +
                 "}";
     }
 
