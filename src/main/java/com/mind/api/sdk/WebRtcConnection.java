@@ -33,6 +33,7 @@ import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 @MainThread
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
@@ -55,7 +56,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private Map<String, Long> oldStatistics;
     private final LinkedList<String> transports;
 
-    private final List<WebRtcSubscription> subscriptions = new ArrayList<>();
+    private List<WebRtcSubscription> subscriptions = new ArrayList<>();
 
     WebRtcConnection(ConferenceSession session) {
         this.session = session;
@@ -557,6 +558,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 subscription.setAudioTransceiver(null);
                 subscription.setVideoTransceiver(null);
             }
+            subscriptions = subscriptions.stream().filter(subscription -> subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null).collect(Collectors.toList());
         }
         if (httpPost != null) {
             httpPost.cancel(true);
