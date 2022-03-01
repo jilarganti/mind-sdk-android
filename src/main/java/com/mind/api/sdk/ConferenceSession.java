@@ -504,6 +504,7 @@ class ConferenceSession {
             Participant participant = conference.getParticipantById(location.substring("/participants/".length()));
             if (participant != null) {
                 conference.removeParticipant(participant);
+                participant.destroy();
             }
         }
     }
