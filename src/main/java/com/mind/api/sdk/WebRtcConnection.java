@@ -532,7 +532,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     }
 
     private void abort() {
-        negotiationFuture = null;
+        if (negotiationFuture != null) {
+            negotiationFuture.cancel(false);
+            negotiationFuture = null;
+        }
         negotiations = 0;
         if (dataChannel != null) {
             if (destroyed) {
