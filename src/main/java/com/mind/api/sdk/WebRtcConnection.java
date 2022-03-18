@@ -59,11 +59,14 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private List<WebRtcSubscription> subscriptions = new ArrayList<>();
 
+    private AccidentRegistry accidentRegistry;
+
     WebRtcConnection(ConferenceSession session) {
         this.session = session;
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();
         this.transports = new LinkedList<>();
+        this.accidentRegistry = new AccidentRegistry();
     }
 
     void onOpened() {}
@@ -655,7 +658,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
                             MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
                             stream.updateStatistics(report, transports);
+                            if (report != null) {
+                                if (subscription.getAudioConsumer() != null && stream.getAudioStatistics().getRate() < 40_000) {
+                                    accidentRegistry.registerAccident(subscription.getAudioConsumer().getLabel().replace(':', '#') + "#audio");
+                                }
+                                if (subscription.getVideoConsumer() != null && stream.getVideoStatistics().getRate() < 1) {
+                                    accidentRegistry.registerAccident(subscription.getVideoConsumer().getLabel().replace(':', '#') + "#video");
+                                }
+                            }
                         }
+                    }
+                    if (dataChannel != null) {
+                        accidentRegistry.report(dataChannel);
                     }
                     oldStatistics = newStatistics;
                 }
