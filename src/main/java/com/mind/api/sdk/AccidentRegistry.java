@@ -12,21 +12,32 @@ import java.util.Map;
 
 class AccidentRegistry {
 
+    private final Map<String, Long> mtids = new HashMap<>();
     private final Map<String, Accident> accidents = new HashMap<>();
     private final List<Accident> endedAccidents = new LinkedList<>();
 
     AccidentRegistry() {}
 
+    void addMtid(String mtid) {
+        mtids.put(mtid, System.currentTimeMillis());
+    }
+
+    void removeMtid(String mtid) {
+        mtids.remove(mtid);
+    }
+
     void registerAccident(String mtid) {
-        Accident accident = accidents.get(mtid);
-        if (accident != null) {
-            if (accident.prolong()) {
-                return;
-            } else {
-                endedAccidents.add(accident);
+        if (mtids.containsKey(mtid) && System.currentTimeMillis() - mtids.get(mtid) > 3000) {
+            Accident accident = accidents.get(mtid);
+            if (accident != null) {
+                if (accident.prolong()) {
+                    return;
+                } else {
+                    endedAccidents.add(accident);
+                }
             }
+            accidents.put(mtid, new Accident(mtid));
         }
-        accidents.put(mtid, new Accident(mtid));
     }
 
     void report(DataChannel dataChannel) {
