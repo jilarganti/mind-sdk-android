@@ -14,7 +14,7 @@ class AccidentRegistry {
 
     private final Map<String, Long> mtids = new HashMap<>();
     private final Map<String, Accident> accidents = new HashMap<>();
-    private final List<Accident> endedAccidents = new LinkedList<>();
+    private final List<String> messages = new LinkedList<>();
 
     AccidentRegistry() {}
 
@@ -33,7 +33,7 @@ class AccidentRegistry {
                 if (accident.prolong()) {
                     return;
                 } else {
-                    endedAccidents.add(accident);
+                    messages.add(accident.toString());
                 }
             }
             accidents.put(mtid, new Accident(mtid));
@@ -44,14 +44,14 @@ class AccidentRegistry {
         for (Iterator<Map.Entry<String, Accident>> iterator = accidents.entrySet().iterator(); iterator.hasNext();) {
             Accident accident = iterator.next().getValue();
             if (accident.isEnded()) {
-                endedAccidents.add(accident);
+                messages.add(accident.toString());
                 iterator.remove();
             }
         }
-        for (Accident accident : endedAccidents) {
-            dataChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(accident.toString().getBytes(StandardCharsets.UTF_8)), false));
+        for (String message : messages) {
+            dataChannel.send(new DataChannel.Buffer(ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8)), false));
         }
-        endedAccidents.clear();
+        messages.clear();
     }
 
 }
