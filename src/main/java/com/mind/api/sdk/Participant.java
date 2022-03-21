@@ -56,8 +56,8 @@ public class Participant {
         this.priority = priority;
         this.role = role;
         this.layout = layout;
-        this.mediaStream = new MediaStream(id + ":primary", audio ? session.getWebRtcConnection() : null, video ? session.getWebRtcConnection() : null);
-        this.secondaryMediaStream = new MediaStream(id + ":secondary", secondaryAudio ? session.getWebRtcConnection() : null, secondaryVideo ? session.getWebRtcConnection() : null);
+        this.mediaStream = new MediaStream(id + "#primary", audio ? session.getWebRtcConnection() : null, video ? session.getWebRtcConnection() : null);
+        this.secondaryMediaStream = new MediaStream(id + "#secondary", secondaryAudio ? session.getWebRtcConnection() : null, secondaryVideo ? session.getWebRtcConnection() : null);
     }
 
     /**
