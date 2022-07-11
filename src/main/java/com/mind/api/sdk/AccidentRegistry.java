@@ -20,12 +20,10 @@ class AccidentRegistry {
 
     void addMtid(String mtid) {
         mtids.put(mtid, System.currentTimeMillis());
-        messages.add("1:" + mtid + ":" + System.currentTimeMillis() + ":started");
     }
 
     void removeMtid(String mtid) {
         mtids.remove(mtid);
-        messages.add("1:" + mtid + ":" + System.currentTimeMillis() + ":stopped");
     }
 
     void registerAccident(String mtid) {
