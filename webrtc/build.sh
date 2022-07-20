@@ -2,8 +2,8 @@
 
 set -e
 
-if [ "$(lsb_release -sci)" != $'Debian\nbuster' ]; then
-    echo "WebRTC library can be built on Debian Buster only" 1>&2
+if [ "$(lsb_release -sci)" != $'Debian\nbullseye' ]; then
+    echo "WebRTC library can be built on Debian Bullseye only" 1>&2
     exit 1
 fi
 
@@ -15,7 +15,7 @@ export PATH="$PWD/build/depot_tools:$PATH"
 cd build/webrtc_android
 fetch --nohooks webrtc_android
 cd src
-git checkout branch-heads/4664 # Which corresponds to Chromium 96 <https://chromiumdash.appspot.com/branches>
+git checkout branch-heads/5060 # Which corresponds to Chromium 103 <https://chromiumdash.appspot.com/branches>
 gclient sync -D
 ./build/install-build-deps-android.sh
 # Disable `telephone-event/*` audio payloads.
