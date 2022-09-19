@@ -672,7 +672,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             }
                         }
                     }
-                    if (dataChannel != null) {
+                    if (dataChannelOpened) {
                         accidentRegistry.report(dataChannel);
                     }
                     oldStatistics = newStatistics;
