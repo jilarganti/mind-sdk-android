@@ -4,7 +4,7 @@ plugins {
     id 'com.android.library' version '7.2.0'
     id 'maven-publish'
     id 'signing'
-    id "net.researchgate.release" version "3.0.0"
+    id "net.researchgate.release" version "3.0.2"
     id "org.ajoberstar.grgit" version "5.0.0"
 }
 
