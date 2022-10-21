@@ -7,20 +7,8 @@ package com.mind.api.sdk;
  * or presentation. If none of {@link ParticipantRole#PRESENTER presenters} or {@link ParticipantRole#MODERATOR
  * moderators} is streaming its secondary video, then the conference considered to be in the conversion mode, if at
  * least one of {@link ParticipantRole#PRESENTER presenters} or {@link ParticipantRole#MODERATOR moderators} is
- * streaming its secondary video, then the conference considered to be in the presentation mode.
- * <p>
- * The recording layout is set during conference creation and cannot be changed afterwards. The layout of conference
- * media stream for the local participant can be changed with {@link Me#setLayout(ConferenceLayout) setLayout} method
- * of {@link Me} class. If the local participant is a {@link ParticipantRole#MODERATOR moderator} than you also can
- * change the layout of conference media stream for any remote participants with {@link
- * Participant#setLayout(ConferenceLayout) setLayout} method of {@link Participant} class.
- *
- * <pre>
- * Video conferenceVideo = findViewById(R.id.conferenceVideo);
- * conferenceVideo.setMediaStream(conference.getMediaStream());
- * // Make the `conferenceVideo` play the conference media stream in SELECTOR layout
- * me.setLayout(ConferenceLayout.SELECTOR)
- * </pre>
+ * streaming its secondary video, then the conference considered to be in the presentation mode. The conference layout
+ * is set during conference creation and cannot be changed afterwards.
  */
 public enum ConferenceLayout {
 

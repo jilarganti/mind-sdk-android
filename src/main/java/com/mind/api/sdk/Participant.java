@@ -1,5 +1,6 @@
 package com.mind.api.sdk;
 
+import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.json.JSONException;
@@ -166,28 +167,20 @@ public class Participant {
     }
 
     /**
-     * Returns the current {@link ConferenceLayout layout} of the remote participant. The layout determines arrangement
-     * of videos in {@link Conference#getMediaStream() conference media stream} which the participant receives.
-     *
-     * @return The current layout of the remote participant.
+     * @deprecated
      */
+    @Deprecated
     public ConferenceLayout getLayout() {
+        Log.w("MindSDK", getClass().getSimpleName() + ".getLayout() is deprecated and will be removed in the Mind Android SDK 5.0.0");
         return layout;
     }
 
     /**
-     * Changes the {@link ConferenceLayout layout} of the remote participant. The layout determines arrangement of
-     * videos in {@link Conference#getMediaStream() conference media stream} which the participant receives. The layout
-     * changing is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes
-     * (on the main thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
-     * The operation can succeed only if the {@link Me local participant} plays a role of a {@link
-     * ParticipantRole#MODERATOR moderator}.
-     *
-     * @param layout The new layout for the remote participant.
-     *
-     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     * @deprecated
      */
+    @Deprecated
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
+        Log.w("MindSDK", getClass().getSimpleName() + ".setLayout(layout) is deprecated and will be removed in the Mind Android SDK 5.0.0");
         try {
             JSONObject requestDTO = new JSONObject().put("layout", layout);
             return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {

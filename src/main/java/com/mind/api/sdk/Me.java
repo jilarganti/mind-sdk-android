@@ -140,27 +140,19 @@ public class Me extends Participant {
     }
 
     /**
-     * Returns the current {@link ConferenceLayout layout} of the local participant. The layout determines arrangement
-     * of videos in {@link Conference#getMediaStream() conference media stream} which the participant receives.
-     *
-     * @return The current layout of the local participant.
+     * @deprecated
      */
     @Override
+    @Deprecated
     public ConferenceLayout getLayout() {
         return super.getLayout();
     }
 
     /**
-     * Changes the {@link ConferenceLayout layout} of the local participant. The layout determines arrangement of
-     * videos in {@link Conference#getMediaStream() conference media stream} which the participant receives. The layout
-     * changing is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that completes
-     * (on the main thread) with either no value (if the operation succeeds) or an exception (if the operation fails).
-     *
-     * @param layout The new layout for the local participant.
-     *
-     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     * @deprecated
      */
     @Override
+    @Deprecated
     public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
         return super.setLayout(layout);
     }

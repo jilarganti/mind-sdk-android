@@ -108,15 +108,10 @@ public interface ConferenceListener {
     }
 
     /**
-     * This method is called when the layout of a remote participant is changed by the server part of your application
-     * or by one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator} or by the
-     * participant himself.
-     *
-     * @param participant The remote participant whose layout was changed.
+     * @deprecated
      */
-    default void onParticipantLayoutChanged(Participant participant) {
-        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " layout changed: " + participant.getLayout());
-    }
+    @Deprecated
+    default void onParticipantLayoutChanged(Participant participant) {}
 
     /**
      * This method is called when a remote participant starts or stops streaming his primary audio or/and video.
@@ -178,14 +173,10 @@ public interface ConferenceListener {
     }
 
     /**
-     * This method is called when the layout of the local participant is changed by either the server part of your
-     * application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
-     *
-     * @param me The local participant whose layout was changed.
+     * @deprecated
      */
-    default void onMeLayoutChanged(Me me) {
-        Log.i(LOGGER_TAG, "Me " + me.getId() + " layout changed: " + me.getLayout());
-    }
+    @Deprecated
+    default void onMeLayoutChanged(Me me) {}
 
     /**
      * This method is called when the local participant receives a message from the server part of your application.

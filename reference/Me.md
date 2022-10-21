@@ -112,30 +112,6 @@ exception (if the operation fails). The operation can succeed only if the [local
 
 &nbsp;&nbsp;&nbsp;&nbsp;The completable future that completes (on the main thread) with either no value or an exception.
 
-## getLayout()
-
-Returns the current [layout](ConferenceLayout.md) of the local participant. The layout determines arrangement of videos
-in [conference media stream](Conference.md#getmediastream) which the participant receives.
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The current layout of the local participant.
-
-## setLayout(layout)
-
-Changes the [layout](ConferenceLayout.md) of the local participant. The layout determines arrangement of videos in
-[conference media stream](Conference.md#getmediastream) which the participant receives. The layout changing is an
-asynchronous operation, that's why this method returns a `CompletableFuture` that completes (on the main thread) with
-either no value (if the operation succeeds) or an exception (if the operation fails).
-
-**Parameters:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;layout – The new layout for the local participant.
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The completable future that completes (on the main thread) with either no value or an exception.
-
 ## isStreamingAudio()
 
 Checks whether the local participant is streaming primary audio (i.e. audio taken from his microphone). If both this

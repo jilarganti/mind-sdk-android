@@ -46,7 +46,7 @@ public class Conference {
                 participants.add(participant);
             }
         }
-        return new Conference(session, dto.getString("id"), dto.getString("name"), dto.getJSONObject("recording").getBoolean("started"), me, participants);
+        return new Conference(session, dto.getString("id"), dto.getString("name"), ConferenceLayout.fromString(dto.getString("layout")), dto.getJSONObject("recording").getBoolean("started"), me, participants);
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
@@ -54,16 +54,18 @@ public class Conference {
 
     private final String id;
     private String name;
+    private ConferenceLayout layout;
     private boolean recordingStarted;
     private final Me me;
     private final List<Participant> participants;
     private final MediaStream mediaStream;
     private final Map<String, Participant> index;
 
-    private Conference(ConferenceSession session, String id, String name, boolean recordingStarted, Me me, List<Participant> participants) {
+    private Conference(ConferenceSession session, String id, String name, ConferenceLayout layout, boolean recordingStarted, Me me, List<Participant> participants) {
         this.session = session;
         this.id = id;
         this.name = name;
+        this.layout = layout;
         this.recordingStarted = recordingStarted;
         this.me = me;
         this.participants = participants;
@@ -114,6 +116,17 @@ public class Conference {
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
         }
+    }
+
+    /**
+     * Returns the current {@link ConferenceLayout layout} of the conference. The layout determines arrangement of
+     * videos in {@link Conference#getMediaStream() conference media stream} which the participants receive, and {@link
+     * Conference#getRecordingURL() recording}.
+     *
+     * @return The current layout of the conference.
+     */
+    public ConferenceLayout getLayout() {
+        return this.layout;
     }
 
     /**
@@ -194,10 +207,10 @@ public class Conference {
     }
 
     /**
-     * Returns the {@link MediaStream media stream} of the conference. The returned media stream stream is a mix of all
-     * audios and videos (excluding only audio of the local participant) that participants are streaming at the moment.
-     * The videos in the media stream are arranged using {@link Me#getLayout() current layout} of the
-     * {@link Me local participant}. You can get and play the media stream of the conference at any time.
+     * Returns the {@link MediaStream media stream} of the conference. The returned media stream is a mix of all audios
+     * and videos (excluding only audio of the local participant) that participants are streaming at the moment. The
+     * videos in the media stream are arranged using {@link Conference#getLayout() current layout} of the conference.
+     * You can get and play the media stream of the conference at any time.
      *
      * @return The media steam of the conference.
      */
