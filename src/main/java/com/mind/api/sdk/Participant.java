@@ -33,14 +33,14 @@ import java.util.Objects;
 @MainThread
 public class Participant {
 
-    static Participant fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
+    static Participant fromDTO(Session session, JSONObject dto) throws JSONException {
         JSONObject media = dto.getJSONObject("media");
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
         return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
-    final ConferenceSession session;
+    final Session session;
 
     private final String id;
     String name;
@@ -50,7 +50,7 @@ public class Participant {
     private final MediaStream mediaStream;
     private final MediaStream secondaryMediaStream;
 
-    Participant(ConferenceSession session, String id, String name, Double priority, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
+    Participant(Session session, String id, String name, Double priority, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.session = session;
         this.id = id;
         this.name = name;

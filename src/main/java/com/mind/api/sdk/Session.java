@@ -30,7 +30,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-class ConferenceSession {
+class Session {
 
     private static final String LOGGER_TAG = "MindSDK";
     private static final int HTTP_CONNECTION_TIMEOUT_SECONDS = 10;
@@ -54,7 +54,7 @@ class ConferenceSession {
     private final List<String> notifications;
 
     @MainThread
-    ConferenceSession(String uri, String token, ConferenceListener listener) {
+    Session(String uri, String token, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
@@ -105,7 +105,7 @@ class ConferenceSession {
                 newHttpGet("/?detailed=true").thenAccept((responseDTO) -> {
                     try {
                         if (conference == null) {
-                            conference = Conference.fromDTO(ConferenceSession.this, responseDTO);
+                            conference = Conference.fromDTO(Session.this, responseDTO);
                             result.complete(conference);
                         } else {
                             updateEntireModel(responseDTO);

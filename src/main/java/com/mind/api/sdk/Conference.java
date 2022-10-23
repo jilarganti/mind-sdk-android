@@ -35,7 +35,7 @@ import java.util.Objects;
 @MainThread
 public class Conference {
 
-    static Conference fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
+    static Conference fromDTO(Session session, JSONObject dto) throws JSONException {
         JSONArray participantDTOs = dto.getJSONArray("participants");
         Me me = Me.fromDTO(session, participantDTOs.getJSONObject(0));
         List<Participant> participants = new ArrayList<>();
@@ -50,7 +50,7 @@ public class Conference {
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceSession session;
+    private final Session session;
 
     private final String id;
     private String name;
@@ -61,7 +61,7 @@ public class Conference {
     private final MediaStream mediaStream;
     private final Map<String, Participant> index;
 
-    private Conference(ConferenceSession session, String id, String name, ConferenceLayout layout, boolean recordingStarted, Me me, List<Participant> participants) {
+    private Conference(Session session, String id, String name, ConferenceLayout layout, boolean recordingStarted, Me me, List<Participant> participants) {
         this.session = session;
         this.id = id;
         this.name = name;

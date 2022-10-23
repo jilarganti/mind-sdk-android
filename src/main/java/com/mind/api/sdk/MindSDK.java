@@ -49,7 +49,7 @@ import java.util.Map;
 @MainThread
 public class MindSDK {
 
-    private static final Map<Conference, ConferenceSession> sessions = new HashMap<>();
+    private static final Map<Conference, Session> sessions = new HashMap<>();
 
     private static Application application;
     private static AudioDeviceModule audioDeviceModule;
@@ -159,7 +159,7 @@ public class MindSDK {
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
-        ConferenceSession session = new ConferenceSession(uri, token, listener != null ? listener : new ConferenceListener(){});
+        Session session = new Session(uri, token, listener != null ? listener : new ConferenceListener(){});
         return session.open().thenApply(conference -> {
             sessions.put(conference, session);
             return conference;
@@ -174,7 +174,7 @@ public class MindSDK {
      * @param conference The conference which we are leaving.
      */
     public static void exit(Conference conference) {
-        ConferenceSession session = sessions.remove(conference);
+        Session session = sessions.remove(conference);
         if (session != null) {
             session.close();
         }

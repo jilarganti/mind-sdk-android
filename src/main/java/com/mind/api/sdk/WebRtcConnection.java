@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
-    private final ConferenceSession session;
+    private final Session session;
 
     private PeerConnection pc; // Thread-Safety: accessed on the background thread and on the main thread
     private String localSdp;
@@ -61,7 +61,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private AccidentRegistry accidentRegistry;
 
-    WebRtcConnection(ConferenceSession session) {
+    WebRtcConnection(Session session) {
         this.session = session;
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();

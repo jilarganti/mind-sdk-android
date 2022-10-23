@@ -41,11 +41,11 @@ import java.util.Objects;
 @MainThread
 public class Me extends Participant {
 
-    static Me fromDTO(ConferenceSession session, JSONObject dto) throws JSONException {
+    static Me fromDTO(Session session, JSONObject dto) throws JSONException {
         return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
     }
 
-    private Me(ConferenceSession session, String id, String name, double priority, ParticipantRole role, ConferenceLayout layout) {
+    private Me(Session session, String id, String name, double priority, ParticipantRole role, ConferenceLayout layout) {
         super(session, id, name, priority, role, layout, false, false, false, false);
     }
 
