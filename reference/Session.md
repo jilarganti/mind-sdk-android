@@ -1,0 +1,26 @@
+# `class` Session
+
+Session class is used for representing a participation session of the [local participant](Me.md). You can get a
+representation of the participation session only as a result of [joining](MindSDK.md#static-join2uri-token-listener) a
+conference on behalf of one of the participants. It stays valid till you leave the conference in one of three ways:
+[exit the conference at your own will](MindSDK.md#static-exit2session), [being expelled from the
+conference](SessionListener.md#onmeexpelledme) or [witness the end of the
+conference](SessionListener.md#onconferenceendedconference). Session class contains only method for getting the
+[conference](Session.md#getconference):
+
+```java
+String conferenceURI = "https://api.mind.com/<APPLICATION_ID>/<CONFERENCE_ID>";
+String participantToken = "<PARTICIPANT_TOKEN>";
+SessionListener sessionListener = new SessionListener() {};
+MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
+    Conference conference = session.getConference();
+});
+```
+
+## getConference()
+
+Returns the [conference](Conference.md).
+
+**Returns:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;The conference.

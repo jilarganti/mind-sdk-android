@@ -30,7 +30,25 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-class Session {
+/**
+ * Session class is used for representing a participation session of the {@link Me local participant}. You can get a
+ * representation of the participation session only as a result of {@link MindSDK#join2(String, String, SessionListener)
+ * joining} a conference on behalf of one of the participants. It stays valid till you leave the conference in one of
+ * three ways: {@link MindSDK#exit2(Session) exit the conference at your own will}, {@link
+ * SessionListener#onMeExpelled(Me) being expelled from the conference} or {@link
+ * SessionListener#onConferenceEnded(Conference) witness the end of the conference}. Session class contains only method
+ * for getting the {@link #getConference() conference}:
+ *
+ * <pre>
+ * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
+ * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
+ * SessionListener sessionListener = new SessionListener();
+ * MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
+ *     Conference conference = session.getConference();
+ * });
+ * </pre>
+ */
+public class Session {
 
     private static final String LOGGER_TAG = "MindSDK";
     private static final int HTTP_CONNECTION_TIMEOUT_SECONDS = 10;
@@ -60,6 +78,16 @@ class Session {
         this.listener = listener;
         this.destroyed = true;
         this.notifications = new LinkedList<>();
+    }
+
+    /**
+     * Returns the {@link Conference conference}.
+     *
+     * @return The conference.
+     */
+    @MainThread
+    public Conference getConference() {
+        return conference;
     }
 
     @MainThread
@@ -494,11 +522,11 @@ class Session {
     private void deleteModelItem(String location) {
         if (location.equals("/")) {
             Conference conference = this.conference;
-            MindSDK.exit(conference);
+            MindSDK.exit2(this);
             fireOnConferenceEnded(conference);
         } else if (location.startsWith("/participants/me")) { // FIXME: We have to use `me` alias here because we can be expelled from the conference before joining is completed (i.e. before the actual ID of `me` is known)
             Conference conference = this.conference;
-            MindSDK.exit(conference);
+            MindSDK.exit2(this);
             fireOnMeExpelled(conference.getMe());
         } else if (location.startsWith("/participants/")) {
             Participant participant = conference.getParticipantById(location.substring("/participants/".length()));

@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import android.app.Application;
+import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.DataChannel;
@@ -27,8 +28,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join(String,
- * String, ConferenceListener) joining} and {@link MindSDK#exit(Conference)} leaving} conferences, for getting {@link
+ * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
+ * String, SessionListener) joining} and {@link MindSDK#exit2(Session) leaving} conferences, for getting {@link
  * MindSDK#getCamera() camera} and {@link MindSDK#getMicrophone() microphone}, and for {@link
  * MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier) creating local media streams}. But
  * before you can do all this, the SDK should be initialized:
@@ -49,6 +50,10 @@ import java.util.Map;
 @MainThread
 public class MindSDK {
 
+    /**
+     * @deprecated This map should be removed in the Mind Android SDK 5.0.0
+     */
+    @Deprecated
     private static final Map<Conference, Session> sessions = new HashMap<>();
 
     private static Application application;
@@ -143,19 +148,128 @@ public class MindSDK {
     }
 
     /**
-     * Joins the conference on behalf of the participant with the specified token. The third argument is a listener
-     * which will be notified about all the changes in the conference. The joining is an asynchronous operation, that's
-     * why this method returns a {@link CompletableFuture} that completes (on the main thread) with either a {@link
-     * Conference} (if the operation succeeded) or an exception (if the operation failed).
+     * Establishes a participation session (aka joins the conference) on behalf of the participant with the specified
+     * token. The third argument is a listener which will be notified about all the changes in the conference. The
+     * establishment is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that
+     * completes (on the main thread) with either a {@link Session participation session} (if the operation succeeded)
+     * or an exception (if the operation failed).
      *
      * @param uri The URI of the conference.
      * @param token The token of the participant on behalf of whom we are joining the conference.
      * @param listener The listener that should notifications about all the changes in the conference.
      *
-     * @return The completable future that completes (on the main thread) with either a {@link Conference} or an
+     * @return The completable future that completes (on the main thread) with either a participation session or an
      *         exception.
      */
+    public static CompletableFuture<Session> join2(String uri, String token, SessionListener listener) {
+        if (listener == null) {
+            listener = new SessionListener(){};
+        }
+        SessionListener sessionListener = listener;
+        ConferenceListener conferenceListener = new ConferenceListener() {
+
+            @Override
+            public void onConferenceNameChanged(Conference conference) {
+                sessionListener.onConferenceNameChanged(conference);
+            }
+
+            @Override
+            public void onConferenceRecordingStarted(Conference conference) {
+                sessionListener.onConferenceRecordingStarted(conference);
+            }
+
+            @Override
+            public void onConferenceRecordingStopped(Conference conference) {
+                sessionListener.onConferenceRecordingStopped(conference);
+            }
+
+            @Override
+            public void onConferenceEnded(Conference conference) {
+                sessionListener.onConferenceEnded(conference);
+            }
+
+            @Override
+            public void onParticipantJoined(Participant participant) {
+                sessionListener.onParticipantJoined(participant);
+            }
+
+            @Override
+            public void onParticipantExited(Participant participant) {
+                sessionListener.onParticipantExited(participant);
+            }
+
+            @Override
+            public void onParticipantNameChanged(Participant participant) {
+                sessionListener.onParticipantNameChanged(participant);
+            }
+
+            @Override
+            public void onParticipantPriorityChanged(Participant participant) {
+                sessionListener.onParticipantPriorityChanged(participant);
+            }
+
+            @Override
+            public void onParticipantRoleChanged(Participant participant) {
+                sessionListener.onParticipantRoleChanged(participant);
+            }
+
+            @Override
+            public void onParticipantMediaChanged(Participant participant) {
+                sessionListener.onParticipantMediaChanged(participant);
+            }
+
+            @Override
+            public void onParticipantSecondaryMediaChanged(Participant participant) {
+                sessionListener.onParticipantSecondaryMediaChanged(participant);
+            }
+
+            @Override
+            public void onMeExpelled(Me me) {
+                sessionListener.onMeExpelled(me);
+            }
+
+            @Override
+            public void onMeNameChanged(Me me) {
+                sessionListener.onMeNameChanged(me);
+            }
+
+            @Override
+            public void onMePriorityChanged(Me me) {
+                sessionListener.onMePriorityChanged(me);
+            }
+
+            @Override
+            public void onMeRoleChanged(Me me) {
+                sessionListener.onMeRoleChanged(me);
+            }
+
+            @Override
+            public void onMeReceivedMessageFromApplication(Me me, String message) {
+                sessionListener.onMeReceivedMessageFromApplication(me, message);
+            }
+
+            @Override
+            public void onMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
+                sessionListener.onMeReceivedMessageFromParticipant(me, message, participant);
+            }
+
+        };
+        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
+            throw new IllegalArgumentException("Conference URI is malformed");
+        }
+        Session session = new Session(uri, token, conferenceListener);
+        return session.open().thenApply(conference -> {
+            sessions.put(conference, session);
+            return session;
+        });
+    }
+
+    /**
+     * @deprecated Use {@link #join2(String, String, SessionListener)} instead.
+     */
+    @Deprecated
     public static CompletableFuture<Conference> join(String uri, String token, ConferenceListener listener) {
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".join(String, String, ConferenceListener) is deprecated and will be removed in the Mind Android SDK 5.0.0");
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
@@ -167,13 +281,25 @@ public class MindSDK {
     }
 
     /**
-     * Leaves the conference if it has been {@link MindSDK#join(String, String, ConferenceListener) joined}. The
-     * leaving is an idempotent synchronous operation. After the leaving the conference object itself and all other
-     * objects related to the conference aren't functional.
+     * Terminates an {@link MindSDK#join2(String, String, SessionListener) established participation session} (aka
+     * leaves the conference). The termination is an idempotent synchronous operation. The session object itself and
+     * all other objects related to the session are not functional after the leaving.
      *
-     * @param conference The conference which we are leaving.
+     * @param session The participation session which should be terminated.
      */
+    public static void exit2(Session session) {
+        if (session != null) {
+            sessions.remove(session.getConference());
+            session.close();
+        }
+    }
+
+    /**
+     * @deprecated Use {@link #exit2(Session)} instead.
+     */
+    @Deprecated
     public static void exit(Conference conference) {
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".exit(Conference) is deprecated and will be removed in the Mind Android SDK 5.0.0");
         Session session = sessions.remove(conference);
         if (session != null) {
             session.close();

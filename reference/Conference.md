@@ -1,21 +1,17 @@
 # `class` Conference
 
 Conference class is used for representing a conferences from point of view of the [local participant](Me.md). You can
-get a representation of the conference only after [joining](MindSDK.md#static-joinuri-token-listener) it on behalf of
-one of the participants. Conference class contains methods for getting and setting parameters of the conference, for
+get a representation of the conference with [getConference](Session.md#getconference) method of [Session](Session.md)
+class. Conference class contains methods for getting and setting parameters of the conference, for
 [starting](Conference.md#startrecording) and [stopping](Conference.md#stoprecording) conference recording, for getting
 [local](Conference.md#getme) and [remote](Conference.md#getparticipants) participants, and for getting [conference
-media stream](Conference.md#getmediastream)
+media stream](Conference.md#getmediastream):
 
 ```java
+Conference conference = session.getConference();
+MediaStream conferenceStream = conference.getMediaStream();
 Video conferenceVideo = findViewById(R.id.conferenceVideo);
-String conferenceURI = "https://api.mind.com/<APPLICATION_ID>/<CONFERENCE_ID>";
-String participantToken = "<PARTICIPANT_TOKEN>";
-ConferenceListener conferenceListener = new ConferenceListener();
-MindSDK.join(conferenceURI, participantToken, conferenceListener).thenAccept((me) -> {
-    MediaStream conferenceStream = conference.getMediaStream();
-    conferenceVideo.setMediaStream(conferenceStream);
-});
+conferenceVideo.setMediaStream(conferenceStream);
 ```
 
 ## getId()

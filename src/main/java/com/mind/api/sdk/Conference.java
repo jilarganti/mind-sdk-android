@@ -15,21 +15,17 @@ import java.util.Objects;
 
 /**
  * Conference class is used for representing a conferences from point of view of the {@link Me local participant}. You
- * can get a representation of the conference only after {@link MindSDK#join(String, String, ConferenceListener)
- * joining} it on behalf of one of the participants. Conference class contains methods for getting and setting
- * parameters of the conference, for {@link Conference#startRecording() starting} and {@link Conference#stopRecording()
- * stopping} conference recording, for getting {@link Conference#getMe() local} and {@link Conference#getParticipants()
- * remote} participants, and for getting {@link Conference#getMediaStream() conference media stream}:
+ * can get a representation of the conference with {@link Session#getConference() getConference} method of {@link
+ * Session} class. Conference class contains methods for getting and setting parameters of the conference, for {@link
+ * Conference#startRecording() starting} and {@link Conference#stopRecording() stopping} conference recording, for
+ * getting {@link Conference#getMe() local} and {@link Conference#getParticipants() remote} participants, and for
+ * getting {@link Conference#getMediaStream() conference media stream}:
  *
  * <pre>
+ * Conference conference = session.getConference();
+ * MediaStream conferenceStream = conference.getMediaStream();
  * Video conferenceVideo = findViewById(R.id.conferenceVideo);
- * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
- * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
- * ConferenceListener conferenceListener = new ConferenceListener();
- * MindSDK.join(conferenceURI, participantToken, conferenceListener).thenAccept((me) -> {
- *     MediaStream conferenceStream = conference.getMediaStream();
- *     conferenceVideo.setMediaStream(conferenceStream);
- * });
+ * conferenceVideo.setMediaStream(conferenceStream);
  * </pre>
  */
 @MainThread
@@ -254,6 +250,14 @@ public class Conference {
         }
         mediaStream.setAudioSupplier(null);
         mediaStream.setVideoSupplier(null);
+    }
+
+    /**
+     * @deprecated This method should be removed in the Mind Android SDK 5.0.0
+     */
+    @Deprecated
+    Session getSession() {
+        return session;
     }
 
 }

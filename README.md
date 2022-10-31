@@ -28,14 +28,16 @@ in SFU or MCU mode. The SFU mode assumes that primary and secondary media stream
 — each media stream separately, while in MCU mode audio and video of all participants are mixed inside Mind API
 (according to the desired layout) and received as a single media stream.
 
-Mind Android SDK allows Android-applications to participate in conferences on behalf of participants only. Any
-conference (which Android-application has joined) is represented with an object of
-[Conference](../4.16.0/reference/Conference.md) class, whereas a participant can be represented as an object of either
+Mind Android SDK allows Android-applications to [join](../4.16.0/reference/MindSDK.md#static-join2uri-token-listener)
+conferences on behalf of participants only. A successful joining attempt results in getting an object of
+[Session](../4.16.0/reference/Session.md) class, which represents a participation session. The conference (which
+Android-application is participating in) is represented with an object of
+[Conference](../4.16.0/reference/Conference.md) class, whereas participants can be represented as objects of either
 [Participant](../4.16.0/reference/Participant.md) or [Me](../4.16.0/reference/Me.md) class. The latter is used for
-representing participant on behalf of whom Android-application is participating in the conference (aka the local
+representing the participant on behalf of whom Android-application is participating in the conference (aka the local
 participant), the former — for all other participants (aka the remote participants). Messages are represented with
-standard [String](https://developer.android.com/../4.16.0/reference/java/lang/String) objects, whereas media streams
-are represented with instances of [MediaStream](../4.16.0/reference/MediaStream.md) class.
+standard [String](https://developer.android.com/reference/java/lang/String) objects, whereas media streams are
+represented with instances of [MediaStream](../4.16.0/reference/MediaStream.md) class.
 
 # Supported Devices
 
@@ -57,8 +59,9 @@ public class ConferenceActivity extends AppCompatActivity {
         MindSDK.initialize(getApplication());
         Microphone microphone = MindSDK.getMicrophone();
         Camera camera = MindSDK.getCamera();
-        ConferenceListener listener = new ConferenceListener();
-        MindSDK.join("<CONFERENCE_URI>", "<PARTICIPANT_TOKEN>", listener).thenAccept((conference) -> {
+        SessionListener listener = new SessionListener();
+        MindSDK.join2("<CONFERENCE_URI>", "<PARTICIPANT_TOKEN>", listener).thenAccept((session) -> {
+            Conference conference = session.getConterence();
             Video conferenceVideo = findViewById(R.id.conferenceVideo);
             MediaStream conferenceStream = conference.getMediaStream();
             conferenceVideo.setMediaStream(conferenceStream);
@@ -102,7 +105,6 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [Camera](../4.16.0/reference/Camera.md)
   * [Conference](../4.16.0/reference/Conference.md)
   * [ConferenceLayout](../4.16.0/reference/ConferenceLayout.md)
-  * [ConferenceListener](../4.16.0/reference/ConferenceListener.md)
   * [Me](../4.16.0/reference/Me.md)
   * [MediaStream](../4.16.0/reference/MediaStream.md)
   * [MediaStreamAudioStatistics](../4.16.0/reference/MediaStreamAudioStatistics.md)
@@ -113,3 +115,5 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [MindSDK](../4.16.0/reference/MindSDK.md)
   * [Participant](../4.16.0/reference/Participant.md)
   * [ParticipantRole](../4.16.0/reference/ParticipantRole.md)
+  * [Session](../4.16.0/reference/Session.md)
+  * [SessionListener](../4.16.0/reference/SessionListener.md)
