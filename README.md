@@ -61,7 +61,7 @@ public class ConferenceActivity extends AppCompatActivity {
         Camera camera = MindSDK.getCamera();
         SessionListener listener = new SessionListener();
         MindSDK.join2("<CONFERENCE_URI>", "<PARTICIPANT_TOKEN>", listener).thenAccept((session) -> {
-            Conference conference = session.getConterence();
+            Conference conference = session.getConference();
             Video conferenceVideo = findViewById(R.id.conferenceVideo);
             MediaStream conferenceStream = conference.getMediaStream();
             conferenceVideo.setMediaStream(conferenceStream);
