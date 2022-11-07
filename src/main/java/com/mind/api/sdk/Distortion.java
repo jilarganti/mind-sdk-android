@@ -1,14 +1,14 @@
 package com.mind.api.sdk;
 
-class Accident {
+class Distortion {
 
     private final String mtid;
     private final long timestamp;
     private int duration;
 
-    Accident(String mtid) {
+    Distortion(String mtid) {
         this.mtid = mtid;
-        this.timestamp = System.currentTimeMillis() - 1000; // An accident is always reported with one-second delay
+        this.timestamp = System.currentTimeMillis() - 1000; // A distortion is always reported with one-second delay
         this.duration = 1000;
     }
 

@@ -59,14 +59,14 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private List<WebRtcSubscription> subscriptions = new ArrayList<>();
 
-    private AccidentRegistry accidentRegistry;
+    private DistortionRegistry distortionRegistry;
 
     WebRtcConnection(Session session) {
         this.session = session;
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();
         this.transports = new LinkedList<>();
-        this.accidentRegistry = new AccidentRegistry();
+        this.distortionRegistry = new DistortionRegistry();
     }
 
     void onOpened() {}
@@ -485,7 +485,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (!destroyed) {
             WebRtcSubscription subscription = getSubscription(consumer);
             subscription.setAudioConsumer(consumer);
-            accidentRegistry.addMtid(consumer.getLabel() + "#audio");
+            distortionRegistry.addMtid(consumer.getLabel() + "#audio");
             open();
         }
     }
@@ -495,7 +495,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (!destroyed) {
             WebRtcSubscription subscription = getSubscription(consumer);
             subscription.setAudioConsumer(null);
-            accidentRegistry.removeMtid(consumer.getLabel() + "#audio");
+            distortionRegistry.removeMtid(consumer.getLabel() + "#audio");
             consumer.onAudioBuffer(null);
             open();
         }
@@ -506,7 +506,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (!destroyed) {
             WebRtcSubscription subscription = getSubscription(consumer);
             subscription.setVideoConsumer(consumer);
-            accidentRegistry.addMtid(consumer.getLabel() + "#video");
+            distortionRegistry.addMtid(consumer.getLabel() + "#video");
             open();
         }
     }
@@ -516,7 +516,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (!destroyed) {
             WebRtcSubscription subscription = getSubscription(consumer);
             subscription.setVideoConsumer(null);
-            accidentRegistry.removeMtid(consumer.getLabel() + "#video");
+            distortionRegistry.removeMtid(consumer.getLabel() + "#video");
             consumer.onVideoBuffer(null);
             open();
         }
@@ -664,16 +664,16 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             stream.updateStatistics(report, transports);
                             if (report != null) {
                                 if (subscription.getAudioConsumer() != null && stream.getAudioStatistics().getRate() < 40_000) {
-                                    accidentRegistry.registerAccident(subscription.getAudioConsumer().getLabel() + "#audio");
+                                    distortionRegistry.registerDistortion(subscription.getAudioConsumer().getLabel() + "#audio");
                                 }
                                 if (subscription.getVideoConsumer() != null && stream.getVideoStatistics().getRate() < 1) {
-                                    accidentRegistry.registerAccident(subscription.getVideoConsumer().getLabel() + "#video");
+                                    distortionRegistry.registerDistortion(subscription.getVideoConsumer().getLabel() + "#video");
                                 }
                             }
                         }
                     }
                     if (dataChannelOpened) {
-                        accidentRegistry.report(dataChannel);
+                        distortionRegistry.report(dataChannel);
                     }
                     oldStatistics = newStatistics;
                 }

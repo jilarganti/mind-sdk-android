@@ -10,13 +10,13 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
-class AccidentRegistry {
+class DistortionRegistry {
 
     private final Map<String, Long> mtids = new HashMap<>();
-    private final Map<String, Accident> accidents = new HashMap<>();
+    private final Map<String, Distortion> distortions = new HashMap<>();
     private final List<String> messages = new LinkedList<>();
 
-    AccidentRegistry() {}
+    DistortionRegistry() {}
 
     void addMtid(String mtid) {
         mtids.put(mtid, System.currentTimeMillis());
@@ -26,25 +26,25 @@ class AccidentRegistry {
         mtids.remove(mtid);
     }
 
-    void registerAccident(String mtid) {
+    void registerDistortion(String mtid) {
         if (mtids.containsKey(mtid) && System.currentTimeMillis() - mtids.get(mtid) > 3000) {
-            Accident accident = accidents.get(mtid);
-            if (accident != null) {
-                if (accident.prolong()) {
+            Distortion distortion = distortions.get(mtid);
+            if (distortion != null) {
+                if (distortion.prolong()) {
                     return;
                 } else {
-                    messages.add(accident.toString());
+                    messages.add(distortion.toString());
                 }
             }
-            accidents.put(mtid, new Accident(mtid));
+            distortions.put(mtid, new Distortion(mtid));
         }
     }
 
     void report(DataChannel dataChannel) {
-        for (Iterator<Map.Entry<String, Accident>> iterator = accidents.entrySet().iterator(); iterator.hasNext();) {
-            Accident accident = iterator.next().getValue();
-            if (accident.isEnded()) {
-                messages.add(accident.toString());
+        for (Iterator<Map.Entry<String, Distortion>> iterator = distortions.entrySet().iterator(); iterator.hasNext();) {
+            Distortion distortion = iterator.next().getValue();
+            if (distortion.isEnded()) {
+                messages.add(distortion.toString());
                 iterator.remove();
             }
         }
