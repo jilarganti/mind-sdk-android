@@ -598,6 +598,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private void updateStatistics() {
         Map<String, Long> newStatistics = new HashMap<>();
         if (oldStatistics == null) {
+            session.updateStatistics(null);
             if (primaryPublication.getStream() != null) {
                 primaryPublication.getStream().updateStatistics(null, transports);
             }
@@ -625,6 +626,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             gettingStatsFuture.thenAccept(report -> {
                 if (pc == PC) {
+                    // TODO: This `if` should be removed in the Mind Android SDK 5.0.0.
                     if (report != null) {
                         RTCStats selectedCandidatePair = null;
                         RTCStats localCandidate = null;
@@ -652,6 +654,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             }
                         }
                     }
+                    session.updateStatistics(report);
                     if (primaryPublication.getStream() != null) {
                         primaryPublication.getStream().updateStatistics(report, transports);
                     }

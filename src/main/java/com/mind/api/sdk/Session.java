@@ -11,6 +11,8 @@ import java9.util.function.Consumer;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.webrtc.RTCStats;
+import org.webrtc.RTCStatsReport;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -71,6 +73,8 @@ public class Session {
 
     private final List<String> notifications;
 
+    private SessionStatistics statistics;
+
     @MainThread
     Session(String uri, String token, ConferenceListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
@@ -78,6 +82,7 @@ public class Session {
         this.listener = listener;
         this.destroyed = true;
         this.notifications = new LinkedList<>();
+        this.statistics = new SessionStatistics("none", "none", 0, "none", 0);
     }
 
     /**
@@ -88,6 +93,17 @@ public class Session {
     @MainThread
     public Conference getConference() {
         return conference;
+    }
+
+    /**
+     * Returns the latest {@link SessionStatistics statistics} of the session. The statistics consists of instant
+     * measures of the underlying network connection of the session.
+     *
+     * @return The latest statistics of the session.
+     */
+    @MainThread
+    public SessionStatistics getStatistics() {
+        return statistics;
     }
 
     @MainThread
@@ -189,6 +205,7 @@ public class Session {
 
     @MainThread
     void close() {
+        statistics = new SessionStatistics("none", "none", 0, "none", 0);
         if (recoveryFuture != null) {
             recoveryFuture.cancel(false);
             recoveryFuture = null;
@@ -452,6 +469,34 @@ public class Session {
     @MainThread
     void fireOnMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
         listener.onMeReceivedMessageFromParticipant(me, message, participant);
+    }
+
+    void updateStatistics(RTCStatsReport report) {
+        if (report != null) {
+            RTCStats selectedCandidatePair = null;
+            RTCStats localCandidate = null;
+            RTCStats remoteCandidate = null;
+            for (RTCStats stats : report.getStatsMap().values()) {
+                switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
+                    case "null-transport":
+                        if (stats.getMembers().containsKey("selectedCandidatePairId")) {
+                            selectedCandidatePair = report.getStatsMap().get(stats.getMembers().get("selectedCandidatePairId"));
+                            if (selectedCandidatePair != null) {
+                                localCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("localCandidateId"));
+                                remoteCandidate = report.getStatsMap().get(selectedCandidatePair.getMembers().get("remoteCandidateId"));
+                            }
+                        }
+                        break;
+                }
+            }
+            if (selectedCandidatePair != null && localCandidate != null && remoteCandidate != null) {
+                this.statistics = new SessionStatistics((String) localCandidate.getMembers().get("protocol"),
+                                                        (String) localCandidate.getMembers().get("ip"),
+                                                        ((Number) localCandidate.getMembers().get("port")).intValue(),
+                                                        (String) remoteCandidate.getMembers().get("ip"),
+                                                        ((Number) remoteCandidate.getMembers().get("port")).intValue());
+            }
+        }
     }
 
     private void updateEntireModel(JSONObject dto) throws JSONException {
