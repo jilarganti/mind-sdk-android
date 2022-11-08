@@ -217,14 +217,6 @@ public class MediaStream {
         }
     }
 
-    void onAudioStatistics(MediaStreamAudioStatistics audioStatistics) {
-        this.audioStatistics = audioStatistics;
-    }
-
-    void onVideoStatistics(MediaStreamVideoStatistics videoStatistics) {
-        this.videoStatistics = videoStatistics;
-    }
-
     void addAudioConsumer(MediaStreamAudioConsumer consumer, double volume) {
         if (audioConsumers.put(consumer, volume) == null) {
             if (audioConsumers.size() == 1 && audioSupplier != null) {
@@ -502,10 +494,10 @@ public class MediaStream {
                 }
             }
             if (audioSupplier != null && audioConsumers.size() > 0) {
-                onAudioStatistics(audioStatistics);
+                this.audioStatistics = audioStatistics;
             }
             if (videoSupplier != null && videoConsumers.size() > 0) {
-                onVideoStatistics(videoStatistics);
+                this.videoStatistics = videoStatistics;
             }
             oldStatistics = newStatistics;
         }
