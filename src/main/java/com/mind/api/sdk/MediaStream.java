@@ -124,8 +124,8 @@ public class MediaStream {
 
     /**
      * Returns the latest {@link MediaStreamAudioStatistics audio statistics} of the media stream. The statistics
-     * consists of instant and cumulative measures of the network connection which is currently used for transmitting
-     * the audio of the media stream.
+     * consists of instant measures of the network connection which is currently used for transmitting the audio of the
+     * media stream.
      *
      * @return The latest audio statistics of the media stream.
      */
@@ -135,8 +135,8 @@ public class MediaStream {
 
     /**
      * Returns the latest {@link MediaStreamVideoStatistics video statistics} of the media stream. The statistics
-     * consists of instant and cumulative measures of the network connection which is currently used for transmitting
-     * the video of the media stream.
+     * consists of instant measures of the network connection which is currently used for transmitting the video of the
+     * media stream.
      *
      * @return The latest video statistics of the media stream.
      */
