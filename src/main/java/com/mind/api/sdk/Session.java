@@ -38,8 +38,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * joining} a conference on behalf of one of the participants. It stays valid till you leave the conference in one of
  * three ways: {@link MindSDK#exit2(Session) exit the conference at your own will}, {@link
  * SessionListener#onMeExpelled(Me) being expelled from the conference} or {@link
- * SessionListener#onConferenceEnded(Conference) witness the end of the conference}. Session class contains only method
- * for getting the {@link #getConference() conference}:
+ * SessionListener#onConferenceEnded(Conference) witness the end of the conference}. Session class contains methods for
+ * getting the {@link #getConference() conference} and {@link #getStatistics() session statistics}:
  *
  * <pre>
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * SessionListener sessionListener = new SessionListener();
  * MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
  *     Conference conference = session.getConference();
+ *     SessionStatistics sessionStatistics = session.getStatistics();
  * });
  * </pre>
  */
