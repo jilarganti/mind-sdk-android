@@ -717,17 +717,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         }
         for (int i = 0; i < parameters.encodings.size(); i++) {
             parameters.encodings.get(i).active = false;
-            parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, parameters.encodings.size() - 1 - i);
+            parameters.encodings.get(i).scaleResolutionDownBy = 1.0;
             parameters.encodings.get(i).maxBitrateBps = 0;
         }
         int totalMaxBitrate = 0;
-        for (int i = videoBuffer.getAdaptivity() - 1; i >= 0; i--) {
-            int maxBitrate = (int) (videoBuffer.getBitrate() / p * Math.pow(4, videoBuffer.getAdaptivity() - 1 - i));
+        for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
+            int maxBitrate = (int) (videoBuffer.getBitrate() / p * Math.pow(4, i));
             totalMaxBitrate += maxBitrate;
-            if (i == videoBuffer.getAdaptivity() - 1 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
-                int j = parameters.encodings.size() - 1 - i;
-                parameters.encodings.get(j).active = true;
-                parameters.encodings.get(j).maxBitrateBps = maxBitrate;
+            if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
+                parameters.encodings.get(i).active = true;
+                parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - 1 - i);
+                parameters.encodings.get(i).maxBitrateBps = maxBitrate;
             }
         }
         // FIXME: In case of CPU overloading we prefer VP8 encoder to maintain resolution because otherwise if `scale`
