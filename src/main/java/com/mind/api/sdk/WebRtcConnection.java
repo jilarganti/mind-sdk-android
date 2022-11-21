@@ -692,9 +692,9 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private RtpTransceiver.RtpTransceiverInit createVideoTransceiverInit() {
         RtpTransceiver.RtpTransceiverDirection direction = RtpTransceiver.RtpTransceiverDirection.INACTIVE;
-        RtpParameters.Encoding highRtpEncodingParameters = new RtpParameters.Encoding("h", false, 1.0);
-        RtpParameters.Encoding mediumRtpEncodingParameters = new RtpParameters.Encoding("m", false, 2.0);
         RtpParameters.Encoding lowRtpEncodingParameters = new RtpParameters.Encoding("l", false, 4.0);
+        RtpParameters.Encoding mediumRtpEncodingParameters = new RtpParameters.Encoding("m", false, 2.0);
+        RtpParameters.Encoding highRtpEncodingParameters = new RtpParameters.Encoding("h", false, 1.0);
         List<RtpParameters.Encoding> encodings = Arrays.asList(lowRtpEncodingParameters, mediumRtpEncodingParameters, highRtpEncodingParameters);
         return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
     }
@@ -763,15 +763,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                     // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
                     if (!localSdpSections[i].contains("\r\na=simulcast")) {
-                        localSdpSections[i] = localSdpSections[i] + "a=rid:h send\r\na=rid:m send\r\na=rid:l send\r\na=simulcast:send h;~m;~l\r\n";
+                        localSdpSections[i] = localSdpSections[i] + "a=rid:l send\r\na=rid:m send\r\na=rid:h send\r\na=simulcast:send ~l;~m;h\r\n";
                     }
-                    // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
-                    // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
-                    // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
-                    // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
-                    // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
-                    // That's why we have to reverse RIDs in local SDP before sending it to Mind API.
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=simulcast:send (~?l);(~?m);(~?h)", "\r\na=simulcast:send $3;$2;$1");
                 }
             }
             for (int i = 6; i < localSdpSections.length; i++) {
@@ -806,19 +799,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                 // have to remove all simulcast attributes from the answer SDP, if they were added to the offer SDP.
                 if (!localSdpSections[i].contains("\r\na=simulcast")) {
-                    remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[hml]|simulcast).*", "");
+                    remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[lmh]|simulcast).*", "");
                 }
                 // FIXME: Any attempt to set remote SDP which contains `b=TIAS` line(s) in any `m=video` section (even
                 // if it corresponds to receiving or video) forces WebRTC library to pause (for a while) medium & high
                 // simulcast substreams of all videos which we are sending.
                 remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\nb=TIAS:.*", "");
-                // FIXME: According to <https://tools.ietf.org/html/draft-ietf-mmusic-sdp-simulcast-14#section-5.2>
-                // RIDs in `a=simulcast` attribute should be listed in order of preference (from the most preferred to
-                // the least preferred), but WebRTC library supports only reverse order and any attempt to use the
-                // order described in the RFC, would end up with a failure of VP8 encoder during initialization due to
-                // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
-                // That's why we have to reverse RIDs in remote SDP after receiving it from Mind API.
-                remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("\r\na=simulcast:recv (~?h);(~?m);(~?l)", "\r\na=simulcast:recv $3;$2;$1");
             }
         }
         return TextUtils.join("", remoteSdpSections);
