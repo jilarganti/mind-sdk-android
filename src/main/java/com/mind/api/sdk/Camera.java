@@ -7,6 +7,7 @@ import android.hardware.camera2.CameraMetadata;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.Camera2Capturer;
@@ -26,18 +27,18 @@ import java.util.UUID;
 
 /**
  * Camera class is used for representing all cameras of the Android device. Android OS doesn't allow capturing multiple
- * cameras simultaneously, that's why Mind Android SDK represents all cameras with a single {@link Camera#setFacing(int)
- * multi-facing} instance of Camera class that can be got with {@link MindSDK#getCamera() getCamera} method of {@link
- * MindSDK} class. Camera class implements {@link MediaStreamVideoSupplier} interface, so it can be used as a source of
- * video for local {@link MediaStream}.
+ * cameras simultaneously, that's why Mind Android SDK represents all cameras with a single {@link
+ * Camera#setFacing(CameraFacing) multi-facing} instance of Camera class that can be got with {@link MindSDK#getCamera()
+ * getCamera} method of {@link MindSDK} class. Camera class implements {@link MediaStreamVideoSupplier} interface, so
+ * it can be used as a source of video for local {@link MediaStream}.
  *
  * <pre>
  * Camera camera = MindSDK.getCamera();
+ * camera.setFacing(CameraFacing.USER);
  * camera.setResolution(1280, 720);
  * camera.setFps(25);
  * camera.setBitrate(2500000);
  * camera.setAdaptivity(3);
- * camera.setFacing(CameraMetadata.LENS_FACING_FRONT);
  * MediaStream myStream = MindSDK.createMediaStream(null, camera);
  * me.setMediaStream(myStream);
  * camera.acquire().exceptionally((exception) -> {
@@ -61,7 +62,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private Camera2Capturer cameraCapturer;
     private VideoTrack videoTrack;
 
-    private int facing = CameraMetadata.LENS_FACING_FRONT;
+    private CameraFacing facing = CameraFacing.USER;
     private int width = 640;
     private int height = 360;
     private int fps = 30;
@@ -77,13 +78,15 @@ public class Camera implements MediaStreamVideoSupplier {
     }
 
     /**
-     * Sets the facing of the camera. The facing of the camera is an actual camera device which the camera should use
-     * for capturing video. The facing can be changed at any moment regardless whether the camera is acquired or not.
+     * Sets the facing of the camera. The facing of the camera is a direction which the camera can be pointed to. Front
+     * and back cameras on smartphones (and other mobile devices) are usually combined into a single multi-facing
+     * camera which is represented with a single instance of `Camera` class. The facing of any multi-facing camera can
+     * be changed at any moment regardless whether the camera is acquired or not.
      *
      * @param facing The facing of the camera.
      */
-    public void setFacing(int facing) {
-        if (facing != CameraMetadata.LENS_FACING_FRONT && facing != CameraMetadata.LENS_FACING_BACK) {
+    public void setFacing(CameraFacing facing) {
+        if (facing != CameraFacing.USER && facing != CameraFacing.ENVIRONMENT) {
             throw new IllegalArgumentException("Invalid facing value: " + facing);
         }
         if (this.facing != facing) {
@@ -95,7 +98,7 @@ public class Camera implements MediaStreamVideoSupplier {
                     public void onCameraSwitchDone(boolean facingFront) {
                         new Handler(Looper.getMainLooper()).post(() -> { // TODO: Main looper shouldn't be used directly
                             if (cameraCapturer != null) {
-                                if (Camera.this.facing == (facingFront ? CameraMetadata.LENS_FACING_FRONT : CameraMetadata.LENS_FACING_BACK)) {
+                                if (Camera.this.facing == (facingFront ? CameraFacing.USER : CameraFacing.ENVIRONMENT)) {
                                     CaptureFormat format = chooseCaptureFormat();
                                     cameraCapturer.changeCaptureFormat(format.width, format.height, fps);
                                     fireVideoBuffer();
@@ -112,6 +115,18 @@ public class Camera implements MediaStreamVideoSupplier {
                 });
             }
         }
+    }
+
+    /**
+     * @deprecated Use {@link Camera#setFacing(CameraFacing)} instead.
+     */
+    @Deprecated
+    public void setFacing(int facing) {
+        Log.w("MindSDK", "Camera.setFacing(int) is deprecated and will be removed in the Mind Android SDK 5.0.0");
+        if (facing != CameraMetadata.LENS_FACING_FRONT && facing != CameraMetadata.LENS_FACING_BACK) {
+            throw new IllegalArgumentException("Invalid facing value: " + facing);
+        }
+        setFacing(facing == CameraMetadata.LENS_FACING_FRONT ? CameraFacing.USER : CameraFacing.ENVIRONMENT);
     }
 
     /**
@@ -281,7 +296,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private String getCameraName() {
         String[] cameraNames = cameraEnumerator.getDeviceNames();
         for (String cameraName : cameraNames) {
-            if (facing == CameraMetadata.LENS_FACING_FRONT && cameraEnumerator.isFrontFacing(cameraName) || facing == CameraMetadata.LENS_FACING_BACK && cameraEnumerator.isBackFacing(cameraName)) {
+            if (facing == CameraFacing.USER && cameraEnumerator.isFrontFacing(cameraName) || facing == CameraFacing.ENVIRONMENT && cameraEnumerator.isBackFacing(cameraName)) {
                 return cameraName;
             }
         }

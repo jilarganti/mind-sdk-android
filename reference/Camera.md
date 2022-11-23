@@ -9,11 +9,11 @@ cameras simultaneously, that's why Mind Android SDK represents all cameras with 
 
 ```java
 Camera camera = MindSDK.getCamera();
+camera.setFacing(CameraFacing.USER);
 camera.setResolution(1280, 720);
 camera.setFps(25);
 camera.setBitrate(2500000);
 camera.setAdaptivity(3);
-camera.setFacing(CameraMetadata.LENS_FACING_FRONT);
 MediaStream myStream = MindSDK.createMediaStream(null, camera);
 me.setMediaStream(myStream);
 camera.acquire().exceptionally((exception) -> {
@@ -24,8 +24,10 @@ camera.acquire().exceptionally((exception) -> {
 
 ## setFacing(facing)
 
-Sets the facing of the camera. The facing of the camera is an actual camera device which the camera should use for
-capturing video. The facing can be changed at any moment regardless whether the camera is acquired or not.
+Sets the facing of the camera. The facing of the camera is a direction which the camera can be pointed to. Front and
+back cameras on smartphones (and other mobile devices) are usually combined into a single multi-facing camera which is
+represented with a single instance of `Camera` class. The facing of any multi-facing camera can be changed at any
+moment regardless whether the camera is acquired or not.
 
 **Parameters:**
 

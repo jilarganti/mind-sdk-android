@@ -103,6 +103,7 @@ the [script](webrtc/build.sh) which we used for building it, so yu can rebuild t
 This is an index of all components (classes, interfaces and enumerations) of Mind Android SDK.
 
   * [Camera](../4.17.0/reference/Camera.md)
+  * [CameraFacing](../4.17.0/reference/CameraFacing.md)
   * [Conference](../4.17.0/reference/Conference.md)
   * [ConferenceLayout](../4.17.0/reference/ConferenceLayout.md)
   * [Me](../4.17.0/reference/Me.md)
