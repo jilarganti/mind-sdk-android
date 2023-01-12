@@ -61,6 +61,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private VideoSource videoSource;
     private Camera2Capturer cameraCapturer;
     private VideoTrack videoTrack;
+    private CompletableFuture<Void> acquiringFeature;
 
     private CameraFacing facing = CameraFacing.USER;
     private int width = 640;
@@ -231,29 +232,32 @@ public class Camera implements MediaStreamVideoSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (videoTrack != null) {
-            return CompletableFuture.completedFuture(null);
+        if (acquiringFeature == null) {
+            if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
+                return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
+            }
+            surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
+            videoSource = peerConnectionFactory.createVideoSource(false);
+            cameraCapturer = new Camera2Capturer(application, getCameraName(), null);
+            cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
+            CaptureFormat captureFormat = chooseCaptureFormat();
+            cameraCapturer.startCapture(captureFormat.width, captureFormat.height, fps);
+            videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
+            fireVideoBuffer();
+            acquiringFeature = CompletableFuture.completedFuture(null);
         }
-        if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
-            return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
-        }
-        surfaceTextureHelper = SurfaceTextureHelper.create(UUID.randomUUID().toString(), eglBaseContext);
-        videoSource = peerConnectionFactory.createVideoSource(false);
-        cameraCapturer = new Camera2Capturer(application, getCameraName(), null);
-        cameraCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
-        CaptureFormat captureFormat = chooseCaptureFormat();
-        cameraCapturer.startCapture(captureFormat.width, captureFormat.height, fps);
-        videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
-        fireVideoBuffer();
-        return CompletableFuture.completedFuture(null);
+        return acquiringFeature;
     }
 
     /**
      * Stops camera capturing. This is a synchronous operation which assumes revoking the previously distributed
      * camera's video and releasing the underlying camera device. The stopping is idempotent: the method does nothing
-     * if the camera is not acquired.
+     * if the camera is not acquired, but it would fail if it was called in the middle of acquisition.
      */
     public void release() {
+        if (acquiringFeature != null && videoTrack == null) {
+            throw new IllegalStateException("Can't release camera in the middle of acquisition");
+        }
         if (videoTrack != null) {
             for (MediaStream consumer : consumers) {
                 consumer.onVideoBuffer(null);
@@ -268,6 +272,7 @@ public class Camera implements MediaStreamVideoSupplier {
             surfaceTextureHelper = null;
             scale = 1.0;
         }
+        acquiringFeature = null;
     }
 
     @Override

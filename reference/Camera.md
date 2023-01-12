@@ -96,4 +96,4 @@ started, this method returns already completed `CompletableFuture`.
 
 Stops camera capturing. This is a synchronous operation which assumes revoking the previously distributed
 camera's video and releasing the underlying camera device. The stopping is idempotent: the method does nothing
-if the camera is not acquired.
+if the camera is not acquired, but it would fail if it was called in the middle of acquisition.
