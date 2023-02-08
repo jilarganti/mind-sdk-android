@@ -1,29 +1,27 @@
 package com.mind.api.sdk;
 
-import org.webrtc.RtpTransceiver;
-
 class WebRtcSubscription {
 
-    private RtpTransceiver audioTransceiver;
-    private RtpTransceiver videoTransceiver;
+    private WebRtcTransceiver audioTransceiver;
+    private WebRtcTransceiver videoTransceiver;
     private MediaStream audioConsumer;
     private MediaStream videoConsumer;
 
     WebRtcSubscription() {}
 
-    RtpTransceiver getAudioTransceiver() {
+    WebRtcTransceiver getAudioTransceiver() {
         return audioTransceiver;
     }
 
-    void setAudioTransceiver(RtpTransceiver audioTransceiver) {
+    void setAudioTransceiver(WebRtcTransceiver audioTransceiver) {
         this.audioTransceiver = audioTransceiver;
     }
 
-    RtpTransceiver getVideoTransceiver() {
+    WebRtcTransceiver getVideoTransceiver() {
         return videoTransceiver;
     }
 
-    void setVideoTransceiver(RtpTransceiver videoTransceiver) {
+    void setVideoTransceiver(WebRtcTransceiver videoTransceiver) {
         this.videoTransceiver = videoTransceiver;
     }
 

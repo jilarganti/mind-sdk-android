@@ -22,7 +22,6 @@ import org.webrtc.SessionDescription;
 import org.webrtc.VideoTrack;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -33,7 +32,6 @@ import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 @MainThread
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
@@ -57,7 +55,11 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private Map<String, Long> oldStatistics;
     private final LinkedList<String> transports;
 
-    private List<WebRtcSubscription> subscriptions = new ArrayList<>();
+    private int webRtcTransceiverLastSdpSectionIndex = 5;
+    private final LinkedList<WebRtcTransceiver> inactiveAudioTransceivers = new LinkedList<>();
+    private final LinkedList<WebRtcTransceiver> inactiveVideoTransceivers = new LinkedList<>();
+
+    private final Map<MediaStream, WebRtcSubscription> subscriptions = new HashMap<>();
 
     private DistortionRegistry distortionRegistry;
 
@@ -275,11 +277,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     if (secondaryPublication.getStream() != null) {
                         secondaryPublication.getStream().resetStatistics();
                     }
-                    for (WebRtcSubscription subscription : subscriptions) {
-                        if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
-                            MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                            stream.resetStatistics();
-                        }
+                    for (MediaStream stream : subscriptions.keySet()) {
+                        stream.resetStatistics();
                     }
                     oldStatistics = null;
                     updateStatistics();
@@ -331,28 +330,28 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     secondaryPublication.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
                     secondaryPublication.getVideoTransceiver().getSender().setTrack(null, false);
                 }
-                for (WebRtcSubscription subscription : subscriptions) {
-                    if (subscription.getAudioTransceiver() == null) {
-                        subscription.setAudioTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
-                    }
-                    if (subscription.getVideoTransceiver() == null) {
-                        subscription.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.INACTIVE)));
-                    }
+                for (WebRtcSubscription subscription : subscriptions.values()) {
                     if (subscription.getAudioConsumer() != null) {
-                        if (subscription.getAudioTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
-                            subscription.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                            subscription.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) subscription.getAudioTransceiver().getReceiver().track(), true));
+                        if (subscription.getAudioTransceiver() == null) {
+                            subscription.setAudioTransceiver(acquireTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO));
+                            subscription.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) subscription.getAudioTransceiver().getReceivingTrack(), true));
                         }
                     } else {
-                        subscription.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                        if (subscription.getAudioTransceiver() != null) {
+                            releaseTransceiver(subscription.getAudioTransceiver());
+                            subscription.setAudioTransceiver(null);
+                        }
                     }
                     if (subscription.getVideoConsumer() != null) {
-                        if (subscription.getVideoTransceiver().getDirection() != RtpTransceiver.RtpTransceiverDirection.RECV_ONLY) {
-                            subscription.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
-                            subscription.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) subscription.getVideoTransceiver().getReceiver().track(), true, Integer.MAX_VALUE, 1, 1.0));
+                        if (subscription.getVideoTransceiver() == null) {
+                            subscription.setVideoTransceiver(acquireTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO));
+                            subscription.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) subscription.getVideoTransceiver().getReceivingTrack(), true, Integer.MAX_VALUE, 1, 1.0));
                         }
                     } else {
-                        subscription.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+                        if (subscription.getVideoTransceiver() != null) {
+                            releaseTransceiver(subscription.getVideoTransceiver());
+                            subscription.setVideoTransceiver(null);
+                        }
                     }
                 }
             }
@@ -383,6 +382,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             secondaryPublication.getStream().removeVideoConsumer(this);
             secondaryPublication.setStream(null);
         }
+        subscriptions.clear();
         transports.clear();
     }
 
@@ -483,7 +483,11 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     @Override
     public void addAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
-            WebRtcSubscription subscription = getSubscription(consumer);
+            WebRtcSubscription subscription = subscriptions.get(consumer);
+            if (subscription == null) {
+                subscription = new WebRtcSubscription();
+                subscriptions.put(consumer, subscription);
+            }
             subscription.setAudioConsumer(consumer);
             distortionRegistry.addMtid(consumer.getLabel() + "#audio");
             open();
@@ -493,18 +497,25 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     @Override
     public void removeAudioConsumer(MediaStream consumer) {
         if (!destroyed) {
-            WebRtcSubscription subscription = getSubscription(consumer);
+            WebRtcSubscription subscription = subscriptions.get(consumer);
             subscription.setAudioConsumer(null);
             distortionRegistry.removeMtid(consumer.getLabel() + "#audio");
             consumer.onAudioBuffer(null);
             open();
+            if (subscription.getAudioConsumer() == null && subscription.getVideoConsumer() == null) {
+                subscriptions.remove(consumer);
+            }
         }
     }
 
     @Override
     public void addVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
-            WebRtcSubscription subscription = getSubscription(consumer);
+            WebRtcSubscription subscription = subscriptions.get(consumer);
+            if (subscription == null) {
+                subscription = new WebRtcSubscription();
+                subscriptions.put(consumer, subscription);
+            }
             subscription.setVideoConsumer(consumer);
             distortionRegistry.addMtid(consumer.getLabel() + "#video");
             open();
@@ -514,28 +525,15 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     @Override
     public void removeVideoConsumer(MediaStream consumer) {
         if (!destroyed) {
-            WebRtcSubscription subscription = getSubscription(consumer);
+            WebRtcSubscription subscription = subscriptions.get(consumer);
             subscription.setVideoConsumer(null);
             distortionRegistry.removeMtid(consumer.getLabel() + "#video");
             consumer.onVideoBuffer(null);
             open();
-        }
-    }
-
-    private WebRtcSubscription getSubscription(MediaStream stream) {
-        for (WebRtcSubscription subscription : subscriptions) {
-            if (subscription.getAudioConsumer() == stream || subscription.getVideoConsumer() == stream) {
-                return subscription;
-            }
-        }
-        for (WebRtcSubscription subscription : subscriptions) {
             if (subscription.getAudioConsumer() == null && subscription.getVideoConsumer() == null) {
-                return subscription;
+                subscriptions.remove(consumer);
             }
         }
-        WebRtcSubscription subscription = new WebRtcSubscription();
-        subscriptions.add(subscription);
-        return subscription;
     }
 
     private void abort() {
@@ -561,7 +559,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             primaryPublication.setVideoTransceiver(null);
             secondaryPublication.setAudioTransceiver(null);
             secondaryPublication.setVideoTransceiver(null);
-            for (WebRtcSubscription subscription : subscriptions) {
+            for (WebRtcSubscription subscription : subscriptions.values()) {
                 if (subscription.getAudioConsumer() != null) {
                     subscription.getAudioConsumer().onAudioBuffer(null);
                 }
@@ -571,7 +569,9 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 subscription.setAudioTransceiver(null);
                 subscription.setVideoTransceiver(null);
             }
-            subscriptions = subscriptions.stream().filter(subscription -> subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null).collect(Collectors.toList());
+            inactiveAudioTransceivers.clear();
+            inactiveVideoTransceivers.clear();
+            webRtcTransceiverLastSdpSectionIndex = 5;
         }
         if (httpPost != null) {
             httpPost.cancel(true);
@@ -584,11 +584,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             if (secondaryPublication.getStream() != null) {
                 secondaryPublication.getStream().resetStatistics();
             }
-            for (WebRtcSubscription subscription : subscriptions) {
-                if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
-                    MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                    stream.resetStatistics();
-                }
+            for (MediaStream stream : subscriptions.keySet()) {
+                stream.resetStatistics();
             }
             oldStatistics = null;
             updateStatistics();
@@ -605,11 +602,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             if (secondaryPublication.getStream() != null) {
                 secondaryPublication.getStream().updateStatistics(null, transports);
             }
-            for (WebRtcSubscription subscription : subscriptions) {
-                if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
-                    MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                    stream.updateStatistics(null, transports);
-                }
+            for (MediaStream stream : subscriptions.keySet()) {
+                stream.updateStatistics(null, transports);
             }
             oldStatistics = newStatistics;
         } else {
@@ -661,17 +655,16 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     if (secondaryPublication.getStream() != null) {
                         secondaryPublication.getStream().updateStatistics(report, transports);
                     }
-                    for (WebRtcSubscription subscription : subscriptions) {
-                        if (subscription.getAudioConsumer() != null || subscription.getVideoConsumer() != null) {
-                            MediaStream stream = subscription.getAudioConsumer() != null ? subscription.getAudioConsumer() : subscription.getVideoConsumer();
-                            stream.updateStatistics(report, transports);
-                            if (report != null) {
-                                if (subscription.getAudioConsumer() != null && stream.getAudioStatistics().getRate() < 40_000) {
-                                    distortionRegistry.registerDistortion(subscription.getAudioConsumer().getLabel() + "#audio");
-                                }
-                                if (subscription.getVideoConsumer() != null && stream.getVideoStatistics().getRate() < 1) {
-                                    distortionRegistry.registerDistortion(subscription.getVideoConsumer().getLabel() + "#video");
-                                }
+                    for (MediaStream stream : subscriptions.keySet()) {
+                        stream.updateStatistics(report, transports);
+                    }
+                    if (report != null) {
+                        for (WebRtcSubscription subscription : subscriptions.values()) {
+                            if (subscription.getAudioConsumer() != null && subscription.getAudioConsumer().getAudioStatistics().getRate() < 40_000) {
+                                distortionRegistry.registerDistortion(subscription.getAudioConsumer().getLabel() + "#audio");
+                            }
+                            if (subscription.getVideoConsumer() != null && subscription.getVideoConsumer().getVideoStatistics().getRate() < 1) {
+                                distortionRegistry.registerDistortion(subscription.getVideoConsumer().getLabel() + "#video");
                             }
                         }
                     }
@@ -682,6 +675,24 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 }
             });
         }
+    }
+
+    private WebRtcTransceiver acquireTransceiver(MediaStreamTrack.MediaType mediaType) {
+        LinkedList<WebRtcTransceiver> inactiveTransceivers = mediaType == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO ? inactiveAudioTransceivers : inactiveVideoTransceivers;
+        if (!inactiveTransceivers.isEmpty()) {
+            WebRtcTransceiver transceiver = inactiveTransceivers.pop();
+            transceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY);
+            return transceiver;
+        } else {
+            webRtcTransceiverLastSdpSectionIndex += 1;
+            return new WebRtcTransceiver(pc.addTransceiver(mediaType, new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.RECV_ONLY)), mediaType, webRtcTransceiverLastSdpSectionIndex);
+        }
+    }
+
+    private void releaseTransceiver(WebRtcTransceiver transceiver) {
+        LinkedList<WebRtcTransceiver> inactiveTransceivers = transceiver.getMediaType() == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO ? inactiveAudioTransceivers : inactiveVideoTransceivers;
+        transceiver.setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
+        inactiveTransceivers.push(transceiver);
     }
 
     private RtpTransceiver.RtpTransceiverInit createAudioTransceiverInit() {
@@ -739,7 +750,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private String fixLocalSdp(String localSdp) {
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
-        if (this.dataChannelOpened) {
+        if (dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
                 if (i == 2) {
@@ -770,19 +781,26 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             for (int i = 6; i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- -");
-                WebRtcSubscription subscription = subscriptions.get((i - 6) / 2);
-                if (subscription.getAudioConsumer() != null && localSdpSections[i].startsWith("m=audio")) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + subscription.getAudioConsumer().getLabel().replace('#', ':'));
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getAudioConsumer().getLabel() + ' ' + subscription.getAudioTransceiver().getReceiver().track().id());
+            }
+            for (WebRtcSubscription subscription : subscriptions.values()) {
+                if (subscription.getAudioConsumer() != null && subscription.getAudioTransceiver() != null) {
+                    int i = subscription.getAudioTransceiver().getSdpSectionIndex();
+                    if (i < localSdpSections.length) {
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + subscription.getAudioConsumer().getLabel().replace('#', ':'));
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getAudioConsumer().getLabel() + ' ' + subscription.getAudioTransceiver().getReceivingTrack().id());
+                    }
                 }
-                if (subscription.getVideoConsumer() != null && localSdpSections[i].startsWith("m=video")) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + subscription.getVideoConsumer().getLabel().replace('#', ':'));
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getVideoConsumer().getLabel() + ' ' + subscription.getVideoTransceiver().getReceiver().track().id());
-                    // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
-                    // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
-                    // of the video which we are going to receive.
-                    if (subscription.getVideoConsumer().getMaxVideoBitrate() < Integer.MAX_VALUE) {
-                        localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + subscription.getVideoConsumer().getMaxVideoBitrate() + "\r\n";
+                if (subscription.getVideoConsumer() != null && subscription.getVideoTransceiver() != null) {
+                    int i = subscription.getVideoTransceiver().getSdpSectionIndex();
+                    if (i < localSdpSections.length) {
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:" + subscription.getVideoConsumer().getLabel().replace('#', ':'));
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getVideoConsumer().getLabel() + ' ' + subscription.getVideoTransceiver().getReceivingTrack().id());
+                        // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
+                        // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
+                        // of the video which we are going to receive.
+                        if (subscription.getVideoConsumer().getMaxVideoBitrate() < Integer.MAX_VALUE) {
+                            localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + subscription.getVideoConsumer().getMaxVideoBitrate() + "\r\n";
+                        }
                     }
                 }
             }
