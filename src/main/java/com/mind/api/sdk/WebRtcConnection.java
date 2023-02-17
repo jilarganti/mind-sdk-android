@@ -55,7 +55,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private Map<String, Long> oldStatistics;
     private final LinkedList<String> transports;
 
-    private int webRtcTransceiverLastSdpSectionIndex = 5;
+    private int webRtcTransceiverLastSdpSectionIndex = 1;
     private final LinkedList<WebRtcTransceiver> inactiveAudioTransceivers = new LinkedList<>();
     private final LinkedList<WebRtcTransceiver> inactiveVideoTransceivers = new LinkedList<>();
 
@@ -287,48 +287,52 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             if (dataChannelOpened) {
                 if (primaryPublication.getAudioTransceiver() == null) {
-                    primaryPublication.setAudioTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()));
+                    webRtcTransceiverLastSdpSectionIndex += 1;
+                    primaryPublication.setAudioTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, webRtcTransceiverLastSdpSectionIndex));
                 }
                 if (primaryPublication.getVideoTransceiver() == null) {
-                    primaryPublication.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()));
+                    webRtcTransceiverLastSdpSectionIndex += 1;
+                    primaryPublication.setVideoTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, webRtcTransceiverLastSdpSectionIndex));
                 }
                 if (secondaryPublication.getAudioTransceiver() == null) {
-                    secondaryPublication.setAudioTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()));
+                    webRtcTransceiverLastSdpSectionIndex += 1;
+                    secondaryPublication.setAudioTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, webRtcTransceiverLastSdpSectionIndex));
                 }
                 if (secondaryPublication.getVideoTransceiver() == null) {
-                    secondaryPublication.setVideoTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()));
+                    webRtcTransceiverLastSdpSectionIndex += 1;
+                    secondaryPublication.setVideoTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, webRtcTransceiverLastSdpSectionIndex));
                 }
                 if (isSendingPrimaryAudio()) {
                     primaryPublication.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                    primaryPublication.getAudioTransceiver().getSender().setTrack(primaryPublication.getAudioBuffer().getTrack(), false);
+                    primaryPublication.getAudioTransceiver().setSendingTrack(primaryPublication.getAudioBuffer().getTrack());
                     configureAudioTransceiver(primaryPublication.getAudioTransceiver(), primaryPublication.getAudioBuffer(), primaryPublication.getStream());
                 } else {
                     primaryPublication.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                    primaryPublication.getAudioTransceiver().getSender().setTrack(null, false);
+                    primaryPublication.getAudioTransceiver().setSendingTrack(null);
                 }
                 if (isSendingPrimaryVideo()) {
                     primaryPublication.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                    primaryPublication.getVideoTransceiver().getSender().setTrack(primaryPublication.getVideoBuffer().getTrack(), false);
+                    primaryPublication.getVideoTransceiver().setSendingTrack(primaryPublication.getVideoBuffer().getTrack());
                     configureVideoTransceiver(primaryPublication.getVideoTransceiver(), primaryPublication.getVideoBuffer(), primaryPublication.getStream());
                 } else {
                     primaryPublication.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                    primaryPublication.getVideoTransceiver().getSender().setTrack(null, false);
+                    primaryPublication.getVideoTransceiver().setSendingTrack(null);
                 }
                 if (isSendingSecondaryAudio()) {
                     secondaryPublication.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                    secondaryPublication.getAudioTransceiver().getSender().setTrack(secondaryPublication.getAudioBuffer().getTrack(), false);
+                    secondaryPublication.getAudioTransceiver().setSendingTrack(secondaryPublication.getAudioBuffer().getTrack());
                     configureAudioTransceiver(secondaryPublication.getAudioTransceiver(), secondaryPublication.getAudioBuffer(), secondaryPublication.getStream());
                 } else {
                     secondaryPublication.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                    secondaryPublication.getAudioTransceiver().getSender().setTrack(null, false);
+                    secondaryPublication.getAudioTransceiver().setSendingTrack(null);
                 }
                 if (isSendingSecondaryVideo()) {
                     secondaryPublication.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
-                    secondaryPublication.getVideoTransceiver().getSender().setTrack(secondaryPublication.getVideoBuffer().getTrack(), false);
+                    secondaryPublication.getVideoTransceiver().setSendingTrack(secondaryPublication.getVideoBuffer().getTrack());
                     configureVideoTransceiver(secondaryPublication.getVideoTransceiver(), secondaryPublication.getVideoBuffer(), secondaryPublication.getStream());
                 } else {
                     secondaryPublication.getVideoTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.INACTIVE);
-                    secondaryPublication.getVideoTransceiver().getSender().setTrack(null, false);
+                    secondaryPublication.getVideoTransceiver().setSendingTrack(null);
                 }
                 for (WebRtcSubscription subscription : subscriptions.values()) {
                     if (subscription.getAudioConsumer() != null) {
@@ -571,7 +575,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             inactiveAudioTransceivers.clear();
             inactiveVideoTransceivers.clear();
-            webRtcTransceiverLastSdpSectionIndex = 5;
+            webRtcTransceiverLastSdpSectionIndex = 1;
         }
         if (httpPost != null) {
             httpPost.cancel(true);
@@ -718,10 +722,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         return init;
     }
 
-    private void configureAudioTransceiver(RtpTransceiver audioTransceiver, MediaStreamAudioBuffer audioBuffer, MediaStream stream) {}
+    private void configureAudioTransceiver(WebRtcTransceiver audioTransceiver, MediaStreamAudioBuffer audioBuffer, MediaStream stream) {}
 
-    private void configureVideoTransceiver(RtpTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
-        RtpParameters parameters = videoTransceiver.getSender().getParameters();
+    private void configureVideoTransceiver(WebRtcTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
+        RtpParameters parameters = videoTransceiver.getSendingParameters();
         int p = 0;
         for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
             p += Math.pow(4, i);
@@ -745,7 +749,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         // didn't equal `1.0` the encoder would fail during the reinitialization due to
         // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#42>.
         parameters.degradationPreference = RtpParameters.DegradationPreference.MAINTAIN_RESOLUTION;
-        videoTransceiver.getSender().setParameters(parameters);
+        videoTransceiver.setSendingParameters(parameters);
     }
 
     private String fixLocalSdp(String localSdp) {
@@ -755,19 +759,19 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
                 if (i == 2) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getAudioTransceiver().getSender().track() != null ? primaryPublication.getAudioTransceiver().getSender().track().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getAudioTransceiver().getSendingTrack() != null ? primaryPublication.getAudioTransceiver().getSendingTrack().id() : "-"));
                 }
                 if (i == 3) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getVideoTransceiver().getSender().track() != null ? primaryPublication.getVideoTransceiver().getSender().track().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getVideoTransceiver().getSendingTrack() != null ? primaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
                 }
                 if (i == 4) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getAudioTransceiver().getSender().track() != null ? secondaryPublication.getAudioTransceiver().getSender().track().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getAudioTransceiver().getSendingTrack() != null ? secondaryPublication.getAudioTransceiver().getSendingTrack().id() : "-"));
                 }
                 if (i == 5) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSender().track() != null ? secondaryPublication.getVideoTransceiver().getSender().track().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSendingTrack() != null ? secondaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
                 }
                 if (localSdpSections[i].startsWith("m=video")) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't

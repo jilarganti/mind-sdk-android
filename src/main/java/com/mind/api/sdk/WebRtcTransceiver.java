@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import org.webrtc.MediaStreamTrack;
+import org.webrtc.RtpParameters;
 import org.webrtc.RtpTransceiver;
 
 class WebRtcTransceiver {
@@ -35,8 +36,20 @@ class WebRtcTransceiver {
         return transceiver.getReceiver().track();
     }
 
+    MediaStreamTrack getSendingTrack() {
+        return transceiver.getSender().track();
+    }
+
     void setSendingTrack(MediaStreamTrack track) {
         transceiver.getSender().setTrack(track, false);
+    }
+
+    RtpParameters getSendingParameters() {
+        return transceiver.getSender().getParameters();
+    }
+
+    void setSendingParameters(RtpParameters parameters) {
+        transceiver.getSender().setParameters(parameters);
     }
 
 }
