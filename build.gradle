@@ -32,6 +32,11 @@ android {
             jniLibs.srcDirs 'webrtc/jni'
         }
     }
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
 }
 
 dependencies {
@@ -64,7 +69,6 @@ publishing {
             // Since the `components` are created only during the `afterEvaluate` phase, we have to configure our publication using the `afterEvaluate` lifecycle method
             afterEvaluate {
                 from components.release
-                artifact sourcesJar
                 pom {
                     name = 'Mind Android SDK'
                     description = 'Mind Android SDK is a JavaScript library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
