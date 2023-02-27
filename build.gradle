@@ -24,7 +24,6 @@ android {
         buildConfigField 'String', 'VERSION_NAME', "\"${project.property('version')}\""
     }
     compileOptions {
-        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
