@@ -624,8 +624,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             gettingStatsFuture.thenAccept(report -> {
                 if (pc == PC) {
-                    // TODO: This `if` should be removed in the Mind Android SDK 5.0.0.
+                    Map<String, RTCStats> sessionReport = new HashMap<>();
+                    Map<MediaStream, Map<String, RTCStats>> streamReportMap = new HashMap<>();
                     if (report != null) {
+                        if (primaryPublication.getStream() != null) {
+                            streamReportMap.put(primaryPublication.getStream(), new HashMap<>());
+                        }
+                        if (secondaryPublication.getStream() != null) {
+                            streamReportMap.put(secondaryPublication.getStream(), new HashMap<>());
+                        }
+                        for (MediaStream stream : subscriptions.keySet()) {
+                            streamReportMap.put(stream, new HashMap<>());
+                        }
                         RTCStats selectedCandidatePair = null;
                         RTCStats localCandidate = null;
                         RTCStats remoteCandidate = null;
@@ -640,8 +650,33 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         }
                                     }
                                     break;
+                                case "audio-media-source":
+                                case "video-media-source":
+                                case "audio-outbound-rtp":
+                                case "video-outbound-rtp":
+                                case "audio-remote-inbound-rtp":
+                                case "video-remote-inbound-rtp":
+                                case "audio-inbound-rtp":
+                                case "video-inbound-rtp":
+                                    MediaStream stream = getMediaStreamForStats(stats, report);
+                                    if (stream != null) {
+                                        streamReportMap.get(stream).put(stats.getId(), stats);
+                                    }
+                                    break;
+
                             }
                         }
+                        if (selectedCandidatePair != null) {
+                            sessionReport.put(selectedCandidatePair.getId(), selectedCandidatePair);
+                            sessionReport.put(localCandidate.getId(), localCandidate);
+                            sessionReport.put(remoteCandidate.getId(), remoteCandidate);
+                            for (Map<String, RTCStats> stats : streamReportMap.values()) {
+                                stats.put(selectedCandidatePair.getId(), selectedCandidatePair);
+                                stats.put(localCandidate.getId(), localCandidate); // TODO: This line should be removed in the Mind Android SDK 5.0.0.
+                                stats.put(remoteCandidate.getId(), remoteCandidate); // TODO: This line should be removed in the Mind Android SDK 5.0.0.
+                            }
+                        }
+                        // TODO: This `if` should be removed in the Mind Android SDK 5.0.0.
                         if (selectedCandidatePair != null && localCandidate != null && remoteCandidate != null) {
                             String transport = localCandidate.getMembers().get("protocol") + " " + localCandidate.getMembers().get("ip") + " " + localCandidate.getMembers().get("port") + " " + remoteCandidate.getMembers().get("ip") + " " + remoteCandidate.getMembers().get("port");
                             if (transports.size() == 0 || !Objects.equals(transports.getFirst(), transport)) {
@@ -652,15 +687,15 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             }
                         }
                     }
-                    session.updateStatistics(report);
+                    session.updateStatistics(sessionReport);
                     if (primaryPublication.getStream() != null) {
-                        primaryPublication.getStream().updateStatistics(report, transports);
+                        primaryPublication.getStream().updateStatistics(streamReportMap.get(primaryPublication.getStream()), transports);
                     }
                     if (secondaryPublication.getStream() != null) {
-                        secondaryPublication.getStream().updateStatistics(report, transports);
+                        secondaryPublication.getStream().updateStatistics(streamReportMap.get(secondaryPublication.getStream()), transports);
                     }
                     for (MediaStream stream : subscriptions.keySet()) {
-                        stream.updateStatistics(report, transports);
+                        stream.updateStatistics(streamReportMap.get(stream), transports);
                     }
                     if (report != null) {
                         for (WebRtcSubscription subscription : subscriptions.values()) {
@@ -679,6 +714,53 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 }
             });
         }
+    }
+
+    private MediaStream getMediaStreamForStats(RTCStats stats, RTCStatsReport report) {
+        String mid = (String) stats.getMembers().get("mid");
+        if (mid != null) { // if the stats has an associated `mid` (e.g. `inbound-rtp` and `outbound-rtp`)
+            int sdpSectionIndex = Integer.parseInt(mid) + 1;
+            for (WebRtcPublication publication : List.of(primaryPublication, secondaryPublication)) {
+                if (publication.getAudioTransceiver() != null && publication.getAudioTransceiver().getSdpSectionIndex() == sdpSectionIndex) {
+                    return publication.getStream();
+                }
+                if (publication.getVideoTransceiver() != null && publication.getVideoTransceiver().getSdpSectionIndex() == sdpSectionIndex) {
+                    return publication.getStream();
+                }
+            }
+            for (WebRtcSubscription subscription : subscriptions.values()) {
+                if (subscription.getAudioTransceiver() != null && subscription.getAudioTransceiver().getSdpSectionIndex() == sdpSectionIndex) {
+                    return subscription.getAudioConsumer();
+                }
+                if (subscription.getVideoTransceiver() != null && subscription.getVideoTransceiver().getSdpSectionIndex() == sdpSectionIndex) {
+                    return subscription.getVideoConsumer();
+                }
+            }
+        }
+        String trackIdentifier = (String) stats.getMembers().get("trackIdentifier");
+        if (trackIdentifier != null) { // if the stats doesn't have an associated `mid` (i.e. `media-source`)
+            for (WebRtcPublication publication : List.of(primaryPublication, secondaryPublication)) {
+                if (publication.getAudioTransceiver() != null && publication.getAudioTransceiver().getSendingTrack() != null && Objects.equals(publication.getAudioTransceiver().getSendingTrack().id(), trackIdentifier)) {
+                    return publication.getStream();
+                }
+                if (publication.getVideoTransceiver() != null && publication.getVideoTransceiver().getSendingTrack() != null && Objects.equals(publication.getVideoTransceiver().getSendingTrack().id(), trackIdentifier)) {
+                    return publication.getStream();
+                }
+            }
+            for (WebRtcSubscription subscription : subscriptions.values()) {
+                if (subscription.getAudioTransceiver() != null && subscription.getAudioTransceiver().getReceivingTrack() != null && Objects.equals(subscription.getAudioTransceiver().getReceivingTrack().id(), trackIdentifier)) {
+                    return subscription.getAudioConsumer();
+                }
+                if (subscription.getVideoTransceiver() != null && subscription.getVideoTransceiver().getReceivingTrack() != null && Objects.equals(subscription.getVideoTransceiver().getReceivingTrack().id(), trackIdentifier)) {
+                    return subscription.getVideoConsumer();
+                }
+            }
+        }
+        String localId = (String) stats.getMembers().get("localId");
+        if (localId != null) { // if the stats has only reference to another stats through `localId` (e.g. any `remote-inbound-rtp` stats has only a reference to corresponding `outbound-rtp` stats)
+            return getMediaStreamForStats(report.getStatsMap().get(localId), report);
+        }
+        return null;
     }
 
     private WebRtcTransceiver acquireTransceiver(MediaStreamTrack.MediaType mediaType) {
