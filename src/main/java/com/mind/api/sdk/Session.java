@@ -61,7 +61,7 @@ public class Session {
 
     private final String uri;
     private final String token;
-    private final ConferenceListener listener;
+    private final SessionListener listener;
 
     private ExecutorService httpExecutorService = Executors.newSingleThreadExecutor();
     private boolean destroyed;
@@ -77,7 +77,7 @@ public class Session {
     private SessionStatistics statistics;
 
     @MainThread
-    Session(String uri, String token, ConferenceListener listener) {
+    Session(String uri, String token, SessionListener listener) {
         this.uri = uri.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
@@ -129,9 +129,9 @@ public class Session {
     }
 
     @MainThread
-    CompletableFuture<Conference> open() {
+    CompletableFuture<Session> open() {
         destroyed = false;
-        final CompletableFuture<Conference> result = new CompletableFuture<>();
+        final CompletableFuture<Session> result = new CompletableFuture<>();
         Consumer<Throwable> recover = (exception) -> {
             if (conference != null) {
                 Log.w(LOGGER_TAG, "Conference session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
@@ -151,7 +151,7 @@ public class Session {
                     try {
                         if (conference == null) {
                             conference = Conference.fromDTO(Session.this, responseDTO);
-                            result.complete(conference);
+                            result.complete(Session.this);
                         } else {
                             updateEntireModel(responseDTO);
                         }
@@ -241,7 +241,7 @@ public class Session {
     @MainThread
     Future<?> scheduleOnMainThread(Runnable runnable, long delay, TimeUnit unit) {
         final AtomicReference<Runnable> runnableReference = new AtomicReference<>();
-        final CompletableFuture<Void> result = new CompletableFuture<Void>() {
+        final CompletableFuture<Void> result = new CompletableFuture<>() {
 
             @Override
             public boolean cancel(boolean mayInterruptIfRunning) {
@@ -423,11 +423,6 @@ public class Session {
     }
 
     @MainThread
-    void fireOnParticipantLayoutChanged(Participant participant) {
-        listener.onParticipantLayoutChanged(participant);
-    }
-
-    @MainThread
     void fireOnParticipantMediaChanged(Participant participant) {
         listener.onParticipantMediaChanged(participant);
     }
@@ -455,11 +450,6 @@ public class Session {
     @MainThread
     void fireOnMeRoleChanged(Me me) {
         listener.onMeRoleChanged(me);
-    }
-
-    @MainThread
-    void fireOnMeLayoutChanged(Me me) {
-        listener.onMeLayoutChanged(me);
     }
 
     @MainThread

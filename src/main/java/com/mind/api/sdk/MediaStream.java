@@ -4,7 +4,6 @@ import androidx.annotation.MainThread;
 import org.webrtc.RTCStats;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -80,8 +79,8 @@ public class MediaStream {
         this.label = label;
         this.audioSupplier = audioSupplier;
         this.videoSupplier = videoSupplier;
-        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, Collections.emptyList());
-        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, Collections.emptyList());
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0);
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0);
         this.maxVideoBitrate = Integer.MAX_VALUE;
     }
 
@@ -262,10 +261,10 @@ public class MediaStream {
 
     void resetStatistics() {
         oldStatistics = null;
-        updateStatistics(null, null);
+        updateStatistics(null);
     }
 
-    void updateStatistics(Map<String, RTCStats> report, List<String> transports) {
+    void updateStatistics(Map<String, RTCStats> report) {
         Map<String, Long> newStatistics = new HashMap<>();
         newStatistics.put("roundTripTime", 0L);
         newStatistics.put("audioBytesSent", 0L);
@@ -409,8 +408,8 @@ public class MediaStream {
                 }
             }
             double dT = (newStatistics.get("timestamp") - oldStatistics.get("timestamp")) / 1000.0;
-            MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, transports);
-            MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, transports);
+            MediaStreamAudioStatistics audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0);
+            MediaStreamVideoStatistics videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0);
             if (audioBuffer != null) {
                 if (Objects.equals(label, "local")) { // FIXME: We should use more robust approach for detecting local media streams
                     audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
@@ -418,16 +417,14 @@ public class MediaStream {
                                                                      (newStatistics.get("audioPacketSendDelay") - oldStatistics.get("audioPacketSendDelay")) * 1.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent")),
                                                                      (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsSent") - oldStatistics.get("audioPacketsSent") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
                                                                      newStatistics.get("audioLevel").intValue(),
-                                                                     (newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT,
-                                                                     transports);
+                                                                     (newStatistics.get("audioSamplesSent") - oldStatistics.get("audioSamplesSent")) / dT);
                 } else {
                     audioStatistics = new MediaStreamAudioStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("audioBytesReceived") - oldStatistics.get("audioBytesReceived")) * 8.0 / dT,
                                                                      (newStatistics.get("audioJitterBufferDelay") - oldStatistics.get("audioJitterBufferDelay")) * 1.0 / (newStatistics.get("audioJitterBufferEmittedCount") - oldStatistics.get("audioJitterBufferEmittedCount")),
                                                                      (newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")) * 100.0 / (newStatistics.get("audioPacketsReceived") - oldStatistics.get("audioPacketsReceived") + newStatistics.get("audioPacketsLost") - oldStatistics.get("audioPacketsLost")),
                                                                      newStatistics.get("audioLevel").intValue(),
-                                                                     (newStatistics.get("audioSamplesPlayedOut") - oldStatistics.get("audioSamplesPlayedOut")) / dT,
-                                                                     transports);
+                                                                     (newStatistics.get("audioSamplesPlayedOut") - oldStatistics.get("audioSamplesPlayedOut")) / dT);
                 }
             }
             if (videoBuffer != null) {
@@ -438,8 +435,7 @@ public class MediaStream {
                                                                      (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsSent") - oldStatistics.get("videoPacketsSent") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
                                                                      newStatistics.get("videoWidth").intValue(),
                                                                      newStatistics.get("videoHeight").intValue(),
-                                                                     (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT,
-                                                                     transports);
+                                                                     (newStatistics.get("videoFramesSent") - oldStatistics.get("videoFramesSent")) / dT);
                 } else {
                     videoStatistics = new MediaStreamVideoStatistics(newStatistics.get("roundTripTime").intValue(),
                                                                      (newStatistics.get("videoBytesReceived") - oldStatistics.get("videoBytesReceived")) * 8.0 / dT,
@@ -447,8 +443,7 @@ public class MediaStream {
                                                                      (newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")) * 100.0 / (newStatistics.get("videoPacketsReceived") - oldStatistics.get("videoPacketsReceived") + newStatistics.get("videoPacketsLost") - oldStatistics.get("videoPacketsLost")),
                                                                      newStatistics.get("videoWidth").intValue(),
                                                                      newStatistics.get("videoHeight").intValue(),
-                                                                     (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT,
-                                                                     transports);
+                                                                     (newStatistics.get("videoFramesPlayedOut") - oldStatistics.get("videoFramesPlayedOut")) / dT);
                 }
             }
             if (audioSupplier != null && audioConsumers.size() > 0) {
@@ -462,11 +457,11 @@ public class MediaStream {
     }
 
     private void resetAudioStatistics() {
-        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0, this.audioStatistics.getTransports());
+        this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0);
     }
 
     private void resetVideoStatistics() {
-        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0, this.videoStatistics.getTransports());
+        this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0);
     }
 
     private void applyVolume() {

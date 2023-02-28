@@ -42,11 +42,11 @@ import java.util.Objects;
 public class Me extends Participant {
 
     static Me fromDTO(Session session, JSONObject dto) throws JSONException {
-        return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")));
+        return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")));
     }
 
-    private Me(Session session, String id, String name, double priority, ParticipantRole role, ConferenceLayout layout) {
-        super(session, id, name, priority, role, layout, false, false, false, false);
+    private Me(Session session, String id, String name, double priority, ParticipantRole role) {
+        super(session, id, name, priority, role, false, false, false, false);
     }
 
     /**
@@ -137,24 +137,6 @@ public class Me extends Participant {
     @Override
     public CompletableFuture<Void> setRole(ParticipantRole role) {
         return super.setRole(role);
-    }
-
-    /**
-     * @deprecated
-     */
-    @Override
-    @Deprecated
-    public ConferenceLayout getLayout() {
-        return super.getLayout();
-    }
-
-    /**
-     * @deprecated
-     */
-    @Override
-    @Deprecated
-    public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
-        return super.setLayout(layout);
     }
 
     /**
@@ -329,11 +311,6 @@ public class Me extends Participant {
         if (this.role != role) {
             this.role = role;
             session.fireOnMeRoleChanged(this);
-        }
-        ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
-        if (this.layout != layout) {
-            this.layout = layout;
-            session.fireOnMeLayoutChanged(this);
         }
     }
 

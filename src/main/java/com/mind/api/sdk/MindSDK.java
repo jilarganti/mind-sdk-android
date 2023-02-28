@@ -1,7 +1,6 @@
 package com.mind.api.sdk;
 
 import android.app.Application;
-import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.DataChannel;
@@ -25,7 +24,6 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
@@ -49,12 +47,6 @@ import java.util.Map;
  */
 @MainThread
 public class MindSDK {
-
-    /**
-     * @deprecated This map should be removed in the Mind Android SDK 5.0.0
-     */
-    @Deprecated
-    private static final Map<Conference, Session> sessions = new HashMap<>();
 
     private static Application application;
     private static AudioDeviceModule audioDeviceModule;
@@ -162,122 +154,10 @@ public class MindSDK {
      *         exception.
      */
     public static CompletableFuture<Session> join2(String uri, String token, SessionListener listener) {
-        if (listener == null) {
-            listener = new SessionListener(){};
-        }
-        SessionListener sessionListener = listener;
-        ConferenceListener conferenceListener = new ConferenceListener() {
-
-            @Override
-            public void onConferenceNameChanged(Conference conference) {
-                sessionListener.onConferenceNameChanged(conference);
-            }
-
-            @Override
-            public void onConferenceRecordingStarted(Conference conference) {
-                sessionListener.onConferenceRecordingStarted(conference);
-            }
-
-            @Override
-            public void onConferenceRecordingStopped(Conference conference) {
-                sessionListener.onConferenceRecordingStopped(conference);
-            }
-
-            @Override
-            public void onConferenceEnded(Conference conference) {
-                sessionListener.onConferenceEnded(conference);
-            }
-
-            @Override
-            public void onParticipantJoined(Participant participant) {
-                sessionListener.onParticipantJoined(participant);
-            }
-
-            @Override
-            public void onParticipantExited(Participant participant) {
-                sessionListener.onParticipantExited(participant);
-            }
-
-            @Override
-            public void onParticipantNameChanged(Participant participant) {
-                sessionListener.onParticipantNameChanged(participant);
-            }
-
-            @Override
-            public void onParticipantPriorityChanged(Participant participant) {
-                sessionListener.onParticipantPriorityChanged(participant);
-            }
-
-            @Override
-            public void onParticipantRoleChanged(Participant participant) {
-                sessionListener.onParticipantRoleChanged(participant);
-            }
-
-            @Override
-            public void onParticipantMediaChanged(Participant participant) {
-                sessionListener.onParticipantMediaChanged(participant);
-            }
-
-            @Override
-            public void onParticipantSecondaryMediaChanged(Participant participant) {
-                sessionListener.onParticipantSecondaryMediaChanged(participant);
-            }
-
-            @Override
-            public void onMeExpelled(Me me) {
-                sessionListener.onMeExpelled(me);
-            }
-
-            @Override
-            public void onMeNameChanged(Me me) {
-                sessionListener.onMeNameChanged(me);
-            }
-
-            @Override
-            public void onMePriorityChanged(Me me) {
-                sessionListener.onMePriorityChanged(me);
-            }
-
-            @Override
-            public void onMeRoleChanged(Me me) {
-                sessionListener.onMeRoleChanged(me);
-            }
-
-            @Override
-            public void onMeReceivedMessageFromApplication(Me me, String message) {
-                sessionListener.onMeReceivedMessageFromApplication(me, message);
-            }
-
-            @Override
-            public void onMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
-                sessionListener.onMeReceivedMessageFromParticipant(me, message, participant);
-            }
-
-        };
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
-        Session session = new Session(uri, token, conferenceListener);
-        return session.open().thenApply(conference -> {
-            sessions.put(conference, session);
-            return session;
-        });
-    }
-
-    /**
-     * @deprecated Use {@link #join2(String, String, SessionListener)} instead.
-     */
-    @Deprecated
-    public static CompletableFuture<Conference> join(String uri, String token, ConferenceListener listener) {
-        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".join(String, String, ConferenceListener) is deprecated and will be removed in the Mind Android SDK 5.0.0");
-        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
-            throw new IllegalArgumentException("Conference URI is malformed");
-        }
-        Session session = new Session(uri, token, listener != null ? listener : new ConferenceListener(){});
-        return session.open().thenApply(conference -> {
-            sessions.put(conference, session);
-            return conference;
-        });
+        return new Session(uri, token, listener != null ? listener : new SessionListener(){}).open();
     }
 
     /**
@@ -288,19 +168,6 @@ public class MindSDK {
      * @param session The participation session which should be terminated.
      */
     public static void exit2(Session session) {
-        if (session != null) {
-            sessions.remove(session.getConference());
-            session.close();
-        }
-    }
-
-    /**
-     * @deprecated Use {@link #exit2(Session)} instead.
-     */
-    @Deprecated
-    public static void exit(Conference conference) {
-        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".exit(Conference) is deprecated and will be removed in the Mind Android SDK 5.0.0");
-        Session session = sessions.remove(conference);
         if (session != null) {
             session.close();
         }

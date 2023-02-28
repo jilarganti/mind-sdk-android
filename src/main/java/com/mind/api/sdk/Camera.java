@@ -3,11 +3,9 @@ package com.mind.api.sdk;
 import android.Manifest;
 import android.app.Application;
 import android.content.pm.PackageManager;
-import android.hardware.camera2.CameraMetadata;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
-import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.Camera2Capturer;
@@ -116,18 +114,6 @@ public class Camera implements MediaStreamVideoSupplier {
                 });
             }
         }
-    }
-
-    /**
-     * @deprecated Use {@link Camera#setFacing(CameraFacing)} instead.
-     */
-    @Deprecated
-    public void setFacing(int facing) {
-        Log.w("MindSDK", "Camera.setFacing(int) is deprecated and will be removed in the Mind Android SDK 5.0.0");
-        if (facing != CameraMetadata.LENS_FACING_FRONT && facing != CameraMetadata.LENS_FACING_BACK) {
-            throw new IllegalArgumentException("Invalid facing value: " + facing);
-        }
-        setFacing(facing == CameraMetadata.LENS_FACING_FRONT ? CameraFacing.USER : CameraFacing.ENVIRONMENT);
     }
 
     /**

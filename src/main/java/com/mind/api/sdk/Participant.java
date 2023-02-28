@@ -1,6 +1,5 @@
 package com.mind.api.sdk;
 
-import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.json.JSONException;
@@ -36,7 +35,7 @@ public class Participant {
     static Participant fromDTO(Session session, JSONObject dto) throws JSONException {
         JSONObject media = dto.getJSONObject("media");
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), ConferenceLayout.fromString(dto.getString("layout")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
+        return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
@@ -46,17 +45,15 @@ public class Participant {
     String name;
     double priority;
     ParticipantRole role;
-    ConferenceLayout layout;
     private final MediaStream mediaStream;
     private final MediaStream secondaryMediaStream;
 
-    Participant(Session session, String id, String name, Double priority, ParticipantRole role, ConferenceLayout layout, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
+    Participant(Session session, String id, String name, Double priority, ParticipantRole role, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.session = session;
         this.id = id;
         this.name = name;
         this.priority = priority;
         this.role = role;
-        this.layout = layout;
         this.mediaStream = new MediaStream(id + "#primary", audio ? session.getWebRtcConnection() : null, video ? session.getWebRtcConnection() : null);
         this.secondaryMediaStream = new MediaStream(id + "#secondary", secondaryAudio ? session.getWebRtcConnection() : null, secondaryVideo ? session.getWebRtcConnection() : null);
     }
@@ -167,31 +164,6 @@ public class Participant {
     }
 
     /**
-     * @deprecated
-     */
-    @Deprecated
-    public ConferenceLayout getLayout() {
-        Log.w("MindSDK", getClass().getSimpleName() + ".getLayout() is deprecated and will be removed in the Mind Android SDK 5.0.0");
-        return layout;
-    }
-
-    /**
-     * @deprecated
-     */
-    @Deprecated
-    public CompletableFuture<Void> setLayout(ConferenceLayout layout) {
-        Log.w("MindSDK", getClass().getSimpleName() + ".setLayout(layout) is deprecated and will be removed in the Mind Android SDK 5.0.0");
-        try {
-            JSONObject requestDTO = new JSONObject().put("layout", layout);
-            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
-                Participant.this.layout = layout;
-            });
-        } catch (JSONException exception) {
-            return CompletableFuture.failedFuture(exception);
-        }
-    }
-
-    /**
      * Checks whether the remote participant is streaming primary audio (i.e. audio taken from his microphone). If both
      * this method and {@link Participant#isStreamingVideo() isStreamingVideo} return `false` then the participant is
      * not streaming the primary media stream at all.
@@ -276,11 +248,6 @@ public class Participant {
         if (this.role != role) {
             this.role = role;
             session.fireOnParticipantRoleChanged(this);
-        }
-        ConferenceLayout layout = ConferenceLayout.fromString(dto.getString("layout"));
-        if (this.layout != layout) {
-            this.layout = layout;
-            session.fireOnParticipantLayoutChanged(this);
         }
         JSONObject media = dto.getJSONObject("media");
         if (mediaStream.hasAudioSupplier() != media.getBoolean("audio") || mediaStream.hasVideoSupplier() != media.getBoolean("video")) {

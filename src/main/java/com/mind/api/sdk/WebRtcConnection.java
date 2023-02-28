@@ -53,7 +53,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private Future<?> statisticsUpdatingFuture;
     private Map<String, Long> oldStatistics;
-    private final LinkedList<String> transports;
 
     private int webRtcTransceiverLastSdpSectionIndex = 1;
     private final LinkedList<WebRtcTransceiver> inactiveAudioTransceivers = new LinkedList<>();
@@ -67,7 +66,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         this.session = session;
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();
-        this.transports = new LinkedList<>();
         this.distortionRegistry = new DistortionRegistry();
     }
 
@@ -387,7 +385,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             secondaryPublication.setStream(null);
         }
         subscriptions.clear();
-        transports.clear();
     }
 
     MediaStream getPrimaryMediaStream() {
@@ -601,13 +598,13 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (oldStatistics == null) {
             session.updateStatistics(null);
             if (primaryPublication.getStream() != null) {
-                primaryPublication.getStream().updateStatistics(null, transports);
+                primaryPublication.getStream().updateStatistics(null);
             }
             if (secondaryPublication.getStream() != null) {
-                secondaryPublication.getStream().updateStatistics(null, transports);
+                secondaryPublication.getStream().updateStatistics(null);
             }
             for (MediaStream stream : subscriptions.keySet()) {
-                stream.updateStatistics(null, transports);
+                stream.updateStatistics(null);
             }
             oldStatistics = newStatistics;
         } else {
@@ -672,30 +669,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             sessionReport.put(remoteCandidate.getId(), remoteCandidate);
                             for (Map<String, RTCStats> stats : streamReportMap.values()) {
                                 stats.put(selectedCandidatePair.getId(), selectedCandidatePair);
-                                stats.put(localCandidate.getId(), localCandidate); // TODO: This line should be removed in the Mind Android SDK 5.0.0.
-                                stats.put(remoteCandidate.getId(), remoteCandidate); // TODO: This line should be removed in the Mind Android SDK 5.0.0.
-                            }
-                        }
-                        // TODO: This `if` should be removed in the Mind Android SDK 5.0.0.
-                        if (selectedCandidatePair != null && localCandidate != null && remoteCandidate != null) {
-                            String transport = localCandidate.getMembers().get("protocol") + " " + localCandidate.getMembers().get("ip") + " " + localCandidate.getMembers().get("port") + " " + remoteCandidate.getMembers().get("ip") + " " + remoteCandidate.getMembers().get("port");
-                            if (transports.size() == 0 || !Objects.equals(transports.getFirst(), transport)) {
-                                transports.addFirst(transport);
-                                if (transports.size() > 5) {
-                                    transports.removeLast();
-                                }
                             }
                         }
                     }
                     session.updateStatistics(sessionReport);
                     if (primaryPublication.getStream() != null) {
-                        primaryPublication.getStream().updateStatistics(streamReportMap.get(primaryPublication.getStream()), transports);
+                        primaryPublication.getStream().updateStatistics(streamReportMap.get(primaryPublication.getStream()));
                     }
                     if (secondaryPublication.getStream() != null) {
-                        secondaryPublication.getStream().updateStatistics(streamReportMap.get(secondaryPublication.getStream()), transports);
+                        secondaryPublication.getStream().updateStatistics(streamReportMap.get(secondaryPublication.getStream()));
                     }
                     for (MediaStream stream : subscriptions.keySet()) {
-                        stream.updateStatistics(streamReportMap.get(stream), transports);
+                        stream.updateStatistics(streamReportMap.get(stream));
                     }
                     if (report != null) {
                         for (WebRtcSubscription subscription : subscriptions.values()) {

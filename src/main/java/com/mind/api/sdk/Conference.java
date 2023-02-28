@@ -252,12 +252,4 @@ public class Conference {
         mediaStream.setVideoSupplier(null);
     }
 
-    /**
-     * @deprecated This method should be removed in the Mind Android SDK 5.0.0
-     */
-    @Deprecated
-    Session getSession() {
-        return session;
-    }
-
 }

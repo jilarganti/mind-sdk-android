@@ -2,10 +2,6 @@ package com.mind.api.sdk;
 
 import androidx.annotation.AnyThread;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 /**
  * MediaStreamAudioStatistics class is used for representing audio statistics of a {@link MediaStream media stream}.
  * The statistics consists of instant measures of the network connection which is currently used for transmitting the
@@ -50,9 +46,7 @@ public class MediaStreamAudioStatistics {
     private final int level;
     private final int rate;
 
-    private final List<String> transports;
-
-    MediaStreamAudioStatistics(int rtt, double bitrate, double delay, double losses, int level, double rate, List<String> transports) {
+    MediaStreamAudioStatistics(int rtt, double bitrate, double delay, double losses, int level, double rate) {
         this.timestamp = System.currentTimeMillis();
         this.rtt = rtt;
         this.bitrate = integerify(bitrate);
@@ -60,7 +54,6 @@ public class MediaStreamAudioStatistics {
         this.losses = integerify(losses);
         this.level = level;
         this.rate = integerify(rate);
-        this.transports = Collections.unmodifiableList(new ArrayList<>(transports));
     }
 
     /**
@@ -141,38 +134,6 @@ public class MediaStreamAudioStatistics {
      */
     public int getRate() {
         return rate;
-    }
-
-    /**
-     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
-     */
-    @Deprecated
-    public long getTotalDuration() {
-        return 0;
-    }
-
-    /**
-     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
-     */
-    @Deprecated
-    public long getTotalRecoveryDuration() {
-        return 0;
-    }
-
-    /**
-     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
-     */
-    @Deprecated
-    public long getTotalSilenceDuration() {
-        return 0;
-    }
-
-    /**
-     * @deprecated This method is deprecated, and it will be removed in the Mind Android SDK 5.0.0.
-     */
-    @Deprecated
-    public List<String> getTransports() {
-        return transports;
     }
 
     @Override
