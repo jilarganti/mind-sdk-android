@@ -1,6 +1,5 @@
 package com.mind.api.sdk;
 
-import android.os.AsyncTask;
 import android.text.TextUtils;
 import androidx.annotation.MainThread;
 import com.mind.api.sdk.MindSDK.PeerConnection;
@@ -29,12 +28,16 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 @MainThread
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
+
+    private static final ExecutorService BACKGROUND_EXECUTOR = Executors.newSingleThreadExecutor();
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final Session session;
@@ -117,7 +120,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                         if (pc == PC.get()) {
                                                             String localSdp = enableRedForOpus(description.description);
                                                             WebRtcConnection.this.localSdp = fixLocalSdp(localSdp);
-                                                            AsyncTask.execute(() -> {
+                                                            BACKGROUND_EXECUTOR.execute(() -> {
                                                                 if (pc == PC.get()) {
                                                                     pc.setLocalDescription(this, new SessionDescription(SessionDescription.Type.OFFER, localSdp));
                                                                 }
@@ -138,7 +141,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                             WebRtcConnection.this.remoteSdp = responseDTO.getString("sdp");
                                                                             String remoteSdp = fixRemoteSdp(WebRtcConnection.this.remoteSdp, pc.getLocalDescription().description);
                                                                             SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, remoteSdp);
-                                                                            AsyncTask.execute(() -> {
+                                                                            BACKGROUND_EXECUTOR.execute(() -> {
                                                                                 if (pc == PC.get()) {
                                                                                     pc.setRemoteDescription(new SdpObserver() {
 
@@ -552,7 +555,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         }
         if (pc != null) {
             PeerConnection pc = this.pc;
-            AsyncTask.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because it the disposing could take significant amount of time (several hundreds ms).
+            BACKGROUND_EXECUTOR.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because its disposing could take significant amount of time (several hundreds ms).
             this.pc = null;
             localSdp = null;
             remoteSdp = null;
