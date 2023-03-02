@@ -264,7 +264,7 @@ public class MediaStream {
         updateStatistics(null);
     }
 
-    void updateStatistics(Map<String, RTCStats> report) {
+    void updateStatistics(List<RTCStats> report) {
         Map<String, Long> newStatistics = new HashMap<>();
         newStatistics.put("roundTripTime", 0L);
         newStatistics.put("audioBytesSent", 0L);
@@ -308,7 +308,7 @@ public class MediaStream {
                 List<RTCStats> videoRemoteInboundRtps = new ArrayList<>();
                 RTCStats audioInboundRtp = null;
                 RTCStats videoInboundRtp = null;
-                for (RTCStats stats : report.values()) {
+                for (RTCStats stats : report) {
                     switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
                         case "null-candidate-pair":
                             selectedCandidatePair = stats;

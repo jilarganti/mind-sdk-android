@@ -23,7 +23,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -462,17 +461,21 @@ public class Session {
         listener.onMeReceivedMessageFromParticipant(me, message, participant);
     }
 
-    void updateStatistics(Map<String, RTCStats> report) {
+    void updateStatistics(List<RTCStats> report) {
         if (report != null) {
             RTCStats selectedCandidatePair = null;
             RTCStats localCandidate = null;
             RTCStats remoteCandidate = null;
-            for (RTCStats stats : report.values()) {
-                switch (stats.getMembers().get("kind") + "-" + stats.getType()) {
-                    case "null-candidate-pair":
+            for (RTCStats stats : report) {
+                switch (stats.getType()) {
+                    case "candidate-pair":
                         selectedCandidatePair = stats;
-                        localCandidate = report.get(selectedCandidatePair.getMembers().get("localCandidateId"));
-                        remoteCandidate = report.get(selectedCandidatePair.getMembers().get("remoteCandidateId"));
+                        break;
+                    case "local-candidate":
+                        localCandidate = stats;
+                        break;
+                    case "remote-candidate":
+                        remoteCandidate = stats;
                         break;
                 }
             }

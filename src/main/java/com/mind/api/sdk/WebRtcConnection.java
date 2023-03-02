@@ -21,6 +21,7 @@ import org.webrtc.SessionDescription;
 import org.webrtc.VideoTrack;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -624,17 +625,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             gettingStatsFuture.thenAccept(report -> {
                 if (pc == PC) {
-                    Map<String, RTCStats> sessionReport = new HashMap<>();
-                    Map<MediaStream, Map<String, RTCStats>> streamReportMap = new HashMap<>();
+                    List<RTCStats> sessionReport = new ArrayList<>();
+                    Map<MediaStream, List<RTCStats>> streamReportMap = new HashMap<>();
                     if (report != null) {
                         if (primaryPublication.getStream() != null) {
-                            streamReportMap.put(primaryPublication.getStream(), new HashMap<>());
+                            streamReportMap.put(primaryPublication.getStream(), new ArrayList<>());
                         }
                         if (secondaryPublication.getStream() != null) {
-                            streamReportMap.put(secondaryPublication.getStream(), new HashMap<>());
+                            streamReportMap.put(secondaryPublication.getStream(), new ArrayList<>());
                         }
                         for (MediaStream stream : subscriptions.keySet()) {
-                            streamReportMap.put(stream, new HashMap<>());
+                            streamReportMap.put(stream, new ArrayList<>());
                         }
                         RTCStats selectedCandidatePair = null;
                         RTCStats localCandidate = null;
@@ -660,18 +661,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                 case "video-inbound-rtp":
                                     MediaStream stream = getMediaStreamForStats(stats, report);
                                     if (stream != null) {
-                                        streamReportMap.get(stream).put(stats.getId(), stats);
+                                        streamReportMap.get(stream).add(stats);
                                     }
                                     break;
 
                             }
                         }
                         if (selectedCandidatePair != null) {
-                            sessionReport.put(selectedCandidatePair.getId(), selectedCandidatePair);
-                            sessionReport.put(localCandidate.getId(), localCandidate);
-                            sessionReport.put(remoteCandidate.getId(), remoteCandidate);
-                            for (Map<String, RTCStats> stats : streamReportMap.values()) {
-                                stats.put(selectedCandidatePair.getId(), selectedCandidatePair);
+                            sessionReport.add(selectedCandidatePair);
+                            sessionReport.add(localCandidate);
+                            sessionReport.add(remoteCandidate);
+                            for (List<RTCStats> stats : streamReportMap.values()) {
+                                stats.add(selectedCandidatePair);
                             }
                         }
                     }
