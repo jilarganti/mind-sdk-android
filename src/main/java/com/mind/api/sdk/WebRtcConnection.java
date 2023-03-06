@@ -20,6 +20,7 @@ import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 import org.webrtc.VideoTrack;
 
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -191,7 +192,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                     }
                                                                 }).exceptionally((exception) -> {
                                                                     if (pc == PC.get()) {
-                                                                        onFailed.accept(exception);
+                                                                        if (dataChannelOpened && exception.getCause() instanceof SocketTimeoutException) {
+                                                                            negotiations = 0;
+                                                                            pc.onRenegotiationNeeded();
+                                                                        } else {
+                                                                            onFailed.accept(exception.getCause());
+                                                                        }
                                                                     }
                                                                     return null;
                                                                 });
