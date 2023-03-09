@@ -38,15 +38,17 @@ import java.util.concurrent.atomic.AtomicReference;
  * three ways: {@link MindSDK#exit2(Session) exit the conference at your own will}, {@link
  * SessionListener#onMeExpelled(Me) being expelled from the conference} or {@link
  * SessionListener#onConferenceEnded(Conference) witness the end of the conference}. Session class contains methods for
- * getting the {@link #getConference() conference} and {@link #getStatistics() session statistics}:
+ * getting {@link #getState() state} and {@link #getStatistics() statistics} of the participation session, and a method
+ * for getting the {@link #getConference() conference} which the {@link Me local participant} is participating in:
  *
  * <pre>
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
  * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
  * SessionListener sessionListener = new SessionListener();
  * MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
- *     Conference conference = session.getConference();
+ *     SessionState sessionState = session.getState();
  *     SessionStatistics sessionStatistics = session.getStatistics();
+ *     Conference conference = session.getConference();
  * });
  * </pre>
  */
@@ -54,15 +56,18 @@ public class Session {
 
     private static final String LOGGER_TAG = "MindSDK";
     private static final int HTTP_CONNECTION_TIMEOUT_SECONDS = 10;
+    private static int LAST_SESSION_ID = 0;
 
     // Thread-Safety: `mainLooperHandler` can be accessed on any thread
     private final Handler mainLooperHandler = new Handler(Looper.getMainLooper());
 
+    private final int id;
     private final String uri;
     private final String token;
     private final SessionListener listener;
 
     private ExecutorService httpExecutorService = Executors.newSingleThreadExecutor();
+    private SessionState state;
     private boolean destroyed;
 
     private WebRtcConnection wrc;
@@ -77,22 +82,35 @@ public class Session {
 
     @MainThread
     Session(String uri, String token, SessionListener listener) {
+        LAST_SESSION_ID += 1;
+        this.id = LAST_SESSION_ID;
         this.uri = uri.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
+        this.state = SessionState.NORMAL;
         this.destroyed = true;
         this.notifications = new LinkedList<>();
         this.statistics = new SessionStatistics("none", "none", 0, "none", 0);
     }
 
     /**
-     * Returns the {@link Conference conference}.
+     * Returns the ID of the session. The ID is unique and never changes.
      *
-     * @return The conference.
+     * @return The ID of the session.
      */
     @MainThread
-    public Conference getConference() {
-        return conference;
+    public int getId() {
+        return id;
+    }
+
+    /**
+     * Returns the current {@link SessionState state} of the session.
+     *
+     * @return The current state of the session.
+     */
+    @MainThread
+    public SessionState getState() {
+        return state;
     }
 
     /**
@@ -104,6 +122,16 @@ public class Session {
     @MainThread
     public SessionStatistics getStatistics() {
         return statistics;
+    }
+
+    /**
+     * Returns the {@link Conference conference}.
+     *
+     * @return The conference.
+     */
+    @MainThread
+    public Conference getConference() {
+        return conference;
     }
 
     @MainThread
@@ -132,6 +160,7 @@ public class Session {
         destroyed = false;
         final CompletableFuture<Session> result = new CompletableFuture<>();
         Consumer<Throwable> recover = (exception) -> {
+            setState(SessionState.FAILED);
             if (conference != null) {
                 Log.w(LOGGER_TAG, "Conference session will be reopened in " + recoveryDelay + " seconds after a failure", exception);
                 notifications.clear();
@@ -156,6 +185,7 @@ public class Session {
                         }
                         processNotifications();
                         recoveryDelay = 0;
+                        setState(SessionState.NORMAL);
                     } catch (Exception exception) {
                         recover.accept(exception);
                     }
@@ -171,6 +201,16 @@ public class Session {
                 if (conference != null) {
                     processNotifications();
                 }
+            }
+
+            @Override
+            void onStartedLagging() {
+                setState(SessionState.LAGGING);
+            }
+
+            @Override
+            void onStoppedLagging() {
+                setState(SessionState.NORMAL);
             }
 
             @Override
@@ -592,6 +632,13 @@ public class Session {
             }
         }
         notifications.clear();
+    }
+
+    private void setState(SessionState state) {
+        if (this.state != state) {
+            this.state = state;
+            listener.onSessionStateChanged(this);
+        }
     }
 
 }

@@ -54,6 +54,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private boolean dataChannelOpened;
     private final WebRtcPublication primaryPublication;
     private final WebRtcPublication secondaryPublication;
+    private boolean lagging;
     private boolean destroyed;
 
     private Future<?> statisticsUpdatingFuture;
@@ -77,6 +78,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     void onOpened() {}
 
     void onMessageReceived(String message) {}
+
+    void onStartedLagging() {}
+
+    void onStoppedLagging() {}
 
     void onFailed(Throwable exception) {}
 
@@ -158,6 +163,11 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                                                     if (negotiations > 0) {
                                                                                                         negotiations = 0;
                                                                                                         pc.onRenegotiationNeeded();
+                                                                                                    } else {
+                                                                                                        if (lagging) {
+                                                                                                            lagging = false;
+                                                                                                            onStoppedLagging();
+                                                                                                        }
                                                                                                     }
                                                                                                 }
                                                                                             });
@@ -193,6 +203,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                 }).exceptionally((exception) -> {
                                                                     if (pc == PC.get()) {
                                                                         if (dataChannelOpened && exception.getCause() instanceof SocketTimeoutException) {
+                                                                            if (!lagging) {
+                                                                                lagging = true;
+                                                                                onStartedLagging();
+                                                                            }
                                                                             negotiations = 0;
                                                                             pc.onRenegotiationNeeded();
                                                                         } else {
@@ -588,6 +602,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             httpPost.cancel(true);
             httpPost = null;
         }
+        lagging = false;
         if (oldStatistics != null) {
             if (primaryPublication.getStream() != null) {
                 primaryPublication.getStream().resetStatistics();

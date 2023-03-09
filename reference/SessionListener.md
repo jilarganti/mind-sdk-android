@@ -5,6 +5,14 @@ server part of your application and remote participants. For example, if one of 
 role of a [moderator](ParticipantRole.md#moderator) changed the name of the conference, then
 [onConferenceNameChanged](#onconferencenamechangedconference) method of the listener would be called.
 
+## onSessionStateChanged(session)
+
+This method is called when the state of the session is changed.
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;session – The session whose state was changed.
+
 ## onConferenceNameChanged(conference)
 
 This method is called when the name of the conference is changed by either the server part of your application or one

@@ -15,6 +15,15 @@ public interface SessionListener {
     String LOGGER_TAG = "MindSDK";
 
     /**
+     * This method is called when the state of the session is changed.
+     *
+     * @param session The session whose state was changed.
+     */
+    default void onSessionStateChanged(Session session) {
+        Log.i(LOGGER_TAG, "Session " + session.getId() + " state changed: " + session.getState());
+    }
+
+    /**
      * This method is called when the name of the conference is changed by either the server part of your application
      * or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
