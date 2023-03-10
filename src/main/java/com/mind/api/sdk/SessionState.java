@@ -2,10 +2,11 @@ package com.mind.api.sdk;
 
 /**
  * SessionState enumerates all available states that a {@link Session participation session} can be in. At any given
- * moment the participation session can be in one of three states: {@link #NORMAL}, {@link #LAGGING} or {@link #FAILED}.
- * The current state of the participation session can be got with {@link Session#getState() getState} method of
- * {@link Session} class. The {@link SessionListener#onSessionStateChanged(Session) onSessionStateChanged} method of
- * the {@link SessionListener session listener} is called whenever the state of the participation session changes.
+ * moment the participation session can be in one of three states: {@link #NORMAL NORMAL}, {@link #LAGGING LAGGING} or
+ * {@link #FAILED FAILED}. The current state of the participation session can be got with
+ * {@link Session#getState() getState} method of {@link Session} class. The
+ * {@link SessionListener#onSessionStateChanged(Session) onSessionStateChanged} method of the
+ * {@link SessionListener session listener} is called whenever the state of the participation session changes.
  */
 public enum SessionState {
 

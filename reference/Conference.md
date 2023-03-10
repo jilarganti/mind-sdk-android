@@ -3,9 +3,8 @@
 Conference class is used for representing a conferences from point of view of the [local participant](Me.md). You can
 get a representation of the conference with [getConference](Session.md#getconference) method of [Session](Session.md)
 class. Conference class contains methods for getting and setting parameters of the conference, for
-[starting](Conference.md#startrecording) and [stopping](Conference.md#stoprecording) conference recording, for getting
-[local](Conference.md#getme) and [remote](Conference.md#getparticipants) participants, and for getting [conference
-media stream](Conference.md#getmediastream):
+[starting](#startrecording) and [stopping](#stoprecording) conference recording, for getting [local](#getme) and
+[remote](#getparticipants) participants, and for getting [conference media stream](#getmediastream):
 
 ```java
 Conference conference = session.getConference();
@@ -50,8 +49,7 @@ exception (if the operation fails). The operation can succeed only if the [local
 ## getLayout()
 
 Returns the current [layout](ConferenceLayout.md) of the conference. The layout determines arrangement of videos in
-[conference media stream](Conference.md#getmediastream) which the participants receive, and
-[recording](Conference.md#getrecordingurl).
+[conference media stream](#getmediastream) which the participants receive, and [recording](#getrecordingurl).
 
 **Returns:**
 
@@ -75,12 +73,12 @@ Returns the list of all online [remote participants](Participant.md).
 
 ## getParticipantById(participantId)
 
-Returns [remote participant](Participant.md) with the specified ID or `null` value, if it doesn't exists or if it is
+Returns [remote participant](Participant.md) with the specified ID or `null` value, if it doesn't exist or if it is
 offline.
 
 **Returns:**
 
-&nbsp;&nbsp;&nbsp;&nbsp;The remote participant or `null` value, if it doesn't exists or if it is offline.
+&nbsp;&nbsp;&nbsp;&nbsp;The remote participant or `null` value, if it doesn't exist or if it is offline.
 
 ## isRecording()
 
@@ -114,8 +112,8 @@ exception (if the operation fails). The operation can succeed only if the [local
 
 ## getRecordingURL()
 
-Returns a URL for downloading the recording of the conference. The returned URL can be used for downloading only
-if the [local participant](Me.md) plays a role of a [moderator](ParticipantRole.md#moderator).
+Returns a URL for downloading the recording of the conference. The returned URL can be used for downloading only if the
+[local participant](Me.md) plays a role of a [moderator](ParticipantRole.md#moderator).
 
 **Returns:**
 
@@ -125,8 +123,8 @@ if the [local participant](Me.md) plays a role of a [moderator](ParticipantRole.
 
 Returns the [media stream](MediaStream.md) of the conference. The returned media stream is a mix of all audios and
 videos (excluding only audio of the local participant) that participants are streaming at the moment. The videos in the
-media stream are arranged using [current layout](Conference.md#getlayout) of the conference. You can get and play the
-media stream of the conference at any time.
+media stream are arranged using [current layout](#getlayout) of the conference. You can get and play the media stream
+of the conference at any time.
 
 **Returns:**
 

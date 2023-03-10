@@ -144,10 +144,10 @@ public class Conference {
     }
 
     /**
-     * Returns {@link Participant remote participant} with the specified ID or `null` value, if it doesn't exists or
+     * Returns {@link Participant remote participant} with the specified ID or `null` value, if it doesn't exist or
      * if it is offline.
      *
-     * @return The remote participant or `null` value, if it doesn't exists or if it is offline.
+     * @return The remote participant or `null` value, if it doesn't exist or if it is offline.
      */
     public Participant getParticipantById(String participantId) {
         return index.get(participantId);

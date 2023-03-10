@@ -40,8 +40,8 @@ public class Video extends SurfaceView implements SurfaceHolder.Callback, VideoS
     }
 
     /**
-     * Sets {@code MediaStream} that should used as a source of audio and video for the {@code Video}. The {@code null}
-     * value can be used for stopping playing previously set {@code MediaStream}.
+     * Sets {@code MediaStream} that should be used as a source of audio and video for the {@code Video}. The
+     * {@code null} value can be used for stopping playing previously set {@code MediaStream}.
      */
     @UiThread
     public void setMediaStream(MediaStream stream) {

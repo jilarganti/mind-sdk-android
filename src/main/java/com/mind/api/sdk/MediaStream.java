@@ -17,7 +17,7 @@ import java.util.Set;
  * nominal — still there is only one class to represent both of them.
  * <p>
  * Local media streams are created explicitly with a help of {@link MindSDK#createMediaStream(MediaStreamAudioSupplier,
- * MediaStreamVideoSupplier) createMediaStream} method of {@link MindSDK} class. They can contains audio/video from
+ * MediaStreamVideoSupplier) createMediaStream} method of {@link MindSDK} class. They can contain audio/video from
  * local suppliers only (such as {@link Microphone} and {@link Camera}). Local media streams are intended to be {@link
  * Me#setMediaStream(MediaStream) streamed on behalf of the local participant} only.
  * <p>
@@ -28,7 +28,7 @@ import java.util.Set;
  * method of {@link Conference} class.
  * <p>
  * Any media stream can be played with {@link Video} or {@link Audio} classes. Keep in mind that {@link Video} tries to
- * play (tries to consume) audio and video of the media stream, whereas {@link Audio} tries to play (tries to consumes)
+ * play (tries to consume) audio and video of the media stream, whereas {@link Audio} tries to play (tries to consume)
  * audio only of the media stream. This means that if you want to play only audio of a remote media stream, it is
  * better to play it with {@link Audio} instead of playing it with invisible {@link Video} because the latter will
  * force underlying WebRTC connection to receive and decode both audio and video.
@@ -103,9 +103,9 @@ public class MediaStream {
      * not fit into the limit (starting from the most voluminous one); setting the maximum video bitrate for a remote
      * media stream (the video of which always consists of only one encoding) leads to decreasing the maximum quality
      * of the transmitted video to make it fit into the limit. Though, this method cannot be used for stopping the
-     * transmission of the stream's video completely — if the limit cannot be satisfied, the video in least voluminous
-     * encoding (in case of local stream) or with the poorest quality (in case of remote stream) will be transmitted
-     * anyway. By default the maximum video bitrate of any media stream is unlimited.
+     * transmission of the stream's video completely — if the limit cannot be satisfied, the video in the least
+     * voluminous encoding (in case of local stream) or with the poorest quality (in case of remote stream) will be
+     * transmitted anyway. By default, the maximum video bitrate of any media stream is unlimited.
      *
      * @param maxVideoBitrate The maximum video bitrate of the media stream.
      */

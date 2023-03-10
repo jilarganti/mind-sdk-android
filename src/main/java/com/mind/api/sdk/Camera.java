@@ -301,7 +301,7 @@ public class Camera implements MediaStreamVideoSupplier {
             if ((double) format.width / format.height == (double) width / height && width <= format.width && height <= format.height && format.framerate.min <= fps && fps <= format.framerate.max) {
                 // FIXME: We can choose a format only if its width and height exactly match `this.width` and
                 // `this.height` or if its width and height are dividable by (2 ^ number_of_simulcast_layers) (i.e. by 8
-                // in our case) without a remainder. Otherwise WebRTC library could fail silently during initialization
+                // in our case) without a remainder. Otherwise, WebRTC library could fail silently during initialization
                 // of VP8 encoder, because `EncoderStreamFactory::CreateEncoderStreams` would produce streams with
                 // wrong resolutions, so that `SimulcastUtility::ValidSimulcastParameters` would fail at
                 // <https://webrtc.googlesource.com/src/+/master/modules/video_coding/utility/simulcast_utility.cc#47>

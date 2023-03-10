@@ -9,9 +9,9 @@ import java.util.Objects;
 
 /**
  * Participant class is used for representing remote participants (each instance represents a single remote
- * participants). The participant on behalf of whom web-application is participating in the conference (aka the local
- * participant) is represented with {@link Me} class. You can get representations of all remote participants and a
- * representation of a specific remote participant with {@link Conference#getParticipants() getParticipants} and
+ * participants). The participant on behalf of whom Android-application is participating in the conference (aka the
+ * local participant) is represented with {@link Me} class. You can get representations of all remote participants and
+ * a representation of a specific remote participant with {@link Conference#getParticipants() getParticipants} and
  * {@link Conference#getParticipantById(String) getParticipantById} methods of {@link Conference} class, respectively.
  * Participant class contains methods for getting and setting parameters of the remote participant and for getting its
  * primary and secondary media streams:

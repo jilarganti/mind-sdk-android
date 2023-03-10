@@ -8,13 +8,13 @@ import org.json.JSONObject;
 import java.util.Objects;
 
 /**
- * Me class is used for representing participant on behalf of whom web-application is participating in the conference
- * (aka the local participant). All other participants are considered to be remote and represented with {@link
- * Participant} class. You can get a representation of the local participant with {@link Conference#getMe() getMe}
- * method of {@link Conference} class. Me is a subclass of {@link Participant} class, so that it inherits all public
- * methods of the superclass and adds methods for setting primary and secondary media streams that should be sent on
- * behalf of the local participant, and for sending messages from the local participant to other participant(s) or to
- * the server part of your application:
+ * Me class is used for representing participant on behalf of whom Android-application is participating in the
+ * conference (aka the local participant). All other participants are considered to be remote and represented with
+ * {@link Participant} class. You can get a representation of the local participant with
+ * {@link Conference#getMe() getMe} method of {@link Conference} class. Me is a subclass of {@link Participant} class,
+ * so that it inherits all public methods of the superclass and adds methods for setting primary and secondary media
+ * streams that should be sent on behalf of the local participant, and for sending messages from the local participant
+ * to other participant(s) or to the server part of your application:
  *
  * <pre>
  * Me me = conference.getMe();

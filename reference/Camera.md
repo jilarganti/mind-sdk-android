@@ -2,10 +2,9 @@
 
 Camera class is used for representing all cameras of the Android device. Android OS doesn't allow capturing multiple
 cameras simultaneously, that's why Mind Android SDK represents all cameras with a single
-[multi-facing](Camera.md#setfacingfacing) instance of Camera class that can be got with
-[getCamera](MindSDK.md#static-getcamera) method of [MindSDK](MindSDK.md) class. Camera class implements
-[MediaStreamVideoSupplier](MediaStreamVideoSupplier.md) interface, so it can be used as a source of video for local
-[MediaStream](MediaStream.md).
+[multi-facing](#setfacingfacing) instance of Camera class that can be got with [getCamera](MindSDK.md#static-getcamera)
+method of [MindSDK](MindSDK.md) class. Camera class implements [MediaStreamVideoSupplier](MediaStreamVideoSupplier.md)
+interface, so it can be used as a source of video for local [MediaStream](MediaStream.md).
 
 ```java
 Camera camera = MindSDK.getCamera();
@@ -82,8 +81,8 @@ be changed at any moment regardless whether the camera is acquired or not.
 
 ## acquire()
 
-Starts camera capturing. This is an asynchronous operation which assumes acquiring the underlying camera device
-and distributing camera's video among all [consumers](MediaStream.md). This method returns a `CompletableFuture` that
+Starts camera capturing. This is an asynchronous operation which assumes acquiring the underlying camera device and
+distributing camera's video among all [consumers](MediaStream.md). This method returns a `CompletableFuture` that
 completes (on the main thread) with either no value (if the camera capturing starts successfully) or an exception (if
 there is no permission to access the camera or if the camera was unplugged). If the camera capturing has been already
 started, this method returns already completed `CompletableFuture`.

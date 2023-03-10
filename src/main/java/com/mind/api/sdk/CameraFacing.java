@@ -19,6 +19,6 @@ public enum CameraFacing {
      * The `ENVIRONMENT` facing is used for {@link Camera#setFacing(CameraFacing) pointing} a multi-facing camera to
      * the environment (i.e. for switching to the back camera on a smartphone or other mobile device).
      */
-    ENVIRONMENT;
+    ENVIRONMENT
 
 }

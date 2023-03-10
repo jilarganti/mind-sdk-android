@@ -1,7 +1,7 @@
 # `class` Me
 
-Me class is used for representing participant on behalf of whom web-application is participating in the conference (aka
-the local participant). All other participants are considered to be remote and represented with
+Me class is used for representing participant on behalf of whom Android-application is participating in the conference
+(aka the local participant). All other participants are considered to be remote and represented with
 [Participant](Participant.md) class. You can get a representation of the local participant with
 [getMe](Conference.md#getme) method of [Conference](Conference.md) class. Me is a subclass of
 [Participant](Participant.md) class, so that it inherits all public methods of the superclass and adds methods for

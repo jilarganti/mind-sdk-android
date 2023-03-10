@@ -125,7 +125,7 @@ public class MindSDK {
      * value can be passed instead of one of the suppliers to create audio-only or video-only media stream. Even if
      * audio/video supplier wasn't `null` it doesn't mean that the result media stream would automatically contain
      * audio/video, e.g. {@link Microphone} (as a supplier of audio) and {@link Camera} (as a supplier of video) supply
-     * no audio and no video, respectively, till they are acquired and after they were released.
+     * no audio and no video, respectively, till they are acquired, and after they were released.
      *
      * @param audioSupplier The audio supplier or `null` to create video-only media stream.
      * @param videoSupplier The video supplier or `null` to create audio-only media stream.
