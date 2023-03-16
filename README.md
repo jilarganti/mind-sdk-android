@@ -120,3 +120,5 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [ParticipantRole](../5.1.0/reference/ParticipantRole.md)
   * [Session](../5.1.0/reference/Session.md)
   * [SessionListener](../5.1.0/reference/SessionListener.md)
+  * [SessionState](../5.1.0/reference/SessionState.md)
+  * [SessionStatistics](../5.1.0/reference/SessionStatistics.md)
