@@ -834,6 +834,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
                 parameters.encodings.get(i).active = true;
                 parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - 1 - i);
+                parameters.encodings.get(i).numTemporalLayers = 3;
                 parameters.encodings.get(i).maxBitrateBps = maxBitrate;
             }
         }
