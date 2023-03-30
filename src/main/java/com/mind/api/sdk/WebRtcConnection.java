@@ -818,10 +818,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private void configureVideoTransceiver(WebRtcTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
         RtpParameters parameters = videoTransceiver.getSendingParameters();
-        int p = 0;
-        for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
-            p += Math.pow(4, i);
-        }
+        int[] adaptivityToBitrateFractionMap = new int[] { 1, 5, 21 }; // 1, 1 + 4, 1 + 4 + 16
         for (int i = 0; i < parameters.encodings.size(); i++) {
             parameters.encodings.get(i).active = false;
             parameters.encodings.get(i).scaleResolutionDownBy = 1.0;
@@ -829,7 +826,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         }
         int totalMaxBitrate = 0;
         for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
-            int maxBitrate = (int) (videoBuffer.getBitrate() / p * Math.pow(4, i));
+            int maxBitrate = (int) (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * Math.pow(4, i));
             totalMaxBitrate += maxBitrate;
             if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
                 parameters.encodings.get(i).active = true;
