@@ -866,7 +866,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSendingTrack() != null ? secondaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
                 }
-                if (localSdpSections[i].startsWith("m=video")) {
+                if (i == 3 || i == 5) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                     // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                     // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
@@ -909,8 +909,8 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (dataChannelOpened) {
             String[] remoteSdpSections = remoteSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
             String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
-            for (int i = 0; i < remoteSdpSections.length; i++) {
-                if (remoteSdpSections[i].startsWith("m=video")) {
+            for (int i = 2; i < 6 && i < remoteSdpSections.length; i++) {
+                if (i == 3 || i == 5) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                     // add simulcast attributes to video sections which are initialized in `inactive` state, but if we
                     // added simulcast attributes to the offer SDP in our own (in `fixLocalSdp` method), it turned out
@@ -921,6 +921,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     if (!localSdpSections[i].contains("\r\na=simulcast")) {
                         remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[lmh]|simulcast).*", "");
                     }
+                }
+            }
+            for (int i = 6; i < remoteSdpSections.length; i++) {
+                if (remoteSdpSections[i].startsWith("m=video")) {
                     // FIXME: Any attempt to set remote SDP which contains `b=TIAS` line(s) in any `m=video` section (even
                     // if it corresponds to receiving or video) forces WebRTC library to pause (for a while) medium & high
                     // simulcast substreams of all videos which we are sending.
