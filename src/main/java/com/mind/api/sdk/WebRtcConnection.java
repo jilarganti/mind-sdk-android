@@ -35,14 +35,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @MainThread
 class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoConsumer, MediaStreamAudioSupplier, MediaStreamVideoSupplier {
 
     private static final ExecutorService BACKGROUND_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final Pattern VP8_RTPMAP_PATTERN = Pattern.compile("\r\na=rtpmap:([0-9]+) VP8/90000");
+    private static final Pattern VP9_RTPMAP_PATTERN = Pattern.compile("\r\na=rtpmap:([0-9]+) VP9/90000");
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
     private final Session session;
+    private final boolean useVP9;
 
     private PeerConnection pc; // Thread-Safety: accessed on the background thread and on the main thread
     private String localSdp;
@@ -70,6 +75,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     WebRtcConnection(Session session) {
         this.session = session;
+        this.useVP9 = MindSDK.getOptions().isUseVp9ForSendingVideo();
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();
         this.distortionRegistry = new DistortionRegistry();
@@ -799,11 +805,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     private RtpTransceiver.RtpTransceiverInit createVideoTransceiverInit() {
         RtpTransceiver.RtpTransceiverDirection direction = RtpTransceiver.RtpTransceiverDirection.INACTIVE;
-        RtpParameters.Encoding lowRtpEncodingParameters = new RtpParameters.Encoding("l", false, 4.0);
-        RtpParameters.Encoding mediumRtpEncodingParameters = new RtpParameters.Encoding("m", false, 2.0);
-        RtpParameters.Encoding highRtpEncodingParameters = new RtpParameters.Encoding("h", false, 1.0);
-        List<RtpParameters.Encoding> encodings = Arrays.asList(lowRtpEncodingParameters, mediumRtpEncodingParameters, highRtpEncodingParameters);
-        return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+        if (useVP9) {
+            RtpParameters.Encoding rtpEncodingParameters = new RtpParameters.Encoding(null, false, 1.0);
+            List<RtpParameters.Encoding> encodings = List.of(rtpEncodingParameters);
+            return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+        } else {
+            RtpParameters.Encoding lowRtpEncodingParameters = new RtpParameters.Encoding("l", false, 4.0);
+            RtpParameters.Encoding mediumRtpEncodingParameters = new RtpParameters.Encoding("m", false, 2.0);
+            RtpParameters.Encoding highRtpEncodingParameters = new RtpParameters.Encoding("h", false, 1.0);
+            List<RtpParameters.Encoding> encodings = Arrays.asList(lowRtpEncodingParameters, mediumRtpEncodingParameters, highRtpEncodingParameters);
+            return new RtpTransceiver.RtpTransceiverInit(direction, Collections.emptyList(), encodings);
+        }
     }
 
     private DataChannel.Init createDataChannelInit() {
@@ -819,20 +831,36 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private void configureVideoTransceiver(WebRtcTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
         RtpParameters parameters = videoTransceiver.getSendingParameters();
         int[] adaptivityToBitrateFractionMap = new int[] { 1, 5, 21 }; // 1, 1 + 4, 1 + 4 + 16
-        for (int i = 0; i < parameters.encodings.size(); i++) {
-            parameters.encodings.get(i).active = false;
-            parameters.encodings.get(i).scaleResolutionDownBy = 1.0;
-            parameters.encodings.get(i).maxBitrateBps = 0;
-        }
-        int totalMaxBitrate = 0;
-        for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
-            int maxBitrate = (int) (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * Math.pow(4, i));
-            totalMaxBitrate += maxBitrate;
-            if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
-                parameters.encodings.get(i).active = true;
-                parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - 1 - i);
-                parameters.encodings.get(i).numTemporalLayers = 3;
-                parameters.encodings.get(i).maxBitrateBps = maxBitrate;
+        if (useVP9) {
+            double maxBitrateFraction = stream.getMaxVideoBitrate() / (videoBuffer.getBitrate() * 1.0 / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1]);
+            int spatialLayersCount = 1;
+            for (int i = 1; i < videoBuffer.getAdaptivity(); i++) {
+                if (adaptivityToBitrateFractionMap[i] <= maxBitrateFraction) {
+                    spatialLayersCount += 1;
+                } else {
+                    break;
+                }
+            }
+            parameters.encodings.get(0).active = true;
+            parameters.encodings.get(0).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - spatialLayersCount);
+            parameters.encodings.get(0).maxBitrateBps = Math.min(videoBuffer.getBitrate(), stream.getMaxVideoBitrate());
+            parameters.encodings.get(0).scalabilityMode = spatialLayersCount > 1 ? "L" + spatialLayersCount + "T3_KEY" : "L1T3";
+        } else {
+            for (int i = 0; i < parameters.encodings.size(); i++) {
+                parameters.encodings.get(i).active = false;
+                parameters.encodings.get(i).scaleResolutionDownBy = 1.0;
+                parameters.encodings.get(i).maxBitrateBps = 0;
+            }
+            int totalMaxBitrate = 0;
+            for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
+                int maxBitrate = (int) (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * Math.pow(4, i));
+                totalMaxBitrate += maxBitrate;
+                if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
+                    parameters.encodings.get(i).active = true;
+                    parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - 1 - i);
+                    parameters.encodings.get(i).maxBitrateBps = maxBitrate;
+                    parameters.encodings.get(i).scalabilityMode = "L1T3";
+                }
             }
         }
         // FIXME: In case of CPU overloading we prefer VP8 encoder to maintain resolution because otherwise if `scale`
@@ -863,7 +891,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSendingTrack() != null ? secondaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
                 }
-                if (i == 3 || i == 5) {
+                if (!useVP9 && (i == 3 || i == 5)) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
                     // add simulcast attributes to video sections which are initialized in `inactive` state, that's why we
                     // have to add all necessary simulcast attributes to the offer SDP, if they are missing.
@@ -908,15 +936,32 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
             for (int i = 2; i < 6 && i < remoteSdpSections.length; i++) {
                 if (i == 3 || i == 5) {
-                    // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
-                    // add simulcast attributes to video sections which are initialized in `inactive` state, but if we
-                    // added simulcast attributes to the offer SDP in our own (in `fixLocalSdp` method), it turned out
-                    // that in such cases we have to remove all simulcast attributes from the answer SDP, otherwise the
-                    // video from the camera will not being transmitted if it was switched on at very beginning (at
-                    // least we encountered that problem in Mind Android and iOS SDKs which both uses the same WebRTC
-                    // library).
-                    if (!localSdpSections[i].contains("\r\na=simulcast")) {
-                        remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[lmh]|simulcast).*", "");
+                    Pattern[] patterns;
+                    if (useVP9) {
+                        patterns = new Pattern[] { VP9_RTPMAP_PATTERN };
+                    } else {
+                        // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
+                        // add simulcast attributes to video sections which are initialized in `inactive` state, but if we
+                        // added simulcast attributes to the offer SDP in our own (in `fixLocalSdp` method), it turned out
+                        // that in such cases we have to remove all simulcast attributes from the answer SDP, otherwise the
+                        // video from the camera will not being transmitted if it was switched on at very beginning (at
+                        // least we encountered that problem in Mind Android and iOS SDKs which both uses the same WebRTC
+                        // library).
+                        if (!localSdpSections[i].contains("\r\na=simulcast")) {
+                            remoteSdpSections[i] = remoteSdpSections[i].replaceAll("\r\na=(rid:[lmh]|simulcast).*", "");
+                        }
+                        patterns = new Pattern[] { VP8_RTPMAP_PATTERN };
+                    }
+                    // FIXME: For sending its video WebRTC library always uses the codec which corresponds to the first
+                    // payload stated in corresponding `m=video` section of the answer SDP. In order to force it use
+                    // VP9 or VP8 regardless of the order of the payload types, we change the answer SDP and move the
+                    // payload type which corresponds to the desired codec in front of the others.
+                    for (Pattern pattern : patterns) {
+                        Matcher matcher = pattern.matcher(remoteSdpSections[i]);
+                        if (matcher.find()) {
+                            int payloadType = Integer.parseInt(matcher.group(1));
+                            remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("^(m=video [^ ]+ [^ ]+)(.*)( " + payloadType + ")( .*)?", "$1$3$2$4");
+                        }
                     }
                 }
             }

@@ -116,6 +116,7 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [MediaStreamVideoSupplier](../5.1.0/reference/MediaStreamVideoSupplier.md)
   * [Microphone](../5.1.0/reference/Microphone.md)
   * [MindSDK](../5.1.0/reference/MindSDK.md)
+  * [MindSDKOptions](../5.1.0/reference/MindSDKOptions.md)
   * [Participant](../5.1.0/reference/Participant.md)
   * [ParticipantRole](../5.1.0/reference/ParticipantRole.md)
   * [Session](../5.1.0/reference/Session.md)

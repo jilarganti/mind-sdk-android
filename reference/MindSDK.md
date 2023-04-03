@@ -12,17 +12,22 @@ public class MyApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        MindSDK.initialize(this);
+        MindSDKOptions options = new MindSDKOptions(this);
+        MindSDK.initialize(options);
         // Initialization of Mind SDK is completed, now you can participate in conferences.
     }
 
 }
 ```
 
-## `static` initialize(application)
+## `static` initialize(options)
 
-Initializes Mind Android SDK. The initialization should be completed only once before calling any other method of the
-MindSDK class.
+Initializes Mind Android SDK with the specified [configuration options](MindSDKOptions.md). The initialization should
+be completed only once before calling any other method of the MindSDK class.
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;options – The configuration options for Mind Android SDK.
 
 ## `static` getMicrophone()
 

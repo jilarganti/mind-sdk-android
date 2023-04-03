@@ -1,6 +1,7 @@
 package com.mind.api.sdk;
 
 import android.app.Application;
+import android.util.Log;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
 import org.webrtc.DataChannel;
@@ -24,6 +25,7 @@ import org.webrtc.audio.JavaAudioDeviceModule;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
@@ -38,7 +40,8 @@ import java.util.List;
  *     &#064;Override
  *     public void onCreate() {
  *         super.onCreate();
- *         MindSDK.initialize(this);
+ *         MindSDKOptions options = new MindSDKOptions(this);
+ *         MindSDK.initialize(options);
  *         // Initialization of Mind SDK is completed, now you can participate in conferences.
  *     }
  *
@@ -48,7 +51,7 @@ import java.util.List;
 @MainThread
 public class MindSDK {
 
-    private static Application application;
+    private static MindSDKOptions options;
     private static AudioDeviceModule audioDeviceModule;
     private static EglBase eglBase;
     private static EglBase.Context eglBaseContext;
@@ -59,29 +62,29 @@ public class MindSDK {
     private MindSDK() {}
 
     /**
-     * Initializes Mind Android SDK. The initialization should be completed only once before calling any other method
-     * of the MindSDK class.
+     * Initializes Mind Android SDK with the specified {@link MindSDKOptions configuration options}. The initialization
+     * should be completed only once before calling any other method of the MindSDK class.
+     *
+     * @param options The configuration options for Mind Android SDK.
      */
-    public static void initialize(Application application) {
-        if (MindSDK.application == null) {
-            MindSDK.application = application;
-        }
+    public static void initialize(MindSDKOptions options) {
+        MindSDK.options = new MindSDKOptions(options);
         if (audioDeviceModule == null) {
-            audioDeviceModule = JavaAudioDeviceModule.builder(application).createAudioDeviceModule();
+            audioDeviceModule = JavaAudioDeviceModule.builder(options.getApplication()).createAudioDeviceModule();
         }
         if (eglBase == null) {
             eglBase = EglBase.create();
             eglBaseContext = eglBase.getEglBaseContext();
         }
         if (peerConnectionFactory == null) {
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(application).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/WebRTC-FlexFEC-03-Advertised/Disabled/WebRTC-FlexFEC-03/Disabled/").createInitializationOptions());
+            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(options.getApplication()).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/WebRTC-FlexFEC-03-Advertised/Disabled/WebRTC-FlexFEC-03/Disabled/").createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new SoftwareVideoEncoderFactory() {
 
                                                                        @Override
                                                                        public VideoCodecInfo[] getSupportedCodecs() {
-                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()) };
+                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()), new VideoCodecInfo("VP9", Map.of("profile-id", "0")) };
                                                                        }
 
                                                                    })
@@ -89,17 +92,26 @@ public class MindSDK {
 
                                                                        @Override
                                                                        public VideoCodecInfo[] getSupportedCodecs() {
-                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()) };
+                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()), new VideoCodecInfo("VP9", Map.of("profile-id", "0")) };
                                                                        }
 
                                                                    }).createPeerConnectionFactory();
         }
         if (microphone == null) {
-            microphone = new Microphone(application, peerConnectionFactory);
+            microphone = new Microphone(options.getApplication(), peerConnectionFactory);
         }
         if (camera == null) {
-            camera = new Camera(application, peerConnectionFactory, eglBaseContext);
+            camera = new Camera(options.getApplication(), peerConnectionFactory, eglBaseContext);
         }
+    }
+
+    /**
+     * @deprecated Use {@link #initialize(MindSDKOptions)} instead.
+     */
+    @Deprecated
+    public static void initialize(Application application) {
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".initialize(Application) is deprecated and will be removed in the Mind Android SDK 6.0.0");
+        MindSDK.initialize(new MindSDKOptions(application));
     }
 
     /**
@@ -171,6 +183,10 @@ public class MindSDK {
         if (session != null) {
             session.close();
         }
+    }
+
+    public static MindSDKOptions getOptions() {
+        return options;
     }
 
     static EglBase.Context getEglBaseContext() {
