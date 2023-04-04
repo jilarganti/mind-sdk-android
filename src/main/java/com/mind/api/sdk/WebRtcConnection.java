@@ -832,7 +832,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         RtpParameters parameters = videoTransceiver.getSendingParameters();
         int[] adaptivityToBitrateFractionMap = new int[] { 1, 5, 21 }; // 1, 1 + 4, 1 + 4 + 16
         if (useVP9) {
-            double maxBitrateFraction = stream.getMaxVideoBitrate() / (videoBuffer.getBitrate() * 1.0 / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1]);
+            int maxBitrateFraction = stream.getMaxVideoBitrate() / (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1]);
             int spatialLayersCount = 1;
             for (int i = 1; i < videoBuffer.getAdaptivity(); i++) {
                 if (adaptivityToBitrateFractionMap[i] <= maxBitrateFraction) {
@@ -853,7 +853,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             int totalMaxBitrate = 0;
             for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
-                int maxBitrate = (int) (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * Math.pow(4, i));
+                int maxBitrate = videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * ((int) Math.pow(4, i));
                 totalMaxBitrate += maxBitrate;
                 if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
                     parameters.encodings.get(i).active = true;
