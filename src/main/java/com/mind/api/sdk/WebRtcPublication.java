@@ -26,27 +26,27 @@ class WebRtcPublication {
         this.videoTransceiver = videoTransceiver;
     }
 
-    public MediaStreamAudioBuffer getAudioBuffer() {
+    MediaStreamAudioBuffer getAudioBuffer() {
         return audioBuffer;
     }
 
-    public void setAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
+    void setAudioBuffer(MediaStreamAudioBuffer audioBuffer) {
         this.audioBuffer = audioBuffer;
     }
 
-    public MediaStreamVideoBuffer getVideoBuffer() {
+    MediaStreamVideoBuffer getVideoBuffer() {
         return videoBuffer;
     }
 
-    public void setVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
+    void setVideoBuffer(MediaStreamVideoBuffer videoBuffer) {
         this.videoBuffer = videoBuffer;
     }
 
-    public MediaStream getStream() {
+    MediaStream getStream() {
         return stream;
     }
 
-    public void setStream(MediaStream stream) {
+    void setStream(MediaStream stream) {
         this.stream = stream;
     }
 

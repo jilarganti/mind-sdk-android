@@ -185,7 +185,7 @@ public class MindSDK {
         }
     }
 
-    public static MindSDKOptions getOptions() {
+    static MindSDKOptions getOptions() {
         return options;
     }
 
