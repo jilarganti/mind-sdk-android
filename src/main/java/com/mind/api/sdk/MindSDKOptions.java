@@ -46,10 +46,10 @@ public class MindSDKOptions {
     }
 
     /**
-     * Sets whether VP9 codec which should used for sending video or not. If `false` (the default value) then VP8 (in
-     * simulcast mode) will be used for sending video, otherwise — VP9 (in SVC mode).
+     * Sets whether VP9 codec should be used for sending video or not. If `true` then any outgoing video will be
+     * encoded with VP9 in SVC mode, otherwise — with VP8 in simulcast mode. The default value is `false`.
      *
-     * @param useVp9ForSendingVideo Whether VP9 codec which should used for sending video or not.
+     * @param useVp9ForSendingVideo Whether VP9 codec should be used for sending video or not.
      */
     public void setUseVp9ForSendingVideo(boolean useVp9ForSendingVideo) {
         this.useVp9ForSendingVideo = useVp9ForSendingVideo;
