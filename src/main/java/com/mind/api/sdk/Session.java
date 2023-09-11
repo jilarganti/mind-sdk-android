@@ -174,7 +174,6 @@ public class Session {
 
             @Override
             public void onOpened() {
-                Log.d(LOGGER_TAG, "Conference session opened");
                 newHttpGet("/?detailed=true").thenAccept((responseDTO) -> {
                     try {
                         if (conference == null) {
