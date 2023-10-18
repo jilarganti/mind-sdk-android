@@ -16,7 +16,7 @@ class MediaStreamAudioBuffer {
         return track;
     }
 
-    public boolean isRemote() {
+    boolean isRemote() {
         return remote;
     }
 

@@ -26,7 +26,7 @@ class MediaStreamVideoBuffer {
         return track;
     }
 
-    public boolean isRemote() {
+    boolean isRemote() {
         return remote;
     }
 
@@ -38,15 +38,15 @@ class MediaStreamVideoBuffer {
         return height;
     }
 
-    public int getBitrate() {
+    int getBitrate() {
         return bitrate;
     }
 
-    public int getAdaptivity() {
+    int getAdaptivity() {
         return adaptivity;
     }
 
-    public double getScale() {
+    double getScale() {
         return scale;
     }
 
