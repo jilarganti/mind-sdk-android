@@ -377,7 +377,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     if (subscription.getVideoConsumer() != null) {
                         if (subscription.getVideoTransceiver() == null) {
                             subscription.setVideoTransceiver(acquireTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO));
-                            subscription.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) subscription.getVideoTransceiver().getReceivingTrack(), true, Integer.MAX_VALUE, 1, 1.0));
+                            subscription.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) subscription.getVideoTransceiver().getReceivingTrack(), true, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, 1, 1.0));
                         }
                     } else {
                         if (subscription.getVideoTransceiver() != null) {

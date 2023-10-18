@@ -265,7 +265,7 @@ public class Camera implements MediaStreamVideoSupplier {
     public void addVideoConsumer(MediaStream consumer) {
         consumers.add(consumer);
         if (videoTrack != null) {
-            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
+            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, width, height, bitrate, adaptivity, scale));
         } else {
             consumer.onVideoBuffer(null);
         }
@@ -280,7 +280,7 @@ public class Camera implements MediaStreamVideoSupplier {
 
     private void fireVideoBuffer() {
         for (MediaStream consumer : consumers) {
-            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, bitrate, adaptivity, scale));
+            consumer.onVideoBuffer(new MediaStreamVideoBuffer(videoTrack, false, width, height, bitrate, adaptivity, scale));
         }
     }
 
