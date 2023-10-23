@@ -71,6 +71,8 @@ public class MediaStream {
     private MediaStreamAudioStatistics audioStatistics;
     private MediaStreamVideoStatistics videoStatistics;
 
+    private int maxVideoFrameArea;
+    private int maxVideoFrameRate;
     private int maxVideoBitrate;
 
     private Map<String, Long> oldStatistics;
@@ -81,7 +83,82 @@ public class MediaStream {
         this.videoSupplier = videoSupplier;
         this.audioStatistics = new MediaStreamAudioStatistics(0, 0, 0, 0, 0, 0);
         this.videoStatistics = new MediaStreamVideoStatistics(0, 0, 0, 0, 0, 0, 0);
+        this.maxVideoFrameArea = Integer.MAX_VALUE;
+        this.maxVideoFrameRate = Integer.MAX_VALUE;
         this.maxVideoBitrate = Integer.MAX_VALUE;
+    }
+
+    /**
+     * Returns the current maximum video frame area of the media stream. The maximum video frame area of the media
+     * stream is a product of the width and height which the video should not exceed while being transmitting over the
+     * network.
+     *
+     * @return The current maximum video frame area of the media stream.
+     */
+    public int getMaxVideoFrameArea() {
+        return maxVideoFrameArea;
+    }
+
+    /**
+     * Sets the maximum video frame area of the media stream. The maximum video frame area of the media stream is a
+     * product of the width and height which the video should not exceed while being transmitting over the network.
+     * This method can be used for limiting the video frame area of any media stream, but the limiting effect depends
+     * on the type of the media stream: setting the maximum video frame area for a local media stream (the video of
+     * which usually consist of multiple encodings) leads to filtering out from the transmission all the encodings with
+     * the higher video frame areas; setting the maximum video frame area for a remote media stream (the video of which
+     * always consists of only one encoding) leads to decreasing the frame area of the transmitted video to make it fit
+     * into the limit. Though this method cannot be used for stopping the transmission of the stream's video completely
+     * — if the limit cannot be satisfied, the encoding with the lowest video frame area will be transmitted anyway. By
+     * default, the maximum video frame area of any media stream is unlimited.
+     *
+     * @param maxVideoFrameArea The maximum video frame area of the media stream.
+     */
+    public void setMaxVideoFrameArea(int maxVideoFrameArea) {
+        if (maxVideoFrameArea <= 0) {
+            throw new Error("Can't change max video frame area to `" + maxVideoFrameArea + "`");
+        }
+        if (this.maxVideoFrameArea != maxVideoFrameArea) {
+            this.maxVideoFrameArea = maxVideoFrameArea;
+            if (videoConsumers.size() > 0 && videoSupplier != null) {
+                videoSupplier.addVideoConsumer(this);
+            }
+        }
+    }
+
+    /**
+     * Returns the current maximum video frame rate of the media stream. The maximum video frame rate of the media
+     * stream is a frame rate which the video should not exceed while being transmitting over the network.
+     *
+     * @return The current maximum video frame rate of the media stream.
+     */
+    public int getMaxVideoFrameRate() {
+        return maxVideoFrameRate;
+    }
+
+    /**
+     * Sets the maximum video frame rate of the media stream. The maximum video frame rate of the media stream is a
+     * frame rate which the video should not exceed while being transmitting over the network. This method can be used
+     * for limiting the video frame rate of any media stream, but the limiting effect depends on the type of the media
+     * stream: setting the maximum video frame rate for a local media stream (the video of which usually consist of
+     * multiple encodings) leads to filtering out from the transmission all the encodings with the higher video frame
+     * rates; setting the maximum video frame rate for a remote media stream (the video of which always consists of
+     * only one encoding) leads to decreasing the frame rate of the transmitted video to make it fit into the limit.
+     * Though this method cannot be used for stopping the transmission of the stream's video completely — if the limit
+     * cannot be satisfied, the encoding with the lowest video frame rate will be transmitted anyway. By default, the
+     * maximum video frame rate of any media stream is unlimited.
+     *
+     * @param maxVideoFrameRate The maximum video frame rate of the media stream.
+     */
+    public void setMaxVideoFrameRate(int maxVideoFrameRate) {
+        if (maxVideoFrameRate <= 0) {
+            throw new Error("Can't change max video frame rate to `" + maxVideoFrameRate + "`");
+        }
+        if (this.maxVideoFrameRate != maxVideoFrameRate) {
+            this.maxVideoFrameRate = maxVideoFrameRate;
+            if (videoConsumers.size() > 0 && videoSupplier != null) {
+                videoSupplier.addVideoConsumer(this);
+            }
+        }
     }
 
     /**

@@ -831,11 +831,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private void configureVideoTransceiver(WebRtcTransceiver videoTransceiver, MediaStreamVideoBuffer videoBuffer, MediaStream stream) {
         RtpParameters parameters = videoTransceiver.getSendingParameters();
         int[] adaptivityToBitrateFractionMap = new int[] { 1, 5, 21 }; // 1, 1 + 4, 1 + 4 + 16
+        int[] adaptivityToResolutionScaleMap = new int[] { 4, 2, 1 };
         if (useVP9) {
             int maxBitrateFraction = stream.getMaxVideoBitrate() / (videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1]);
             int spatialLayersCount = 1;
             for (int i = 1; i < videoBuffer.getAdaptivity(); i++) {
-                if (adaptivityToBitrateFractionMap[i] <= maxBitrateFraction) {
+                if (adaptivityToBitrateFractionMap[i] <= maxBitrateFraction && videoBuffer.getWidth() * videoBuffer.getHeight() / ((int) Math.pow(adaptivityToResolutionScaleMap[i], 2)) <= stream.getMaxVideoFrameArea()) {
                     spatialLayersCount += 1;
                 } else {
                     break;
@@ -845,6 +846,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             parameters.encodings.get(0).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - spatialLayersCount);
             parameters.encodings.get(0).maxBitrateBps = Math.min(videoBuffer.getBitrate(), stream.getMaxVideoBitrate());
             parameters.encodings.get(0).scalabilityMode = spatialLayersCount > 1 ? "L" + spatialLayersCount + "T3_KEY" : "L1T3";
+            parameters.encodings.get(0).maxFramerate = stream.getMaxVideoFrameRate() == Integer.MAX_VALUE ? null : stream.getMaxVideoFrameRate();
         } else {
             for (int i = 0; i < parameters.encodings.size(); i++) {
                 parameters.encodings.get(i).active = false;
@@ -855,11 +857,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             for (int i = 0; i < videoBuffer.getAdaptivity(); i++) {
                 int maxBitrate = videoBuffer.getBitrate() / adaptivityToBitrateFractionMap[videoBuffer.getAdaptivity() - 1] * ((int) Math.pow(4, i));
                 totalMaxBitrate += maxBitrate;
-                if (i == 0 || totalMaxBitrate <= stream.getMaxVideoBitrate()) {
+                if (i == 0 || (totalMaxBitrate <= stream.getMaxVideoBitrate() && videoBuffer.getWidth() * videoBuffer.getHeight() / ((int) Math.pow(adaptivityToResolutionScaleMap[i], 2)) <= stream.getMaxVideoFrameArea())) {
                     parameters.encodings.get(i).active = true;
                     parameters.encodings.get(i).scaleResolutionDownBy = videoBuffer.getScale() * Math.pow(2, videoBuffer.getAdaptivity() - 1 - i);
                     parameters.encodings.get(i).maxBitrateBps = maxBitrate;
                     parameters.encodings.get(i).scalabilityMode = "L1T3";
+                    parameters.encodings.get(i).maxFramerate = stream.getMaxVideoFrameRate() == Integer.MAX_VALUE ? null : stream.getMaxVideoFrameRate();
                 }
             }
         }
@@ -923,6 +926,10 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         if (subscription.getVideoConsumer().getMaxVideoBitrate() < Integer.MAX_VALUE) {
                             localSdpSections[i] = localSdpSections[i] + "b=TIAS:" + subscription.getVideoConsumer().getMaxVideoBitrate() + "\r\n";
                         }
+                        // We enforce maximum frame area and frame rate of the receiving video through the custom
+                        // video-level `x-preferences` attribute in our offer SDP.
+                        localSdpSections[i] = localSdpSections[i] + "a=x-preferences:" + (subscription.getVideoConsumer().getMaxVideoFrameArea() == Integer.MAX_VALUE ? 0 : subscription.getVideoConsumer().getMaxVideoFrameArea()) + "@" +
+                                                                                         (subscription.getVideoConsumer().getMaxVideoFrameRate() == Integer.MAX_VALUE ? 0 : subscription.getVideoConsumer().getMaxVideoFrameRate()) + "\r\n";
                     }
                 }
             }
