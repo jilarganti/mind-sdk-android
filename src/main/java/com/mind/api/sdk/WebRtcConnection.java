@@ -970,6 +970,26 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                             remoteSdpSections[i] = remoteSdpSections[i].replaceFirst("^(m=video [^ ]+ [^ ]+)(.*)( " + payloadType + ")( .*)?", "$1$3$2$4");
                         }
                     }
+                    // FIXME: Without `transport-cc` (i.e. with REMB only) the phase of discovering of the available
+                    // bandwidth can take a significant time. During that time WebRTC library can send video in a low
+                    // resolution. That's why if we are connected to Mind API which doesn't support `transport-cc` (i.e.
+                    // which supports REMB only), we add a corresponding `x-google-start-bitrate` FMTP parameter to
+                    // each active `recvonly` section in the answer SDP in order to force WebRTC library to send video
+                    // in the highest available resolution from very beginning.
+                    MediaStreamVideoBuffer videoBuffer = i == 3 ? primaryPublication.getVideoBuffer() : secondaryPublication.getVideoBuffer();
+                    Matcher matcher = Pattern.compile("^m=video [^ ]+ [^ ]+ ([0-9]+)").matcher(remoteSdpSections[i]);
+                    if (videoBuffer != null && matcher.find()) {
+                        int payloadType = Integer.parseInt(matcher.group(1));
+                        if (!Pattern.compile("\r\na=rtcp-fb:" + payloadType + " transport-cc").matcher(remoteSdpSections[i]).find()) {
+                            String fmtpRegex = "\r\na=fmtp:" + payloadType + ".*";
+                            String startBitrateFmtpParameter = "x-google-start-bitrate=" + (videoBuffer.getBitrate() / 1000);
+                            if (Pattern.compile(fmtpRegex).matcher(remoteSdpSections[i]).find()) {
+                                remoteSdpSections[i] = remoteSdpSections[i].replaceFirst(fmtpRegex, "$0; " + startBitrateFmtpParameter);
+                            } else {
+                                remoteSdpSections[i] = remoteSdpSections[i] + "a=fmtp:" + payloadType + " " + startBitrateFmtpParameter + "\r\n";
+                            }
+                        }
+                    }
                 }
             }
             for (int i = 6; i < remoteSdpSections.length; i++) {
