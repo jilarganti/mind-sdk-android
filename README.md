@@ -95,7 +95,7 @@ dependencies {
 }
 ```
 
-Mind Android SDK includes the binaries of [WebRTC library (milestone 103)](https://webrtc.googlesource.com/src/) and
+Mind Android SDK includes the binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
 the [script](webrtc/build.sh) which we used for building it, so yu can rebuild the library on your own, if you want.
 
 # API Reference
