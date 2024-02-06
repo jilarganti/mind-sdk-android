@@ -89,7 +89,7 @@ should be created on behalf of server part of your application using application
 Mind Android SDK is an open-source library which is distributed as an
 [AAR](https://developer.android.com/studio/projects/android-library) through
 [MavenCentral](https://search.maven.org/artifact/com.mind.api/mind-android-sdk). To plug in the latest version of the
-SDK to your application, just add the following dependency to `build.gradle`:
+SDK to your application, just add the following dependency to the `build.gradle`:
 
 ```groovy
 dependencies {
@@ -97,7 +97,7 @@ dependencies {
 }
 ```
 
-Mind Android SDK includes the binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
+Mind Android SDK includes pre-built binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
 the [script](webrtc/build.sh) which we used for building it, so yu can rebuild the library on your own, if you want.
 
 # API Reference
