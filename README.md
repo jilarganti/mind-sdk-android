@@ -56,7 +56,8 @@ public class ConferenceActivity extends AppCompatActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        MindSDK.initialize(getApplication());
+        MindSDKOptions options = new MindSDKOptions(this);
+        MindSDK.initialize(options);
         DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
         Microphone microphone = deviceRegistry.getMicrophone();
         Camera camera = deviceRegistry.getCamera();
