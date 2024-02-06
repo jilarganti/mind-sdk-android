@@ -2,7 +2,7 @@
 
 MindSDK class is the entry point of Mind Android SDK. It contains static methods for
 [joining](#static-join2uri-token-listener) and [leaving](#static-exit2session) conferences, for getting
-[camera](#static-getcamera) and [microphone](#static-getmicrophone), and for
+[device registry](#static-getdeviceregistry), and for
 [creating local media streams](#static-createmediastreamaudiosupplier-videosupplier). But before you can do all this,
 the SDK should be initialized:
 
@@ -29,21 +29,14 @@ be completed only once before calling any other method of the MindSDK class.
 
 &nbsp;&nbsp;&nbsp;&nbsp;options – The configuration options for Mind Android SDK.
 
-## `static` getMicrophone()
+## `static` getDeviceRegistry()
 
-Returns the [microphone](Microphone.md) of the Android device.
-
-**Returns:**
-
-&nbsp;&nbsp;&nbsp;&nbsp;The microphone of the Android device.
-
-## `static` getCamera()
-
-Returns the [camera](Camera.md) of the Android device.
+Returns the [device registry](DeviceRegistry.md) which provides access to all audio and video peripherals of the Android
+device.
 
 **Returns:**
 
-&nbsp;&nbsp;&nbsp;&nbsp;The camera of the Android device.
+&nbsp;&nbsp;&nbsp;&nbsp;The device registry.
 
 ## `static` createMediaStream(audioSupplier, videoSupplier)
 

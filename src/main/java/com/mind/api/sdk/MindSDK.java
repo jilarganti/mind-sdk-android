@@ -30,9 +30,9 @@ import java.util.Map;
 /**
  * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
  * String, SessionListener) joining} and {@link MindSDK#exit2(Session) leaving} conferences, for getting {@link
- * MindSDK#getCamera() camera} and {@link MindSDK#getMicrophone() microphone}, and for {@link
- * MindSDK#createMediaStream(MediaStreamAudioSupplier, MediaStreamVideoSupplier) creating local media streams}. But
- * before you can do all this, the SDK should be initialized:
+ * MindSDK#getDeviceRegistry() device registry}, and for {@link MindSDK#createMediaStream(MediaStreamAudioSupplier,
+ * MediaStreamVideoSupplier) creating local media streams}. But before you can do all this, the SDK should be
+ * initialized:
  *
  * <pre>
  * public class MyApplication extends Application {
@@ -56,8 +56,7 @@ public class MindSDK {
     private static EglBase eglBase;
     private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
-    private static Microphone microphone;
-    private static Camera camera;
+    private static DeviceRegistry deviceRegistry;
 
     private MindSDK() {}
 
@@ -97,11 +96,8 @@ public class MindSDK {
 
                                                                    }).createPeerConnectionFactory();
         }
-        if (microphone == null) {
-            microphone = new Microphone(options.getApplication(), peerConnectionFactory);
-        }
-        if (camera == null) {
-            camera = new Camera(options.getApplication(), peerConnectionFactory, eglBaseContext);
+        if (deviceRegistry == null) {
+            deviceRegistry = new DeviceRegistry(options.getApplication(), eglBaseContext, peerConnectionFactory);
         }
     }
 
@@ -115,21 +111,31 @@ public class MindSDK {
     }
 
     /**
-     * Returns the {@link Microphone microphone} of the Android device.
+     * Returns the {@link DeviceRegistry device registry} which provides access to all audio and video peripherals of
+     * the Android device.
      *
-     * @return The microphone of the Android device.
+     * @return The device registry.
      */
-    public static Microphone getMicrophone() {
-        return microphone;
+    public static DeviceRegistry getDeviceRegistry() {
+        return deviceRegistry;
     }
 
     /**
-     * Returns the {@link Camera camera} of the Android device.
-     *
-     * @return The camera of the Android device.
+     * @deprecated Use {@link DeviceRegistry#getMicrophone()} instead.
      */
+    @Deprecated
+    public static Microphone getMicrophone() {
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".getMicrophone() is deprecated and will be removed in the Mind Android SDK 6.0.0");
+        return deviceRegistry.getMicrophone();
+    }
+
+    /**
+     * @deprecated Use {@link DeviceRegistry#getCamera()} instead.
+     */
+    @Deprecated
     public static Camera getCamera() {
-        return camera;
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".getCamera() is deprecated and will be removed in the Mind Android SDK 6.0.0");
+        return deviceRegistry.getCamera();
     }
 
     /**

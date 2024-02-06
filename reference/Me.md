@@ -9,10 +9,11 @@ setting primary and secondary media streams that should be sent on behalf of the
 messages from the local participant to other participant(s) or to the server part of your application:
 
 ```java
-Me me = conference.getMe();
-Microphone microphone = MindSDK.getMicrophone();
-Camera camera = MindSDK.getCamera();
+DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
+Microphone microphone = deviceRegistry.getMicrophone();
+Camera camera = deviceRegistry.getCamera();
 MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
+Me me = conference.getMe();
 me.setMediaStream(myStream);
 // Acquire camera or/and microphone to start streaming video or/and audio on behalf of `me`
 CompletableFuture.allOf(microphone.acquire(), camera.acquire()).exceptionally((exception) -> {

@@ -17,12 +17,13 @@ import java.util.UUID;
 
 /**
  * Microphone class is used for representing the microphone of the Android device. The instance of Microphone class
- * that represent the built-in microphone can be got with {@link MindSDK#getMicrophone() getMicrophone} method of
- * {@link MindSDK} class. Microphone class implements {@link MediaStreamAudioSupplier} interface, so it can be used as
- * a source of audio for local {@link MediaStream}.
+ * that represent the built-in microphone can be got with {@link DeviceRegistry#getMicrophone() getMicrophone}
+ * method of {@link DeviceRegistry} class. Microphone class implements {@link MediaStreamAudioSupplier} interface,
+ * so it can be used as a source of audio for local {@link MediaStream}.
  *
  * <pre>
- * Microphone microphone = MindSDK.getMicrophone();
+ * DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
+ * Microphone microphone = deviceRegistry.getMicrophone();
  * MediaStream myStream = MindSDK.createMediaStream(microphone, null);
  * me.setMediaStream(myStream);
  * microphone.acquire().exceptionally((exception) -> {

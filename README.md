@@ -57,8 +57,9 @@ public class ConferenceActivity extends AppCompatActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         MindSDK.initialize(getApplication());
-        Microphone microphone = MindSDK.getMicrophone();
-        Camera camera = MindSDK.getCamera();
+        DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
+        Microphone microphone = deviceRegistry.getMicrophone();
+        Camera camera = deviceRegistry.getCamera();
         SessionListener listener = new SessionListener();
         MindSDK.join2("<CONFERENCE_URI>", "<PARTICIPANT_TOKEN>", listener).thenAccept((session) -> {
             Conference conference = session.getConference();
@@ -106,6 +107,7 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [CameraFacing](../5.4.0/reference/CameraFacing.md)
   * [Conference](../5.4.0/reference/Conference.md)
   * [ConferenceLayout](../5.4.0/reference/ConferenceLayout.md)
+  * [DeviceRegistry](../5.4.0/reference/DeviceRegistry.md)
   * [Me](../5.4.0/reference/Me.md)
   * [MediaStream](../5.4.0/reference/MediaStream.md)
   * [MediaStreamAudioConsumer](../5.4.0/reference/MediaStreamAudioConsumer.md)

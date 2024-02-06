@@ -26,12 +26,13 @@ import java.util.UUID;
 /**
  * Camera class is used for representing all cameras of the Android device. Android OS doesn't allow capturing multiple
  * cameras simultaneously, that's why Mind Android SDK represents all cameras with a single {@link
- * Camera#setFacing(CameraFacing) multi-facing} instance of Camera class that can be got with {@link MindSDK#getCamera()
- * getCamera} method of {@link MindSDK} class. Camera class implements {@link MediaStreamVideoSupplier} interface, so
- * it can be used as a source of video for local {@link MediaStream}.
+ * Camera#setFacing(CameraFacing) multi-facing} instance of Camera class that can be got with {@link
+ * DeviceRegistry#getCamera() getCamera} method of {@link DeviceRegistry} class. Camera class implements {@link
+ * MediaStreamVideoSupplier} interface, so it can be used as a source of video for local {@link MediaStream}.
  *
  * <pre>
- * Camera camera = MindSDK.getCamera();
+ * DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
+ * Camera camera = deviceRegistry.getCamera();
  * camera.setFacing(CameraFacing.USER);
  * camera.setResolution(1280, 720);
  * camera.setFps(25);

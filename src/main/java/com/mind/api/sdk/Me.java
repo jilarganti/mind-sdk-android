@@ -10,17 +10,18 @@ import java.util.Objects;
 /**
  * Me class is used for representing participant on behalf of whom Android-application is participating in the
  * conference (aka the local participant). All other participants are considered to be remote and represented with
- * {@link Participant} class. You can get a representation of the local participant with
- * {@link Conference#getMe() getMe} method of {@link Conference} class. Me is a subclass of {@link Participant} class,
- * so that it inherits all public methods of the superclass and adds methods for setting primary and secondary media
- * streams that should be sent on behalf of the local participant, and for sending messages from the local participant
- * to other participant(s) or to the server part of your application:
+ * {@link Participant} class. You can get a representation of the local participant with {@link Conference#getMe()
+ * getMe} method of {@link Conference} class. Me is a subclass of {@link Participant} class, so that it inherits all
+ * public methods of the superclass and adds methods for setting primary and secondary media streams that should be
+ * sent on behalf of the local participant, and for sending messages from the local participant to other participant(s)
+ * or to the server part of your application:
  *
  * <pre>
- * Me me = conference.getMe();
- * Microphone microphone = MindSDK.getMicrophone();
- * Camera camera = MindSDK.getCamera();
+ * DeviceRegistry deviceRegistry = MindSDK.getDeviceRegistry();
+ * Microphone microphone = deviceRegistry.getMicrophone();
+ * Camera camera = deviceRegistry.getCamera();
  * MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
+ * Me me = conference.getMe();
  * me.setMediaStream(myStream);
  * // Acquire camera or/and microphone to start streaming video or/and audio on behalf of `me`
  * CompletableFuture.allOf(microphone.acquire(), camera.acquire()).exceptionally((exception) -> {
