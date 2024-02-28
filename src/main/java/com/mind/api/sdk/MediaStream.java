@@ -542,13 +542,13 @@ public class MediaStream {
     }
 
     private void applyVolume() {
-        double minVolume = 1.0;
+        double maxVolume = 0.0;
         for (double volume : audioConsumers.values()) {
-            if (volume < minVolume) {
-                minVolume = volume;
+            if (volume > maxVolume) {
+                maxVolume = volume;
             }
         }
-        audioBuffer.getTrack().setVolume(minVolume);
+        audioBuffer.getTrack().setVolume(maxVolume);
     }
 
 }
