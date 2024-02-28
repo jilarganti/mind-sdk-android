@@ -28,16 +28,16 @@ in SFU or MCU mode. The SFU mode assumes that primary and secondary media stream
 — each media stream separately, while in MCU mode audio and video of all participants are mixed inside Mind API
 (according to the desired layout) and received as a single media stream.
 
-Mind Android SDK allows Android-applications to [join](../5.4.0/reference/MindSDK.md#static-join2uri-token-listener)
+Mind Android SDK allows Android-applications to [join](../5.5.0/reference/MindSDK.md#static-join2uri-token-listener)
 conferences on behalf of participants only. A successful joining attempt results in getting an object of
-[Session](../5.4.0/reference/Session.md) class, which represents a participation session. The conference (which
+[Session](../5.5.0/reference/Session.md) class, which represents a participation session. The conference (which
 Android-application is participating in) is represented with an object of
-[Conference](../5.4.0/reference/Conference.md) class, whereas participants can be represented as objects of either
-[Participant](../5.4.0/reference/Participant.md) or [Me](../5.4.0/reference/Me.md) class. The latter is used for
+[Conference](../5.5.0/reference/Conference.md) class, whereas participants can be represented as objects of either
+[Participant](../5.5.0/reference/Participant.md) or [Me](../5.5.0/reference/Me.md) class. The latter is used for
 representing the participant on behalf of whom Android-application is participating in the conference (aka the local
 participant), the former — for all other participants (aka the remote participants). Messages are represented with
 standard [String](https://developer.android.com/reference/java/lang/String) objects, whereas media streams are
-represented with instances of [MediaStream](../5.4.0/reference/MediaStream.md) class.
+represented with instances of [MediaStream](../5.5.0/reference/MediaStream.md) class.
 
 # Supported Devices
 
@@ -93,7 +93,7 @@ SDK to your application, just add the following dependency to the `build.gradle`
 
 ```groovy
 dependencies {
-    implementation 'com.mind.api:mind-android-sdk:5.4.0'
+    implementation 'com.mind.api:mind-android-sdk:5.5.0'
 }
 ```
 
@@ -104,25 +104,25 @@ the [script](webrtc/build.sh) which we used for building it, so yu can rebuild t
 
 This is an index of all components (classes, interfaces and enumerations) of Mind Android SDK.
 
-  * [Camera](../5.4.0/reference/Camera.md)
-  * [CameraFacing](../5.4.0/reference/CameraFacing.md)
-  * [Conference](../5.4.0/reference/Conference.md)
-  * [ConferenceLayout](../5.4.0/reference/ConferenceLayout.md)
-  * [DeviceRegistry](../5.4.0/reference/DeviceRegistry.md)
-  * [Me](../5.4.0/reference/Me.md)
-  * [MediaStream](../5.4.0/reference/MediaStream.md)
-  * [MediaStreamAudioConsumer](../5.4.0/reference/MediaStreamAudioConsumer.md)
-  * [MediaStreamAudioStatistics](../5.4.0/reference/MediaStreamAudioStatistics.md)
-  * [MediaStreamAudioSupplier](../5.4.0/reference/MediaStreamAudioSupplier.md)
-  * [MediaStreamVideoConsumer](../5.4.0/reference/MediaStreamVideoConsumer.md)
-  * [MediaStreamVideoStatistics](../5.4.0/reference/MediaStreamVideoStatistics.md)
-  * [MediaStreamVideoSupplier](../5.4.0/reference/MediaStreamVideoSupplier.md)
-  * [Microphone](../5.4.0/reference/Microphone.md)
-  * [MindSDK](../5.4.0/reference/MindSDK.md)
-  * [MindSDKOptions](../5.4.0/reference/MindSDKOptions.md)
-  * [Participant](../5.4.0/reference/Participant.md)
-  * [ParticipantRole](../5.4.0/reference/ParticipantRole.md)
-  * [Session](../5.4.0/reference/Session.md)
-  * [SessionListener](../5.4.0/reference/SessionListener.md)
-  * [SessionState](../5.4.0/reference/SessionState.md)
-  * [SessionStatistics](../5.4.0/reference/SessionStatistics.md)
+  * [Camera](../5.5.0/reference/Camera.md)
+  * [CameraFacing](../5.5.0/reference/CameraFacing.md)
+  * [Conference](../5.5.0/reference/Conference.md)
+  * [ConferenceLayout](../5.5.0/reference/ConferenceLayout.md)
+  * [DeviceRegistry](../5.5.0/reference/DeviceRegistry.md)
+  * [Me](../5.5.0/reference/Me.md)
+  * [MediaStream](../5.5.0/reference/MediaStream.md)
+  * [MediaStreamAudioConsumer](../5.5.0/reference/MediaStreamAudioConsumer.md)
+  * [MediaStreamAudioStatistics](../5.5.0/reference/MediaStreamAudioStatistics.md)
+  * [MediaStreamAudioSupplier](../5.5.0/reference/MediaStreamAudioSupplier.md)
+  * [MediaStreamVideoConsumer](../5.5.0/reference/MediaStreamVideoConsumer.md)
+  * [MediaStreamVideoStatistics](../5.5.0/reference/MediaStreamVideoStatistics.md)
+  * [MediaStreamVideoSupplier](../5.5.0/reference/MediaStreamVideoSupplier.md)
+  * [Microphone](../5.5.0/reference/Microphone.md)
+  * [MindSDK](../5.5.0/reference/MindSDK.md)
+  * [MindSDKOptions](../5.5.0/reference/MindSDKOptions.md)
+  * [Participant](../5.5.0/reference/Participant.md)
+  * [ParticipantRole](../5.5.0/reference/ParticipantRole.md)
+  * [Session](../5.5.0/reference/Session.md)
+  * [SessionListener](../5.5.0/reference/SessionListener.md)
+  * [SessionState](../5.5.0/reference/SessionState.md)
+  * [SessionStatistics](../5.5.0/reference/SessionStatistics.md)
