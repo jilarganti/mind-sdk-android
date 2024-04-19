@@ -880,19 +880,19 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
                 if (i == 2) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getAudioTransceiver().getSendingTrack() != null ? primaryPublication.getAudioTransceiver().getSendingTrack().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getAudioTransceiver().getSendingTrack() != null ? primaryPublication.getAudioTransceiver().getSendingTrack().id() : (i - 1)));
                 }
                 if (i == 3) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:primary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getVideoTransceiver().getSendingTrack() != null ? primaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + (primaryPublication.getVideoTransceiver().getSendingTrack() != null ? primaryPublication.getVideoTransceiver().getSendingTrack().id() : (i - 1)));
                 }
                 if (i == 4) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getAudioTransceiver().getSendingTrack() != null ? secondaryPublication.getAudioTransceiver().getSendingTrack().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getAudioTransceiver().getSendingTrack() != null ? secondaryPublication.getAudioTransceiver().getSendingTrack().id() : (i - 1)));
                 }
                 if (i == 5) {
                     localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=label:me:secondary");
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSendingTrack() != null ? secondaryPublication.getVideoTransceiver().getSendingTrack().id() : "-"));
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + (secondaryPublication.getVideoTransceiver().getSendingTrack() != null ? secondaryPublication.getVideoTransceiver().getSendingTrack().id() : (i - 1)));
                 }
                 if (!useVP9 && (i == 3 || i == 5)) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
@@ -905,7 +905,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             for (int i = 6; i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
-                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- -");
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- " + (i - 1));
             }
             for (WebRtcSubscription subscription : subscriptions.values()) {
                 if (subscription.getAudioConsumer() != null && subscription.getAudioTransceiver() != null) {
