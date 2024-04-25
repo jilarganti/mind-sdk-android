@@ -2,8 +2,8 @@
 
 set -e
 
-if [ "$(lsb_release -sci)" != $'Debian\nbullseye' ]; then
-    echo "WebRTC library can be built on Debian Bullseye only" 1>&2
+if [ "$(lsb_release -sci)" != $'Debian\nbookworm' ]; then
+    echo "WebRTC library can be built on Debian Bookworm only" 1>&2
     exit 1
 fi
 
@@ -15,7 +15,7 @@ export PATH="$PWD/build/depot_tools:$PATH"
 cd build/webrtc_android
 fetch --nohooks webrtc_android
 cd src
-git checkout branch-heads/5563 # Which corresponds to Chromium 111 <https://chromiumdash.appspot.com/branches>
+git checkout branch-heads/6367 # Which corresponds to Chromium 124 <https://chromiumdash.appspot.com/branches>
 gclient sync -D
 ./build/install-build-deps.sh --android
 # Disable `telephone-event/*` audio payloads.
@@ -46,22 +46,6 @@ index d28a2a4035..236aeea491 100644
      return codec_support;
    }
  
-diff --git a/media/engine/webrtc_video_engine.cc b/media/engine/webrtc_video_engine.cc
-index f8f4ea68a8..96a8bf9513 100644
---- a/media/engine/webrtc_video_engine.cc
-+++ b/media/engine/webrtc_video_engine.cc
-@@ -473,6 +473,11 @@ void FallbackToDefaultScalabilityModeIfNotSupported(
-   for (auto& encoding : encodings) {
-     RTC_LOG(LS_INFO) << "Encoding scalability_mode: "
-                      << encoding.scalability_mode.value_or("-");
-+    if (!encoding.active && !encoding.scalability_mode.has_value()) {
-+      // Inactive encodings should not fallback since apps may only specify the
-+      // scalability mode of the first encoding when the others are inactive.
-+      continue;
-+    }
-     if (!encoding.scalability_mode.has_value() ||
-         !IsScalabilityModeSupportedByCodec(codec, *encoding.scalability_mode,
-                                            config)) {
 diff --git a/sdk/android/api/org/webrtc/RtpParameters.java b/sdk/android/api/org/webrtc/RtpParameters.java
 index 9ca8311610..44a1275fce 100644
 --- a/sdk/android/api/org/webrtc/RtpParameters.java
