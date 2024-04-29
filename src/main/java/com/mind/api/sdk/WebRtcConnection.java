@@ -876,7 +876,19 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
         // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
         // for Opus and `63` for RED).
-        return localSdp.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
+        localSdp = localSdp.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
+        String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
+        for (int i = 2; i < localSdpSections.length; i++) {
+            // WebRTC library silently supports RTCP Extended Reports with Receiver Reference Time parameters. These
+            // reports help non-senders to estimate their round trip time (see RFC3611). In order to enable such
+            // reports, we have to add manually `a=rtcp-fb:* rrtr` line to each media section of the offer SDP befor
+            // setting it to `PeerConnection`. Once enabled (and confirmed in the answer SDP), there is no need to add
+            // such lines manually again because the library will keep them in the following offers.
+            if (!localSdpSections[i].matches("(?s).*\r\na=rtcp-fb:[^ ]+ rrtr.*")) {
+                localSdpSections[i] = localSdpSections[i] + "a=rtcp-fb:* rrtr\r\n";
+            }
+        }
+        return TextUtils.join("", localSdpSections);
     }
 
     private String fixLocalSdpBeforeSending(String localSdp) {
