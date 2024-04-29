@@ -50,8 +50,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private final boolean useVP9;
 
     private PeerConnection pc; // Thread-Safety: accessed on the background thread and on the main thread
-    private String localSdp;
-    private String remoteSdp;
     private Future<?> negotiationFuture;
     private int negotiations;
     private Future<?> httpPost;
@@ -125,17 +123,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                         negotiationFuture = null;
                                         negotiations++;
                                         if (negotiations == 1) {
+                                            AtomicReference<String> localSdp = new AtomicReference<>();
                                             pc.createOffer(new SdpObserver() {
 
                                                 @Override
                                                 public void onCreateSuccess(SessionDescription description) {
                                                     session.executeOnMainThread(() -> {
                                                         if (pc == PC.get()) {
-                                                            String localSdp = enableRedForOpus(description.description);
-                                                            WebRtcConnection.this.localSdp = fixLocalSdp(localSdp);
+                                                            localSdp.set(fixLocalSdpBeforeSetting(description.description));
                                                             BACKGROUND_EXECUTOR.execute(() -> {
                                                                 if (pc == PC.get()) {
-                                                                    pc.setLocalDescription(this, new SessionDescription(SessionDescription.Type.OFFER, localSdp));
+                                                                    pc.setLocalDescription(this, new SessionDescription(SessionDescription.Type.OFFER, localSdp.get()));
                                                                 }
                                                             });
                                                         }
@@ -147,12 +145,12 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                     session.executeOnMainThread(() -> {
                                                         if (pc == PC.get()) {
                                                             try {
-                                                                JSONObject requestDTO = new JSONObject().put("sdp", localSdp);
+                                                                localSdp.set(fixLocalSdpBeforeSending(localSdp.get()));
+                                                                JSONObject requestDTO = new JSONObject().put("sdp", localSdp.get());
                                                                 session.newHttpPost("/", requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                                                     if (pc == PC.get()) {
                                                                         try {
-                                                                            WebRtcConnection.this.remoteSdp = responseDTO.getString("sdp");
-                                                                            String remoteSdp = fixRemoteSdp(WebRtcConnection.this.remoteSdp, pc.getLocalDescription().description);
+                                                                            String remoteSdp = fixRemoteSdp(responseDTO.getString("sdp"), pc.getLocalDescription().description);
                                                                             SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, remoteSdp);
                                                                             BACKGROUND_EXECUTOR.execute(() -> {
                                                                                 if (pc == PC.get()) {
@@ -584,8 +582,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             PeerConnection pc = this.pc;
             BACKGROUND_EXECUTOR.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because its disposing could take significant amount of time (several hundreds ms).
             this.pc = null;
-            localSdp = null;
-            remoteSdp = null;
             primaryPublication.setAudioTransceiver(null);
             primaryPublication.setVideoTransceiver(null);
             secondaryPublication.setAudioTransceiver(null);
@@ -873,7 +869,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         videoTransceiver.setSendingParameters(parameters);
     }
 
-    private String fixLocalSdp(String localSdp) {
+    private String fixLocalSdpBeforeSetting(String localSdp) {
+        // FIXME: WebRTC library doesn't activate RED for Opus by default, so we have to activate it explicitly, but
+        // since `setCodecPreferences` API isn't available in WebRTC library for Android, we have to munge the offer
+        // SDP and change the order of codecs for all `a=audio` sections such that RED payload appears before Opus
+        // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
+        // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
+        // for Opus and `63` for RED).
+        return localSdp.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
+    }
+
+    private String fixLocalSdpBeforeSending(String localSdp) {
         String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         if (dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
@@ -997,16 +1003,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         } else {
             return remoteSdp;
         }
-    }
-
-    private String enableRedForOpus(String localSdp) {
-        // FIXME: WebRTC library doesn't activate RED for Opus by default, so we have to activate it explicitly, but
-        // since `setCodecPreferences` API isn't available in WebRTC library for Android, we have to munge the offer
-        // SDP and change the order of codecs for all `a=audio` sections such that RED payload appears before Opus
-        // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
-        // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
-        // for Opus and `63` for RED).
-        return localSdp.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
     }
 
 }
