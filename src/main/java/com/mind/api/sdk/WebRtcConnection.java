@@ -150,6 +150,9 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                                 session.newHttpPost("/", requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
                                                                     if (pc == PC.get()) {
                                                                         try {
+                                                                            // It is important to pass to `fixRemoteSdp` method the same local SDP, which was set into `PeerConnection` object
+                                                                            // (but not the one that was modified with `fixLocalSdpBeforeSending` method afterward), because otherwise the simulcast
+                                                                            // attributes for inactive video sections wouldn't be removed properly from the remote SDP.
                                                                             String remoteSdp = fixRemoteSdp(responseDTO.getString("sdp"), pc.getLocalDescription().description);
                                                                             SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, remoteSdp);
                                                                             BACKGROUND_EXECUTOR.execute(() -> {
