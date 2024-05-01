@@ -1,4 +1,4 @@
-Mind Android SDK is a JavaScript library that includes everything you need to add
+Mind Android SDK is an Android library that includes everything you need to add
 [Mind API-powered](https://api.mind.com) real-time voice, video and text communication to your Android-applications.
 
 * [Introduction](#introduction)
