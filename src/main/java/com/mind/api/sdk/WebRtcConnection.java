@@ -318,18 +318,22 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                 if (primaryPublication.getAudioTransceiver() == null) {
                     webRtcTransceiverLastSdpSectionIndex += 1;
                     primaryPublication.setAudioTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, webRtcTransceiverLastSdpSectionIndex));
+                    primaryPublication.getAudioTransceiver().setCodecPreferences(MindSDK.getAudioCodecs());
                 }
                 if (primaryPublication.getVideoTransceiver() == null) {
                     webRtcTransceiverLastSdpSectionIndex += 1;
                     primaryPublication.setVideoTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, webRtcTransceiverLastSdpSectionIndex));
+                    primaryPublication.getVideoTransceiver().setCodecPreferences(MindSDK.getVideoCodecs());
                 }
                 if (secondaryPublication.getAudioTransceiver() == null) {
                     webRtcTransceiverLastSdpSectionIndex += 1;
                     secondaryPublication.setAudioTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, createAudioTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, webRtcTransceiverLastSdpSectionIndex));
+                    secondaryPublication.getAudioTransceiver().setCodecPreferences(MindSDK.getAudioCodecs());
                 }
                 if (secondaryPublication.getVideoTransceiver() == null) {
                     webRtcTransceiverLastSdpSectionIndex += 1;
                     secondaryPublication.setVideoTransceiver(new WebRtcTransceiver(pc.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, createVideoTransceiverInit()), MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, webRtcTransceiverLastSdpSectionIndex));
+                    secondaryPublication.getVideoTransceiver().setCodecPreferences(MindSDK.getVideoCodecs());
                 }
                 if (isSendingPrimaryAudio()) {
                     primaryPublication.getAudioTransceiver().setDirection(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY);
@@ -368,6 +372,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         if (subscription.getAudioTransceiver() == null) {
                             subscription.setAudioTransceiver(acquireTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO));
                             subscription.getAudioConsumer().onAudioBuffer(new MediaStreamAudioBuffer((AudioTrack) subscription.getAudioTransceiver().getReceivingTrack(), true));
+                            subscription.getAudioTransceiver().setCodecPreferences(MindSDK.getAudioCodecs());
                         }
                     } else {
                         if (subscription.getAudioTransceiver() != null) {
@@ -379,6 +384,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         if (subscription.getVideoTransceiver() == null) {
                             subscription.setVideoTransceiver(acquireTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO));
                             subscription.getVideoConsumer().onVideoBuffer(new MediaStreamVideoBuffer((VideoTrack) subscription.getVideoTransceiver().getReceivingTrack(), true, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, 1, 1.0));
+                            subscription.getVideoTransceiver().setCodecPreferences(MindSDK.getVideoCodecs());
                         }
                     } else {
                         if (subscription.getVideoTransceiver() != null) {
@@ -873,13 +879,6 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     }
 
     private String fixLocalSdpBeforeSetting(String localSdp) {
-        // FIXME: WebRTC library doesn't activate RED for Opus by default, so we have to activate it explicitly, but
-        // since `setCodecPreferences` API isn't available in WebRTC library for Android, we have to munge the offer
-        // SDP and change the order of codecs for all `a=audio` sections such that RED payload appears before Opus
-        // payload in SDP. The code is that dump stupid because we know that there only two codecs (RED and Opus) are
-        // enabled for transmitting audio in our WebRTC library and WebRTC library uses static payloads for them (`111`
-        // for Opus and `63` for RED).
-        localSdp = localSdp.replace("\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 63\r\n", "\r\nm=audio 9 UDP/TLS/RTP/SAVPF 63 111\r\n");
         String[] localSdpSections = localSdp.replace("\r\nm=", "\r\n\0m=").split("\0");
         for (int i = 2; i < localSdpSections.length; i++) {
             // WebRTC library silently supports RTCP Extended Reports with Receiver Reference Time parameters. These

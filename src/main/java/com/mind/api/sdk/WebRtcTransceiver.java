@@ -1,8 +1,11 @@
 package com.mind.api.sdk;
 
 import org.webrtc.MediaStreamTrack;
+import org.webrtc.RtpCapabilities;
 import org.webrtc.RtpParameters;
 import org.webrtc.RtpTransceiver;
+
+import java.util.List;
 
 class WebRtcTransceiver {
 
@@ -50,6 +53,10 @@ class WebRtcTransceiver {
 
     void setSendingParameters(RtpParameters parameters) {
         transceiver.getSender().setParameters(parameters);
+    }
+
+    void setCodecPreferences(List<RtpCapabilities.CodecCapability> codecs) {
+        transceiver.setCodecPreferences(codecs);
     }
 
 }

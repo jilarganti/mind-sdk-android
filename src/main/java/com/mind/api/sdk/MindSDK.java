@@ -12,20 +12,19 @@ import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.RTCStatsCollectorCallback;
+import org.webrtc.RtpCapabilities;
 import org.webrtc.RtpReceiver;
 import org.webrtc.RtpTransceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 import org.webrtc.SoftwareVideoDecoderFactory;
 import org.webrtc.SoftwareVideoEncoderFactory;
-import org.webrtc.VideoCodecInfo;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
 
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
@@ -57,6 +56,8 @@ public class MindSDK {
     private static EglBase.Context eglBaseContext;
     private static PeerConnectionFactory peerConnectionFactory;
     private static DeviceRegistry deviceRegistry;
+    private static List<RtpCapabilities.CodecCapability> audioCodecs;
+    private static List<RtpCapabilities.CodecCapability> videoCodecs;
 
     private MindSDK() {}
 
@@ -76,25 +77,35 @@ public class MindSDK {
             eglBaseContext = eglBase.getEglBaseContext();
         }
         if (peerConnectionFactory == null) {
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(options.getApplication()).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/WebRTC-FlexFEC-03-Advertised/Disabled/WebRTC-FlexFEC-03/Disabled/").createInitializationOptions());
+            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(options.getApplication()).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/").createInitializationOptions());
             peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
                                                                    .setAudioDeviceModule(audioDeviceModule)
-                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory() {
-
-                                                                       @Override
-                                                                       public VideoCodecInfo[] getSupportedCodecs() {
-                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()), new VideoCodecInfo("VP9", Map.of("profile-id", "0")) };
-                                                                       }
-
-                                                                   })
-                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory() {
-
-                                                                       @Override
-                                                                       public VideoCodecInfo[] getSupportedCodecs() {
-                                                                           return new VideoCodecInfo[]{ new VideoCodecInfo("VP8", new HashMap<>()), new VideoCodecInfo("VP9", Map.of("profile-id", "0")) };
-                                                                       }
-
-                                                                   }).createPeerConnectionFactory();
+                                                                   .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
+                                                                   .setVideoDecoderFactory(new SoftwareVideoDecoderFactory())
+                                                                   .createPeerConnectionFactory();
+        }
+        if (audioCodecs == null) {
+            audioCodecs = new ArrayList<>();
+            for (RtpCapabilities.CodecCapability audioCodec : peerConnectionFactory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO).codecs) {
+                if (!audioCodec.mimeType.matches("audio/(G722|ILBC|PCMU|PCMA|CN|telephone-event)")) {
+                    // WebRTC library doesn't activate RED for Opus by default, that's why we have to activate it
+                    // explicitly through the `setCodecPreferences` (see `WebRtcConnection` class) by changing the
+                    // order of codecs such that the RED payload appears before the Opus payload in the offer SDP.
+                    if (audioCodec.mimeType.equals("audio/red")) {
+                        audioCodecs.add(0, audioCodec);
+                    } else {
+                        audioCodecs.add(audioCodec);
+                    }
+                }
+            }
+        }
+        if (videoCodecs == null) {
+            videoCodecs = new ArrayList<>();
+            for (RtpCapabilities.CodecCapability videoCodec : peerConnectionFactory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).codecs) {
+                if (!videoCodec.mimeType.matches("video/(H264|AV1)")) {
+                    videoCodecs.add(videoCodec);
+                }
+            }
         }
         if (deviceRegistry == null) {
             deviceRegistry = new DeviceRegistry(options.getApplication(), eglBaseContext, peerConnectionFactory);
@@ -189,6 +200,14 @@ public class MindSDK {
         if (session != null) {
             session.close();
         }
+    }
+
+    static List<RtpCapabilities.CodecCapability> getAudioCodecs() {
+        return Collections.unmodifiableList(audioCodecs);
+    }
+
+    static List<RtpCapabilities.CodecCapability> getVideoCodecs() {
+        return Collections.unmodifiableList(videoCodecs);
     }
 
     static MindSDKOptions getOptions() {
