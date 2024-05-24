@@ -4,10 +4,12 @@ import android.util.Log;
 import androidx.annotation.MainThread;
 
 /**
- * SessionListener can be used for getting notifications of all changes in the {@link Conference} made by the server
- * part of your application and remote participants. For example, if one of the remote participants who played a role
- * of a {@link ParticipantRole#MODERATOR moderator} changed the name of the conference, then {@link
- * SessionListener#onConferenceNameChanged(Conference) onConferenceNameChanged} method of the listener would be called.
+ * SessionListener {@link Session#setListener(SessionListener)} can be used} for getting notifications of all events
+ * related to the {@link Session}. These include all changes in the {@link Conference conference}, {@link Participant
+ * participants} and {@link Me me} made by the server part of your application and remote participants. For example, if
+ * one of the remote participants who played a role of a {@link ParticipantRole#MODERATOR moderator} changed the name
+ * of the conference, then {@link SessionListener#onConferenceNameChanged(Conference) onConferenceNameChanged} method
+ * of the listener would be called.
  */
 @MainThread
 public interface SessionListener {

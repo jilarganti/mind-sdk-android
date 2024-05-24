@@ -64,7 +64,7 @@ public class Session {
     private final int id;
     private final String uri;
     private final String token;
-    private final SessionListener listener;
+    private SessionListener listener;
 
     private ExecutorService httpExecutorService = Executors.newSingleThreadExecutor();
     private SessionState state;
@@ -132,6 +132,17 @@ public class Session {
     @MainThread
     public Conference getConference() {
         return conference;
+    }
+
+    /**
+     * Sets the listener which should be notified of all events related to the conference session. The listener can be
+     * set at any moment.
+     *
+     * @param listener The listener which should be notified of all events related to the conference session.
+     */
+    @MainThread
+    public void setListener(SessionListener listener) {
+        this.listener = listener;
     }
 
     @MainThread
@@ -417,87 +428,121 @@ public class Session {
 
     @MainThread
     void fireOnConferenceNameChanged(Conference conference) {
-        listener.onConferenceNameChanged(conference);
+        if (listener != null) {
+            listener.onConferenceNameChanged(conference);
+        }
     }
 
     @MainThread
     void fireOnConferenceRecordingStarted(Conference conference) {
-        listener.onConferenceRecordingStarted(conference);
+        if (listener != null) {
+            listener.onConferenceRecordingStarted(conference);
+        }
     }
 
     @MainThread
     void fireOnConferenceRecordingStopped(Conference conference) {
-        listener.onConferenceRecordingStopped(conference);
+        if (listener != null) {
+            listener.onConferenceRecordingStopped(conference);
+        }
     }
 
     @MainThread
     void fireOnConferenceEnded(Conference conference) {
-        listener.onConferenceEnded(conference);
+        if (listener != null) {
+            listener.onConferenceEnded(conference);
+        }
     }
 
     @MainThread
     void fireOnParticipantJoined(Participant participant) {
-        listener.onParticipantJoined(participant);
+        if (listener != null) {
+            listener.onParticipantJoined(participant);
+        }
     }
 
     @MainThread
     void fireOnParticipantExited(Participant participant) {
-        listener.onParticipantExited(participant);
+        if (listener != null) {
+            listener.onParticipantExited(participant);
+        }
     }
 
     @MainThread
     void fireOnParticipantNameChanged(Participant participant) {
-        listener.onParticipantNameChanged(participant);
+        if (listener != null) {
+            listener.onParticipantNameChanged(participant);
+        }
     }
 
     @MainThread
     void fireOnParticipantPriorityChanged(Participant participant) {
-        listener.onParticipantPriorityChanged(participant);
+        if (listener != null) {
+            listener.onParticipantPriorityChanged(participant);
+        }
     }
 
     @MainThread
     void fireOnParticipantRoleChanged(Participant participant) {
-        listener.onParticipantRoleChanged(participant);
+        if (listener != null) {
+            listener.onParticipantRoleChanged(participant);
+        }
     }
 
     @MainThread
     void fireOnParticipantMediaChanged(Participant participant) {
-        listener.onParticipantMediaChanged(participant);
+        if (listener != null) {
+            listener.onParticipantMediaChanged(participant);
+            }
     }
 
     @MainThread
     void fireOnParticipantSecondaryMediaChanged(Participant participant) {
-        listener.onParticipantSecondaryMediaChanged(participant);
+        if (listener != null) {
+            listener.onParticipantSecondaryMediaChanged(participant);
+        }
     }
 
     @MainThread
     void fireOnMeExpelled(Me me) {
-        listener.onMeExpelled(me);
+        if (listener != null) {
+            listener.onMeExpelled(me);
+        }
     }
 
     @MainThread
     void fireOnMeNameChanged(Me me) {
-        listener.onMeNameChanged(me);
+        if (listener != null) {
+            listener.onMeNameChanged(me);
+        }
     }
 
     @MainThread
     void fireOnMePriorityChanged(Me me) {
-        listener.onMePriorityChanged(me);
+        if (listener != null) {
+            listener.onMePriorityChanged(me);
+        }
     }
 
     @MainThread
     void fireOnMeRoleChanged(Me me) {
-        listener.onMeRoleChanged(me);
+        if (listener != null) {
+            listener.onMeRoleChanged(me);
+        }
     }
 
     @MainThread
     void fireOnMeReceivedMessageFromApplication(Me me, String message) {
-        listener.onMeReceivedMessageFromApplication(me, message);
+        if (listener != null) {
+            listener.onMeReceivedMessageFromApplication(me, message);
+        }
     }
 
     @MainThread
     void fireOnMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
-        listener.onMeReceivedMessageFromParticipant(me, message, participant);
+        if (listener != null) {
+            listener.onMeReceivedMessageFromParticipant(me, message, participant);
+        }
     }
 
     void updateStatistics(List<RTCStats> report) {
@@ -636,7 +681,9 @@ public class Session {
     private void setState(SessionState state) {
         if (this.state != state) {
             this.state = state;
-            listener.onSessionStateChanged(this);
+            if (listener != null) {
+                listener.onSessionStateChanged(this);
+            }
         }
     }
 

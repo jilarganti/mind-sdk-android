@@ -186,7 +186,7 @@ public class MindSDK {
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
-        return new Session(uri, token, listener != null ? listener : new SessionListener(){}).open();
+        return new Session(uri, token, listener).open();
     }
 
     /**
