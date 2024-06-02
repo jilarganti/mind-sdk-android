@@ -27,8 +27,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join2(String,
- * String, SessionListener) joining} and {@link MindSDK#exit2(Session) leaving} conferences, for getting {@link
+ * MindSDK class is the entry point of Mind Android SDK. It contains static methods for {@link MindSDK#join(String,
+ * String, SessionOptions) joining} and {@link MindSDK#exit2(Session) leaving} conferences, for getting {@link
  * MindSDK#getDeviceRegistry() device registry}, and for {@link MindSDK#createMediaStream(MediaStreamAudioSupplier,
  * MediaStreamVideoSupplier) creating local media streams}. But before you can do all this, the SDK should be
  * initialized:
@@ -170,27 +170,39 @@ public class MindSDK {
 
     /**
      * Establishes a participation session (aka joins the conference) on behalf of the participant with the specified
-     * token. The third argument is a listener which will be notified about all the changes in the conference. The
-     * establishment is an asynchronous operation, that's why this method returns a {@link CompletableFuture} that
-     * completes (on the main thread) with either a {@link Session participation session} (if the operation succeeded)
-     * or an exception (if the operation failed).
+     * token. The establishment is an asynchronous operation, that's why this method returns a {@link CompletableFuture}
+     * that completes (on the main thread) with either a {@link Session participation session} (if the operation
+     * succeeded) or an exception (if the operation failed).
      *
      * @param uri The URI of the conference.
      * @param token The token of the participant on behalf of whom we are joining the conference.
-     * @param listener The listener that should notifications about all the changes in the conference.
+     * @param options The configuration options for the participation session.
      *
      * @return The completable future that completes (on the main thread) with either a participation session or an
      *         exception.
      */
-    public static CompletableFuture<Session> join2(String uri, String token, SessionListener listener) {
+    public static CompletableFuture<Session> join(String uri, String token, SessionOptions options) {
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
             throw new IllegalArgumentException("Conference URI is malformed");
         }
-        return new Session(uri, token, listener).open();
+        return new Session(uri, token, null, options).open();
     }
 
     /**
-     * Terminates an {@link MindSDK#join2(String, String, SessionListener) established participation session} (aka
+     * @deprecated Use {@link MindSDK#join(String, String, SessionOptions)} instead.
+     */
+    public static CompletableFuture<Session> join2(String uri, String token, SessionListener listener) {
+        Log.w("MindSDK", MindSDK.class.getSimpleName() + ".join2(String, String, SessionListener) is deprecated and will be removed in the Mind Android SDK 6.0.0");
+        if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
+            throw new IllegalArgumentException("Conference URI is malformed");
+        }
+        SessionOptions options = new SessionOptions();
+        options.setUseVp9ForSendingVideo(null);
+        return new Session(uri, token, listener, options).open();
+    }
+
+    /**
+     * Terminates an {@link MindSDK#join(String, String, SessionOptions) established participation session} (aka
      * leaves the conference). The termination is an idempotent synchronous operation. The session object itself and
      * all other objects related to the session are not functional after the leaving.
      *

@@ -11,8 +11,8 @@ import androidx.annotation.AnyThread;
  * <pre>
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
  * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
- * SessionListener sessionListener = new SessionListener();
- * MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
+ * SessionOptions options = new SessionOptions();
+ * MindSDK.join(conferenceURI, participantToken, options).thenAccept(session -> {
  *     SessionStatistics sessionStatistics = session.getStatistics();
  * });
  * </pre>

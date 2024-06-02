@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Session class is used for representing a participation session of the {@link Me local participant}. You can get a
- * representation of the participation session only as a result of {@link MindSDK#join2(String, String, SessionListener)
+ * representation of the participation session only as a result of {@link MindSDK#join(String, String, SessionOptions)
  * joining} a conference on behalf of one of the participants. It stays valid till you leave the conference in one of
  * three ways: {@link MindSDK#exit2(Session) exit the conference at your own will}, {@link
  * SessionListener#onMeExpelled(Me) being expelled from the conference} or {@link
@@ -44,11 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * <pre>
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
  * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
- * SessionListener sessionListener = new SessionListener();
- * MindSDK.join2(conferenceURI, participantToken, sessionListener).thenAccept(session -> {
- *     SessionState sessionState = session.getState();
- *     SessionStatistics sessionStatistics = session.getStatistics();
+ * SessionOptions options = new SessionOptions();
+ * MindSDK.join(conferenceURI, participantToken, options).thenAccept(session -> {
+ *     SessionListener sessionListener = new SessionListener();
+ *     session.setListener(sessionListener);
  *     Conference conference = session.getConference();
+ *     ...
  * });
  * </pre>
  */
@@ -64,6 +65,7 @@ public class Session {
     private final int id;
     private final String uri;
     private final String token;
+    private final SessionOptions options;
     private SessionListener listener;
 
     private ExecutorService httpExecutorService = Executors.newSingleThreadExecutor();
@@ -81,12 +83,13 @@ public class Session {
     private SessionStatistics statistics;
 
     @MainThread
-    Session(String uri, String token, SessionListener listener) {
+    Session(String uri, String token, SessionListener listener, SessionOptions options) {
         LAST_SESSION_ID += 1;
         this.id = LAST_SESSION_ID;
         this.uri = uri.replaceFirst("/+$", "");
         this.token = token;
         this.listener = listener;
+        this.options = new SessionOptions(options);
         this.state = SessionState.NORMAL;
         this.destroyed = true;
         this.notifications = new LinkedList<>();
@@ -159,6 +162,11 @@ public class Session {
     @MainThread
     String getRecordingURL() {
         return uri + "/recording?access_token=" + token;
+    }
+
+    @MainThread
+    SessionOptions getOptions() {
+        return options;
     }
 
     @MainThread

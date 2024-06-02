@@ -73,7 +73,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
     WebRtcConnection(Session session) {
         this.session = session;
-        this.useVP9 = MindSDK.getOptions().isUseVp9ForSendingVideo();
+        this.useVP9 = session.getOptions().isUseVp9ForSendingVideo() != null ? session.getOptions().isUseVp9ForSendingVideo() : MindSDK.getOptions().isUseVp9ForSendingVideo();
         this.primaryPublication = new WebRtcPublication();
         this.secondaryPublication = new WebRtcPublication();
         this.distortionRegistry = new DistortionRegistry();
