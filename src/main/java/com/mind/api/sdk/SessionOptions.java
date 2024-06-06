@@ -10,7 +10,7 @@ package com.mind.api.sdk;
  * String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
  * String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
  * SessionOptions options = new SessionOptions();
- * options.setUseVp9ForSendingVideo(true);
+ * options.setStunServer("stun:stun.l.google.com:19302");
  * MindSDK.join(conferenceURI, participantToken, options).thenAccept(session -> {
  *     ...
  * });
@@ -20,13 +20,25 @@ public class SessionOptions {
 
     // TODO: Replace `Boolean` with `boolean` in Mind Android SDK 6.0.0
     private Boolean useVp9ForSendingVideo;
+    private String stunServerURL;
+    private String turnServerURL;
+    private String turnServerUsername;
+    private String turnServerPassword;
 
     public SessionOptions() {
         this.useVp9ForSendingVideo = false;
+        this.stunServerURL = null;
+        this.turnServerURL = null;
+        this.turnServerUsername = null;
+        this.turnServerPassword = null;
     }
 
     SessionOptions(SessionOptions options) {
         this.useVp9ForSendingVideo = options.isUseVp9ForSendingVideo();
+        this.stunServerURL = options.getStunServerURL();
+        this.turnServerURL = options.getTurnServerURL();
+        this.turnServerUsername = options.getTurnServerUsername();
+        this.turnServerPassword = options.getTurnServerPassword();
     }
 
     /**
@@ -41,8 +53,50 @@ public class SessionOptions {
         this.useVp9ForSendingVideo = useVp9ForSendingVideo;
     }
 
+    /**
+     * Sets a STUN server which should be used for establishing a participation session. If it is set and if it is not
+     * `null`, then Mind Android SDK will try to gather and use a reflexive Ice candidates for establishing the
+     * participant session.
+     *
+     * @param stunServerURL The URL for connecting to the STUN server.
+     */
+    public void setStunServer(String stunServerURL) {
+        this.stunServerURL = stunServerURL;
+    }
+
+    /**
+     * Sets a TURN server which should be used for establishing a participation session. If it is set and if it is not
+     * `null`, then Mind Android SDK will try to gather and use a relay Ice candidates for establishing the participant
+     * session.
+     *
+     * @param turnServerURL The URL for connecting to the TURN server.
+     * @param turnServerUsername The username for connecting to the TURN server.
+     * @param turnServerPassword The password for connecting to the TURN server.
+     */
+    public void setTurnServer(String turnServerURL, String turnServerUsername, String turnServerPassword) {
+        this.turnServerURL = turnServerURL;
+        this.turnServerUsername = turnServerUsername;
+        this.turnServerPassword = turnServerPassword;
+    }
+
     Boolean isUseVp9ForSendingVideo() {
         return useVp9ForSendingVideo;
+    }
+
+    String getStunServerURL() {
+        return stunServerURL;
+    }
+
+    String getTurnServerURL() {
+        return turnServerURL;
+    }
+
+    String getTurnServerUsername() {
+        return turnServerUsername;
+    }
+
+    String getTurnServerPassword() {
+        return turnServerPassword;
     }
 
 }

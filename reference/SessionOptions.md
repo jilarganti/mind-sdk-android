@@ -9,6 +9,7 @@ necessary, you can change any default value before passing the instance to the s
 String conferenceURI = "https://api.mind.com/&lt;APPLICATION_ID&gt;/&lt;CONFERENCE_ID&gt;";
 String participantToken = "&lt;PARTICIPANT_TOKEN&gt;";
 SessionOptions options = new SessionOptions();
+options.setStunServer("stun:stun.l.google.com:19302");
 MindSDK.join(conferenceURI, participantToken, options).thenAccept(session -> {
     ...
 });
@@ -23,3 +24,23 @@ encoded with VP9 in SVC mode, otherwise — with VP8/H.264 in simulcast mode. Th
 **Parameters:**
 
 &nbsp;&nbsp;&nbsp;&nbsp;useVp9ForSendingVideo – Whether VP9 codec should be used for sending video or not.
+
+## setStunServer(stunServerURL)
+
+Sets a STUN server which should be used for establishing a participation session. If it is set and if it is not `null`,
+then Mind Android SDK will try to gather and use a reflexive Ice candidates for establishing the participant session.
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;stunServerURL – The URL for connecting to the STUN server.
+
+## setTurnServer(turnServerURL, turnServerUsername, turnServerPassword)
+
+Sets a TURN server which should be used for establishing a participation session. If it is set and if it is not `null`,
+then Mind Android SDK will try to gather and use a relay Ice candidates for establishing the participant session.
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;turnServerURL – The URL for connecting to the TURN server.  
+&nbsp;&nbsp;&nbsp;&nbsp;turnServerUsername – The username for connecting to the TURN server.  
+&nbsp;&nbsp;&nbsp;&nbsp;turnServerPassword – The password for connecting to the TURN server.

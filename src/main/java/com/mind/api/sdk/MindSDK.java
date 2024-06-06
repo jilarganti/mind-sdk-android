@@ -9,6 +9,7 @@ import org.webrtc.EglBase;
 import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
+import org.webrtc.PeerConnection.IceServer;
 import org.webrtc.PeerConnection.Observer;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.RTCStatsCollectorCallback;
@@ -234,8 +235,8 @@ public class MindSDK {
 
         private final org.webrtc.PeerConnection pc;
 
-        public PeerConnection() {
-            org.webrtc.PeerConnection.RTCConfiguration configuration = new org.webrtc.PeerConnection.RTCConfiguration(Collections.emptyList());
+        public PeerConnection(List<IceServer> iceServers) {
+            org.webrtc.PeerConnection.RTCConfiguration configuration = new org.webrtc.PeerConnection.RTCConfiguration(iceServers);
             configuration.sdpSemantics = org.webrtc.PeerConnection.SdpSemantics.UNIFIED_PLAN;
             this.pc = peerConnectionFactory.createPeerConnection(configuration, this);
         }

@@ -11,6 +11,8 @@ import org.webrtc.AudioTrack;
 import org.webrtc.DataChannel;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
+import org.webrtc.PeerConnection.IceGatheringState;
+import org.webrtc.PeerConnection.IceServer;
 import org.webrtc.PeerConnection.PeerConnectionState;
 import org.webrtc.RTCStats;
 import org.webrtc.RTCStatsReport;
@@ -50,6 +52,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     private final boolean useVP9;
 
     private PeerConnection pc; // Thread-Safety: accessed on the background thread and on the main thread
+    private CompletableFuture<?> iceCandidatesGatheringCompleteFuture;
     private Future<?> negotiationFuture;
     private int negotiations;
     private Future<?> httpPost;
@@ -98,8 +101,17 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         };
         try {
             if (pc == null) {
+                List<IceServer> iceServers = new ArrayList<>();
+                if (session.getOptions().getStunServerURL() != null) {
+                    iceServers.add(IceServer.builder(session.getOptions().getStunServerURL()).createIceServer());
+                }
+                if (session.getOptions().getTurnServerURL() != null) {
+                    iceServers.add(IceServer.builder(session.getOptions().getTurnServerURL())
+                                            .setUsername(Objects.toString(session.getOptions().getTurnServerUsername(), ""))
+                                            .setPassword(Objects.toString(session.getOptions().getTurnServerPassword(), "")).createIceServer());
+                }
                 final AtomicReference<PeerConnection> PC = new AtomicReference<>();
-                pc = new PeerConnection() {
+                pc = new PeerConnection(iceServers) {
 
                     @Override
                     public void onConnectionChange(PeerConnectionState connectionState) {
@@ -144,87 +156,91 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                                                 public void onSetSuccess() {
                                                     session.executeOnMainThread(() -> {
                                                         if (pc == PC.get()) {
-                                                            try {
-                                                                localSdp.set(fixLocalSdpBeforeSending(localSdp.get()));
-                                                                JSONObject requestDTO = new JSONObject().put("sdp", localSdp.get());
-                                                                session.newHttpPost("/", requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
-                                                                    if (pc == PC.get()) {
-                                                                        try {
-                                                                            // It is important to pass to `fixRemoteSdp` method the same local SDP, which was set into `PeerConnection` object
-                                                                            // (but not the one that was modified with `fixLocalSdpBeforeSending` method afterward), because otherwise the simulcast
-                                                                            // attributes for inactive video sections wouldn't be removed properly from the remote SDP.
-                                                                            String remoteSdp = fixRemoteSdp(responseDTO.getString("sdp"), pc.getLocalDescription().description);
-                                                                            SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, remoteSdp);
-                                                                            BACKGROUND_EXECUTOR.execute(() -> {
-                                                                                if (pc == PC.get()) {
-                                                                                    pc.setRemoteDescription(new SdpObserver() {
+                                                            iceCandidatesGatheringCompleteFuture.thenRun(() -> {
+                                                                if (pc == PC.get()) {
+                                                                    try {
+                                                                        localSdp.set(fixLocalSdpBeforeSending(pc.getLocalDescription().description));
+                                                                        JSONObject requestDTO = new JSONObject().put("sdp", localSdp.get());
+                                                                        session.newHttpPost("/", requestDTO, httpPost -> WebRtcConnection.this.httpPost = httpPost).thenAccept((responseDTO) -> {
+                                                                            if (pc == PC.get()) {
+                                                                                try {
+                                                                                    // It is important to pass to `fixRemoteSdp` method the same local SDP, which was set into `PeerConnection` object
+                                                                                    // (but not the one that was modified with `fixLocalSdpBeforeSending` method afterward), because otherwise the simulcast
+                                                                                    // attributes for inactive video sections wouldn't be removed properly from the remote SDP.
+                                                                                    String remoteSdp = fixRemoteSdp(responseDTO.getString("sdp"), pc.getLocalDescription().description);
+                                                                                    SessionDescription description = new SessionDescription(SessionDescription.Type.ANSWER, remoteSdp);
+                                                                                    BACKGROUND_EXECUTOR.execute(() -> {
+                                                                                        if (pc == PC.get()) {
+                                                                                            pc.setRemoteDescription(new SdpObserver() {
 
-                                                                                        @Override
-                                                                                        public void onCreateSuccess(SessionDescription description) {}
+                                                                                                @Override
+                                                                                                public void onCreateSuccess(SessionDescription description) {}
 
-                                                                                        @Override
-                                                                                        public void onSetSuccess() {
-                                                                                            session.executeOnMainThread(() -> {
-                                                                                                if (pc == PC.get()) {
-                                                                                                    negotiations--;
-                                                                                                    if (negotiations > 0) {
-                                                                                                        negotiations = 0;
-                                                                                                        pc.onRenegotiationNeeded();
-                                                                                                    } else {
-                                                                                                        if (lagging) {
-                                                                                                            lagging = false;
-                                                                                                            onStoppedLagging();
+                                                                                                @Override
+                                                                                                public void onSetSuccess() {
+                                                                                                    session.executeOnMainThread(() -> {
+                                                                                                        if (pc == PC.get()) {
+                                                                                                            negotiations--;
+                                                                                                            if (negotiations > 0) {
+                                                                                                                negotiations = 0;
+                                                                                                                pc.onRenegotiationNeeded();
+                                                                                                            } else {
+                                                                                                                if (lagging) {
+                                                                                                                    lagging = false;
+                                                                                                                    onStoppedLagging();
+                                                                                                                }
+                                                                                                            }
                                                                                                         }
-                                                                                                    }
+                                                                                                    });
                                                                                                 }
-                                                                                            });
-                                                                                        }
 
-                                                                                        @Override
-                                                                                        public void onCreateFailure(String error) {
-                                                                                            session.executeOnMainThread(() -> {
-                                                                                                if (pc == PC.get()) {
-                                                                                                    onFailed.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                                                @Override
+                                                                                                public void onCreateFailure(String error) {
+                                                                                                    session.executeOnMainThread(() -> {
+                                                                                                        if (pc == PC.get()) {
+                                                                                                            onFailed.accept(new RuntimeException("Can't create remote session description: " + error));
+                                                                                                        }
+                                                                                                    });
                                                                                                 }
-                                                                                            });
-                                                                                        }
 
-                                                                                        @Override
-                                                                                        public void onSetFailure(String error) {
-                                                                                            session.executeOnMainThread(() -> {
-                                                                                                if (pc == PC.get()) {
-                                                                                                    onFailed.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                                                @Override
+                                                                                                public void onSetFailure(String error) {
+                                                                                                    session.executeOnMainThread(() -> {
+                                                                                                        if (pc == PC.get()) {
+                                                                                                            onFailed.accept(new RuntimeException("Can't set remote session description: " + error));
+                                                                                                        }
+                                                                                                    });
                                                                                                 }
-                                                                                            });
-                                                                                        }
 
-                                                                                    }, description);
+                                                                                            }, description);
+                                                                                        }
+                                                                                    });
+                                                                                } catch (Exception exception) {
+                                                                                    session.executeOnMainThread(() -> {
+                                                                                        onFailed.accept(exception);
+                                                                                    });
                                                                                 }
-                                                                            });
-                                                                        } catch (Exception exception) {
-                                                                            session.executeOnMainThread(() -> {
-                                                                                onFailed.accept(exception);
-                                                                            });
-                                                                        }
-                                                                    }
-                                                                }).exceptionally((exception) -> {
-                                                                    if (pc == PC.get()) {
-                                                                        if (dataChannelOpened && exception.getCause() instanceof SocketTimeoutException) {
-                                                                            if (!lagging) {
-                                                                                lagging = true;
-                                                                                onStartedLagging();
                                                                             }
-                                                                            negotiations = 0;
-                                                                            pc.onRenegotiationNeeded();
-                                                                        } else {
-                                                                            onFailed.accept(exception.getCause());
-                                                                        }
+                                                                        }).exceptionally((exception) -> {
+                                                                            if (pc == PC.get()) {
+                                                                                if (dataChannelOpened && exception.getCause() instanceof SocketTimeoutException) {
+                                                                                    if (!lagging) {
+                                                                                        lagging = true;
+                                                                                        onStartedLagging();
+                                                                                    }
+                                                                                    negotiations = 0;
+                                                                                    pc.onRenegotiationNeeded();
+                                                                                } else {
+                                                                                    onFailed.accept(exception.getCause());
+                                                                                }
+                                                                            }
+                                                                            return null;
+                                                                        });
+                                                                    } catch (JSONException exception) {
+                                                                        onFailed.accept(exception);
                                                                     }
-                                                                    return null;
-                                                                });
-                                                            } catch (JSONException exception) {
-                                                                onFailed.accept(exception);
-                                                            }
+                                                                }
+                                                            });
                                                         }
                                                     });
                                                 }
@@ -255,8 +271,20 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                         });
                     }
 
+                    @Override
+                    public void onIceGatheringChange(IceGatheringState iceGatheringState) {
+                        session.executeOnMainThread(() -> {
+                            if (pc == PC.get()) {
+                                if (!iceServers.isEmpty() && iceGatheringState == IceGatheringState.COMPLETE) {
+                                    iceCandidatesGatheringCompleteFuture.complete(null);
+                                }
+                            }
+                        });
+                    }
+
                 };
                 PC.set(pc);
+                iceCandidatesGatheringCompleteFuture = iceServers.isEmpty() ? CompletableFuture.completedFuture(null) : new CompletableFuture<>();
                 dataChannel = pc.createDataChannel("", createDataChannelInit(), new DataChannel.Observer() {
 
                     @Override
@@ -591,6 +619,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             PeerConnection pc = this.pc;
             BACKGROUND_EXECUTOR.execute(pc::dispose); // We dispose PeerConnection on the background thread (i.e. out of the main thread) because its disposing could take significant amount of time (several hundreds ms).
             this.pc = null;
+            iceCandidatesGatheringCompleteFuture = null;
             primaryPublication.setAudioTransceiver(null);
             primaryPublication.setVideoTransceiver(null);
             secondaryPublication.setAudioTransceiver(null);
@@ -894,7 +923,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
     }
 
     private String fixLocalSdpBeforeSending(String localSdp) {
-        String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
+        String[] localSdpSections = localSdp.replaceAll("\r\na=candidate:.*typ host.*", "").replace("\r\nm=", "\r\n\0m=").split("\0");
         if (dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
