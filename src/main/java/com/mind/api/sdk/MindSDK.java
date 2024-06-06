@@ -192,6 +192,7 @@ public class MindSDK {
     /**
      * @deprecated Use {@link MindSDK#join(String, String, SessionOptions)} instead.
      */
+    @Deprecated
     public static CompletableFuture<Session> join2(String uri, String token, SessionListener listener) {
         Log.w("MindSDK", MindSDK.class.getSimpleName() + ".join2(String, String, SessionListener) is deprecated and will be removed in the Mind Android SDK 6.0.0");
         if (uri == null || !uri.matches("^https?://[^/]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$")) {
