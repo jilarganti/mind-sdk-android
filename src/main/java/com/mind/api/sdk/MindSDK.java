@@ -79,7 +79,9 @@ public class MindSDK {
         }
         if (peerConnectionFactory == null) {
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(options.getApplication()).setFieldTrials("WebRTC-LegacySimulcastLayerLimit/Disabled/").createInitializationOptions());
-            peerConnectionFactory = PeerConnectionFactory.builder().setOptions(new PeerConnectionFactory.Options())
+            PeerConnectionFactory.Options peerConnectionFactoryOptions = new PeerConnectionFactory.Options();
+            peerConnectionFactoryOptions.networkIgnoreMask |= PeerConnectionFactory.Options.ADAPTER_TYPE_LOOPBACK;
+            peerConnectionFactory = PeerConnectionFactory.builder().setOptions(peerConnectionFactoryOptions)
                                                                    .setAudioDeviceModule(audioDeviceModule)
                                                                    .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
                                                                    .setVideoDecoderFactory(new SoftwareVideoDecoderFactory())
