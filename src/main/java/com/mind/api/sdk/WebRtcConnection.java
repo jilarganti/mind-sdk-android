@@ -9,6 +9,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.webrtc.AudioTrack;
 import org.webrtc.DataChannel;
+import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection.IceGatheringState;
@@ -28,10 +29,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -102,10 +105,13 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         try {
             if (pc == null) {
                 List<IceServer> iceServers = new ArrayList<>();
+                Set<String> desiredIceCandidateTypes = new HashSet<>();
                 if (session.getOptions().getStunServerURL() != null) {
+                    desiredIceCandidateTypes.add("srflx");
                     iceServers.add(IceServer.builder(session.getOptions().getStunServerURL()).createIceServer());
                 }
                 if (session.getOptions().getTurnServerURL() != null) {
+                    desiredIceCandidateTypes.add("relay");
                     iceServers.add(IceServer.builder(session.getOptions().getTurnServerURL())
                                             .setUsername(Objects.toString(session.getOptions().getTurnServerUsername(), ""))
                                             .setPassword(Objects.toString(session.getOptions().getTurnServerPassword(), "")).createIceServer());
@@ -272,10 +278,23 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     }
 
                     @Override
+                    public void onIceCandidate(IceCandidate iceCandidate) {
+                        session.executeOnMainThread(() -> {
+                            if (pc == PC.get()) {
+                                desiredIceCandidateTypes.remove(iceCandidate.sdp.replaceFirst(".* typ ([^ ]+).*", "$1"));
+                                if (desiredIceCandidateTypes.isEmpty()) {
+                                    iceCandidatesGatheringCompleteFuture.complete(null);
+                                }
+                            }
+                        });
+
+                    }
+
+                    @Override
                     public void onIceGatheringChange(IceGatheringState iceGatheringState) {
                         session.executeOnMainThread(() -> {
                             if (pc == PC.get()) {
-                                if (!iceServers.isEmpty() && iceGatheringState == IceGatheringState.COMPLETE) {
+                                if (iceGatheringState == IceGatheringState.COMPLETE) {
                                     iceCandidatesGatheringCompleteFuture.complete(null);
                                 }
                             }
@@ -284,7 +303,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
 
                 };
                 PC.set(pc);
-                iceCandidatesGatheringCompleteFuture = iceServers.isEmpty() ? CompletableFuture.completedFuture(null) : new CompletableFuture<>();
+                iceCandidatesGatheringCompleteFuture = new CompletableFuture<>();
                 dataChannel = pc.createDataChannel("", createDataChannelInit(), new DataChannel.Observer() {
 
                     @Override
