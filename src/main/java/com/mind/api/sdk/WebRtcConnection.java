@@ -946,17 +946,18 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         if (dataChannelOpened) {
             for (int i = 2; i < 6 && i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- " + (i - 1));
                 if (i == 2 && primaryPublication.getAudioTransceiver().getSendingTrack() != null) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + primaryPublication.getAudioTransceiver().getSendingTrack().id());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:me#primary " + primaryPublication.getAudioTransceiver().getSendingTrack().id());
                 }
                 if (i == 3 && primaryPublication.getVideoTransceiver().getSendingTrack() != null) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#primary " + primaryPublication.getVideoTransceiver().getSendingTrack().id());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:me#primary " + primaryPublication.getVideoTransceiver().getSendingTrack().id());
                 }
                 if (i == 4 && secondaryPublication.getAudioTransceiver().getSendingTrack() != null) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + secondaryPublication.getAudioTransceiver().getSendingTrack().id());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:me#secondary " + secondaryPublication.getAudioTransceiver().getSendingTrack().id());
                 }
                 if (i == 5 && secondaryPublication.getVideoTransceiver().getSendingTrack() != null) {
-                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:me#secondary " + secondaryPublication.getVideoTransceiver().getSendingTrack().id());
+                    localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:me#secondary " + secondaryPublication.getVideoTransceiver().getSendingTrack().id());
                 }
                 if (!useVP9 && (i == 3 || i == 5)) {
                     // FIXME: Mind API doesn't support switching simulcast on/off on the fly, but WebRTC library doesn't
@@ -969,18 +970,19 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
             }
             for (int i = 6; i < localSdpSections.length; i++) {
                 localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "");
+                localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:- " + (i - 1));
             }
             for (WebRtcSubscription subscription : subscriptions.values()) {
                 if (subscription.getAudioConsumer() != null && subscription.getAudioTransceiver() != null) {
                     int i = subscription.getAudioTransceiver().getSdpSectionIndex();
                     if (i < localSdpSections.length) {
-                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:" + subscription.getAudioConsumer().getLabel() + ' ' + subscription.getAudioTransceiver().getReceivingTrack().id());
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getAudioConsumer().getLabel() + ' ' + subscription.getAudioTransceiver().getReceivingTrack().id());
                     }
                 }
                 if (subscription.getVideoConsumer() != null && subscription.getVideoTransceiver() != null) {
                     int i = subscription.getVideoTransceiver().getSdpSectionIndex();
                     if (i < localSdpSections.length) {
-                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=mid:.*", "$0\r\na=msid:" + subscription.getVideoConsumer().getLabel() + ' ' + subscription.getVideoTransceiver().getReceivingTrack().id());
+                        localSdpSections[i] = localSdpSections[i].replaceFirst("\r\na=msid:.*", "\r\na=msid:" + subscription.getVideoConsumer().getLabel() + ' ' + subscription.getVideoTransceiver().getReceivingTrack().id());
                         // FIXME: Since WebRTC provides no API for choosing maximum bitrate of the receiving video, we have to
                         // munge the offer SDP and add `b=TIAS` attribute for video section manually to set the maximum bitrate
                         // of the video which we are going to receive.
