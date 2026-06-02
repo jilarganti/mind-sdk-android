@@ -18,9 +18,6 @@ allprojects {
 android {
     namespace = 'com.mind.api.sdk'
     compileSdk = 36
-    buildFeatures {
-        buildConfig = true
-    }
     defaultConfig {
         minSdk = 21
         buildConfigField('String', 'VERSION_NAME', "\"${project.property('version')}\"")
@@ -28,6 +25,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    buildFeatures {
+        buildConfig = true
     }
     sourceSets {
         main {
