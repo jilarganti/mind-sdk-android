@@ -16,22 +16,26 @@ allprojects {
 }
 
 android {
-    namespace 'com.mind.api.sdk'
-    compileSdk 36
+    namespace = 'com.mind.api.sdk'
+    compileSdk {
+        version = release(36)
+    }
     buildFeatures {
         buildConfig = true
     }
     defaultConfig {
-        minSdkVersion 21
-        buildConfigField 'String', 'VERSION_NAME', "\"${project.property('version')}\""
+        minSdk {
+            version = release(21)
+        }
+        buildConfigField('String', 'VERSION_NAME', "\"${project.property('version')}\"")
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
     sourceSets {
         main {
-            jniLibs.srcDirs 'webrtc/jni'
+            jniLibs.srcDirs = [ 'webrtc/jni']
         }
     }
     publishing {
@@ -99,11 +103,11 @@ publishing {
     }
     repositories {
         maven {
-            name 'sonatype'
-            url 'https://oss.sonatype.org/service/local/staging/deploy/maven2'
+            name = 'sonatype'
+            url = 'https://oss.sonatype.org/service/local/staging/deploy/maven2'
             credentials {
-                username sonatypeUsername
-                password sonatypePassword
+                username = sonatypeUsername
+                password = sonatypePassword
             }
         }
     }
