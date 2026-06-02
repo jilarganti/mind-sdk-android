@@ -17,16 +17,12 @@ allprojects {
 
 android {
     namespace = 'com.mind.api.sdk'
-    compileSdk {
-        version = release(36)
-    }
+    compileSdk = 36
     buildFeatures {
         buildConfig = true
     }
     defaultConfig {
-        minSdk {
-            version = release(21)
-        }
+        minSdk = 21
         buildConfigField('String', 'VERSION_NAME', "\"${project.property('version')}\"")
     }
     compileOptions {
