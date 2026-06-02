@@ -17,7 +17,7 @@ allprojects {
 
 android {
     namespace 'com.mind.api.sdk'
-    compileSdk 33
+    compileSdk 36
     buildFeatures {
         buildConfig = true
     }
