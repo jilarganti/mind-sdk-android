@@ -36,6 +36,11 @@ android {
             jniLibs.srcDirs = [ 'webrtc/jni']
         }
     }
+    packaging {
+        jniLibs {
+            doNotStrip "**/libwebrtc.so"
+        }
+    }
 }
 
 dependencies {
