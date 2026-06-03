@@ -1,11 +1,13 @@
 import java.util.regex.Matcher
+import com.vanniktech.maven.publish.AndroidSingleVariantLibrary
+import com.vanniktech.maven.publish.JavadocJar
+import com.vanniktech.maven.publish.SourcesJar
 
 plugins {
     id 'com.android.library' version '9.0.1'
-    id 'maven-publish'
-    id 'signing'
     id "net.researchgate.release" version "3.1.0"
     id "org.ajoberstar.grgit" version "5.3.3"
+    id "com.vanniktech.maven.publish" version "0.36.0"
 }
 
 allprojects {
@@ -34,11 +36,6 @@ android {
             jniLibs.srcDirs = [ 'webrtc/jni']
         }
     }
-    publishing {
-        singleVariant('release') {
-            withSourcesJar()
-        }
-    }
 }
 
 dependencies {
@@ -60,52 +57,33 @@ release {
     }
 }
 
-publishing {
-    publications {
-        maven(MavenPublication) {
-            // Since the `components` are created only during the `afterEvaluate` phase, we have to configure our publication using the `afterEvaluate` lifecycle method
-            afterEvaluate {
-                from components.release
-                pom {
-                    name = 'Mind Android SDK'
-                    description = 'Mind Android SDK is an Android library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
-                    url = 'https://gitlab.com/mindlabs/api/sdk/android'
-                    licenses {
-                        license {
-                            name = 'BSD 3-Clause License'
-                            url = 'https://gitlab.com/mindlabs/api/sdk/android/-/blob/master/LICENSE'
-                        }
-                    }
-                    developers {
-                        developer {
-                            id = 'alexander.strikhalev'
-                            name = 'Alexander Strikhalev'
-                            email = 'alexander.strikhalev@mind.com'
-                        }
-                    }
-                    scm {
-                        connection = 'scm:git:git@gitlab.com:mindlabs/api/sdk/android.git'
-                        developerConnection = 'scm:git@gitlab.com:mindlabs/api/sdk/android.git'
-                        url = 'https://gitlab.com/mindlabs/api/sdk/android'
-                    }
-                }
+mavenPublishing {
+    configure(new AndroidSingleVariantLibrary(new JavadocJar.None(), new SourcesJar.Sources(), "release"))
+    publishToMavenCentral()
+    signAllPublications()
+    pom {
+        name = 'Mind Android SDK'
+        description = 'Mind Android SDK is an Android library that includes everything you need to add Mind API-powered real-time voice, video and text communication to your Android-applications'
+        url = 'https://gitlab.com/mindlabs/api/sdk/android'
+        licenses {
+            license {
+                name = 'BSD 3-Clause License'
+                url = 'https://gitlab.com/mindlabs/api/sdk/android/-/blob/master/LICENSE'
             }
         }
-    }
-    repositories {
-        maven {
-            name = 'sonatype'
-            url = uri('https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/')
-            credentials {
-                username = sonatypeUsername
-                password = sonatypePassword
+        developers {
+            developer {
+                id = 'alexander.strikhalev'
+                name = 'Alexander Strikhalev'
+                email = 'alexander.strikhalev@mind.com'
             }
         }
+        scm {
+            connection = 'scm:git:git@gitlab.com:mindlabs/api/sdk/android.git'
+            developerConnection = 'scm:git@gitlab.com:mindlabs/api/sdk/android.git'
+            url = 'https://gitlab.com/mindlabs/api/sdk/android'
+        }
     }
-}
-
-signing {
-    sign publishing.publications.maven
 }
 
 task updateReadme {
@@ -130,6 +108,6 @@ build.finalizedBy publishToMavenLocal
 
 beforeReleaseBuild.dependsOn updateReadme
 
-afterReleaseBuild.dependsOn publishMavenPublicationToSonatypeRepository
+afterReleaseBuild.dependsOn publishToMavenCentral
 
 commitNewVersion.finalizedBy addLatestTag
