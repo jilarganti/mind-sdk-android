@@ -123,6 +123,7 @@ This is an index of all components (classes, interfaces and enumerations) of Min
   * [MindSDK](../5.13.0/reference/MindSDK.md)
   * [MindSDKOptions](../5.13.0/reference/MindSDKOptions.md)
   * [Participant](../5.13.0/reference/Participant.md)
+  * [ParticipantLanguage](../5.13.0/reference/ParticipantLanguage.md)
   * [ParticipantRole](../5.13.0/reference/ParticipantRole.md)
   * [Session](../5.13.0/reference/Session.md)
   * [SessionListener](../5.13.0/reference/SessionListener.md)

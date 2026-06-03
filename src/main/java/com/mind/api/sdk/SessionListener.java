@@ -107,6 +107,17 @@ public interface SessionListener {
     }
 
     /**
+     * This method is called when the preferred language of a remote participant is changed by either the server part
+     * of your application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR
+     * moderator}.
+     *
+     * @param participant The remote participant whose preferred language was changed.
+     */
+    default void onParticipantLanguageChanged(Participant participant) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " language changed: " + participant.getLanguage());
+    }
+
+    /**
      * This method is called when the role of a remote participant is changed by either the server part of your
      * application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR moderator}.
      *
@@ -163,6 +174,17 @@ public interface SessionListener {
      */
     default void onMePriorityChanged(Me me) {
         Log.i(LOGGER_TAG, "Me " + me.getId() + " priority changed: " + me.getPriority());
+    }
+
+    /**
+     * This method is called when the preferred language of the local participant is changed by either the server part
+     * of your application or one of the remote participants who plays a role of a {@link ParticipantRole#MODERATOR
+     * moderator}.
+     *
+     * @param me The local participant whose preferred language was changed.
+     */
+    default void onMeLanguageChanged(Me me) {
+        Log.i(LOGGER_TAG, "Me " + me.getId() + " language changed: " + me.getLanguage());
     }
 
     /**

@@ -491,6 +491,13 @@ public class Session {
     }
 
     @MainThread
+    void fireOnParticipantLanguageChanged(Participant participant) {
+        if (listener != null) {
+            listener.onParticipantLanguageChanged(participant);
+        }
+    }
+
+    @MainThread
     void fireOnParticipantRoleChanged(Participant participant) {
         if (listener != null) {
             listener.onParticipantRoleChanged(participant);
@@ -529,6 +536,13 @@ public class Session {
     void fireOnMePriorityChanged(Me me) {
         if (listener != null) {
             listener.onMePriorityChanged(me);
+        }
+    }
+
+    @MainThread
+    void fireOnMeLanguageChanged(Me me) {
+        if (listener != null) {
+            listener.onMeLanguageChanged(me);
         }
     }
 

@@ -88,6 +88,31 @@ exception (if the operation fails). The operation can succeed only if the [local
 
 &nbsp;&nbsp;&nbsp;&nbsp;The promise that either resolves with no value or rejects with an `Error`.
 
+## getLanguage()
+
+Returns the current [preferred language](ParticipantLanguage.md) of the local participant. The preferred language is
+the code of a language that the local participant speaks and prefers to hear from other participants.
+
+**Returns:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;The current preferred language of the local participant.
+
+## setLanguage(language)
+
+Changes the [preferred language](ParticipantLanguage.md) of the local participant. The preferred language is the code
+of a language that the local participant speaks and prefers to hear from other participants. The preferred language
+changing is an asynchronous operation, that's why this method returns a `CompletableFuture` that completes (on the main
+thread) with either no value (if the operation succeeds) or an exception (if the operation fails). The operation can
+succeed only if the [local participant](Me.md) plays a role of a [moderator](ParticipantRole.md#moderator).
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;language – The new preferred language for the local participant.
+
+**Returns:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;The completable future that completes (on the main thread) with either no value or an exception.
+
 ## getRole()
 
 Returns the current [role](ParticipantRole.md) of the local participant. The role defines a set of permissions which

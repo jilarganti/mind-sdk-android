@@ -43,11 +43,11 @@ import java.util.Objects;
 public class Me extends Participant {
 
     static Me fromDTO(Session session, JSONObject dto) throws JSONException {
-        return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")));
+        return new Me(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantLanguage.fromString(dto.getString("language")), ParticipantRole.fromString(dto.getString("role")));
     }
 
-    private Me(Session session, String id, String name, double priority, ParticipantRole role) {
-        super(session, id, name, priority, role, false, false, false, false);
+    private Me(Session session, String id, String name, double priority, ParticipantLanguage language, ParticipantRole role) {
+        super(session, id, name, priority, language, role, false, false, false, false);
     }
 
     /**
@@ -111,6 +111,34 @@ public class Me extends Participant {
     @Override
     public CompletableFuture<Void> setPriority(double priority) {
         return super.setPriority(priority);
+    }
+
+    /**
+     * Returns the current {@link ParticipantLanguage preferred language} of the local participant. The preferred
+     * language is the code of a language that the local participant speaks and prefers to hear from other participants.
+     *
+     * @return The current preferred language of the local participant.
+     */
+    @Override
+    public ParticipantLanguage getLanguage() {
+        return super.getLanguage();
+    }
+
+    /**
+     * Changes the {@link ParticipantLanguage preferred language} of the local participant. The preferred language is
+     * the code of a language that the local participant speaks and prefers to hear from other participants. The
+     * preferred language changing is an asynchronous operation, that's why this method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds) or an
+     * exception (if the operation fails). The operation can succeed only if the {@link Me local participant} plays a
+     * role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param language The new preferred language for the local participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    @Override
+    public CompletableFuture<Void> setLanguage(ParticipantLanguage language) {
+        return super.setLanguage(language);
     }
 
     /**
@@ -307,6 +335,11 @@ public class Me extends Participant {
         if (this.priority != priority) {
             this.priority = priority;
             session.fireOnMePriorityChanged(this);
+        }
+        ParticipantLanguage language = ParticipantLanguage.fromString(dto.getString("language"));
+        if (this.language != language) {
+            this.language = language;
+            session.fireOnMeLanguageChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {

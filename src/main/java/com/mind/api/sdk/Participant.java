@@ -35,7 +35,7 @@ public class Participant {
     static Participant fromDTO(Session session, JSONObject dto) throws JSONException {
         JSONObject media = dto.getJSONObject("media");
         JSONObject secondaryMedia = dto.getJSONObject("secondaryMedia");
-        return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantRole.fromString(dto.getString("role")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
+        return new Participant(session, dto.getString("id"), dto.getString("name"), dto.getDouble("priority"), ParticipantLanguage.fromString(dto.getString("language")), ParticipantRole.fromString(dto.getString("role")), media.getBoolean("audio"), media.getBoolean("video"), secondaryMedia.getBoolean("audio"), secondaryMedia.getBoolean("video"));
     }
 
     // Thread-Safety: all methods of `session` except `executeOnMainThread` are accessed on the main thread only
@@ -44,15 +44,17 @@ public class Participant {
     private final String id;
     String name;
     double priority;
+    ParticipantLanguage language;
     ParticipantRole role;
     private final MediaStream mediaStream;
     private final MediaStream secondaryMediaStream;
 
-    Participant(Session session, String id, String name, Double priority, ParticipantRole role, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
+    Participant(Session session, String id, String name, Double priority, ParticipantLanguage language, ParticipantRole role, boolean audio, boolean video, boolean secondaryAudio, boolean secondaryVideo) {
         this.session = session;
         this.id = id;
         this.name = name;
         this.priority = priority;
+        this.language = language;
         this.role = role;
         this.mediaStream = new MediaStream(id + "#primary", audio ? session.getWebRtcConnection() : null, video ? session.getWebRtcConnection() : null);
         this.secondaryMediaStream = new MediaStream(id + "#secondary", secondaryAudio ? session.getWebRtcConnection() : null, secondaryVideo ? session.getWebRtcConnection() : null);
@@ -125,6 +127,39 @@ public class Participant {
             JSONObject requestDTO = new JSONObject().put("priority", priority);
             return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
                 Participant.this.priority = priority;
+            });
+        } catch (JSONException exception) {
+            return CompletableFuture.failedFuture(exception);
+        }
+    }
+
+    /**
+     * Returns the current {@link ParticipantLanguage preferred language} of the remote participant. The preferred
+     * language is the code of a language that the remote participant speaks and prefers to hear from other participants.
+     *
+     * @return The current preferred language of the remote participant.
+     */
+    public ParticipantLanguage getLanguage() {
+        return language;
+    }
+
+    /**
+     * Changes the {@link ParticipantLanguage preferred language} of the remote participant. The preferred language is
+     * the code of a language that the remote participant speaks and prefers to hear from other participants. The
+     * preferred language changing is an asynchronous operation, that's why this method returns a {@link
+     * CompletableFuture} that completes (on the main thread) with either no value (if the operation succeeds) or an
+     * exception (if the operation fails). The operation can succeed only if the {@link Me local participant} plays a
+     * role of a {@link ParticipantRole#MODERATOR moderator}.
+     *
+     * @param language The new preferred language for the remote participant.
+     *
+     * @return The completable future that completes (on the main thread) with either no value or an exception.
+     */
+    public CompletableFuture<Void> setLanguage(ParticipantLanguage language) {
+        try {
+            JSONObject requestDTO = new JSONObject().put("language", language);
+            return session.newHttpPatch("/participants/" + id, requestDTO).thenAccept((responseDTO) -> {
+                Participant.this.language = language;
             });
         } catch (JSONException exception) {
             return CompletableFuture.failedFuture(exception);
@@ -243,6 +278,11 @@ public class Participant {
         if (this.priority != priority) {
             this.priority = priority;
             session.fireOnParticipantPriorityChanged(this);
+        }
+        ParticipantLanguage language = ParticipantLanguage.fromString(dto.getString("language"));
+        if (this.language != language) {
+            this.language = language;
+            session.fireOnParticipantLanguageChanged(this);
         }
         ParticipantRole role = ParticipantRole.fromString(dto.getString("role"));
         if (this.role != role) {
