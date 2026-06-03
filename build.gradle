@@ -91,7 +91,7 @@ mavenPublishing {
     }
 }
 
-task updateReadme {
+tasks.register("updateReadme") {
     doLast {
         String contents = new File('README.md').getText('UTF-8')
         def version = project.property('version')
@@ -100,7 +100,7 @@ task updateReadme {
     }
 }
 
-task addLatestTag {
+tasks.register("addLatestTag") {
     doLast {
         grgit.open(dir: project.rootDir)
         grgit.tag.add(name: 'latest', pointsTo: grgit.resolve.toRevisionString('HEAD^1'), force: true)
@@ -109,10 +109,18 @@ task addLatestTag {
     }
 }
 
-build.finalizedBy publishToMavenLocal
+tasks.named("build") {
+    finalizedBy("publishToMavenLocal")
+}
 
-beforeReleaseBuild.dependsOn updateReadme
+tasks.named("beforeReleaseBuild") {
+    dependsOn("updateReadme")
+}
 
-afterReleaseBuild.dependsOn publishToMavenCentral
+tasks.named("afterReleaseBuild") {
+    dependsOn("publishToMavenCentral")
+}
 
-commitNewVersion.finalizedBy addLatestTag
+tasks.named("commitNewVersion") {
+    finalizedBy("addLatestTag")
+}
