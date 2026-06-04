@@ -3,9 +3,9 @@ package com.mind.api.sdk;
 /**
  * ParticipantRole enumerates all available roles that can be assigned to participants. The role defines a set of
  * permissions which the assignee is granted. If the local participant is a {@link ParticipantRole#MODERATOR moderator}
- * than you can change the role of the local participant with {@link Me#setRole(ParticipantRole) setRole} and the role
- * of any remote participants with {@link Participant#setRole(ParticipantRole) setRole} method of {@link Participant}
- * class.
+ * than you can change the role of the local participant with {@link Me#setRole(ParticipantRole) setRole} method of
+ * {@link Me} class and the role of any remote participant with {@link Participant#setRole(ParticipantRole) setRole}
+ * method of {@link Participant} class.
  *
  * <pre>
  * Me me = conference.getMe();

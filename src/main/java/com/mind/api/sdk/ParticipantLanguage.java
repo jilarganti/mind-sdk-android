@@ -4,9 +4,9 @@ package com.mind.api.sdk;
  * ParticipantLanguage enumerates all available preferred languages for remote and local participants. The preferred
  * language of a participant is the code of a language that the participant speaks and prefers to hear from other
  * participants. If the local participant is a {@link ParticipantRole#MODERATOR moderator} than you can change the
- * preferred language of the local participant with {@link Me#setLanguage(ParticipantLanguage) setLanguage} and the
- * preferred language of any remote participants with {@link Participant#setLanguage(ParticipantLanguage) setLanguage}
- * method of {@link Participant} class.
+ * preferred language of the local participant with {@link Me#setLanguage(ParticipantLanguage) setLanguage} method of
+ * {@link Me} class and the preferred language of any remote participant with {@link
+ * Participant#setLanguage(ParticipantLanguage) setLanguage} method of {@link Participant} class.
  *
  * <pre>
  * Me me = conference.getMe();
