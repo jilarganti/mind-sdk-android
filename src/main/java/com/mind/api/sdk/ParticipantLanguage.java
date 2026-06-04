@@ -19,7 +19,7 @@ package com.mind.api.sdk;
 public enum ParticipantLanguage {
 
     /**
-     *  Arabic language.
+     * Arabic language.
      */
     AR,
 
@@ -27,6 +27,11 @@ public enum ParticipantLanguage {
      * Czech language.
      */
     CS,
+
+    /**
+     * Danish language.
+     */
+    DA,
 
     /**
      * German language.
@@ -44,6 +49,11 @@ public enum ParticipantLanguage {
     ES,
 
     /**
+     * Finnish language.
+     */
+    FI,
+
+    /**
      * French language.
      */
     FR,
@@ -57,6 +67,11 @@ public enum ParticipantLanguage {
      * Hungarian language.
      */
     HU,
+
+    /**
+     * Icelandic language.
+     */
+    IS,
 
     /**
      * Italian language.
@@ -79,6 +94,11 @@ public enum ParticipantLanguage {
     NL,
 
     /**
+     * Norwegian language.
+     */
+    NO,
+
+    /**
      * Polish language.
      */
     PL,
@@ -89,9 +109,19 @@ public enum ParticipantLanguage {
     PT,
 
     /**
+     * Romanian language.
+     */
+    RO,
+
+    /**
      * Russian language.
      */
     RU,
+
+    /**
+     * Swedish language.
+     */
+    SV,
 
     /**
      * Turkish language.
@@ -99,7 +129,12 @@ public enum ParticipantLanguage {
     TR,
 
     /**
-     * Chinese languge.
+     * Ukrainian language.
+     */
+    UK,
+
+    /**
+     * Chinese language.
      */
     ZH;
 
