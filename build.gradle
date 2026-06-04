@@ -115,7 +115,7 @@ tasks.named("beforeReleaseBuild") {
 }
 
 tasks.named("afterReleaseBuild") {
-    dependsOn("publishToMavenCentral")
+    dependsOn("publishAndReleaseToMavenCentral")
 }
 
 tasks.named("commitNewVersion") {
