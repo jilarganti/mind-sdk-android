@@ -55,6 +55,7 @@ public class Conference {
     private final Me me;
     private final List<Participant> participants;
     private final MediaStream mediaStream;
+    private final MediaStream translatedMediaStream;
     private final Map<String, Participant> index;
 
     private Conference(Session session, String id, String name, ConferenceLayout layout, boolean recordingStarted, Me me, List<Participant> participants) {
@@ -66,6 +67,7 @@ public class Conference {
         this.me = me;
         this.participants = participants;
         this.mediaStream = new MediaStream("conference", session.getWebRtcConnection(), session.getWebRtcConnection());
+        this.translatedMediaStream = new MediaStream("translation", session.getWebRtcConnection(), null);
         this.index = new HashMap<>();
         this.index.put(me.getId(), me);
         for (Participant participant : participants) {
@@ -208,10 +210,23 @@ public class Conference {
      * videos in the media stream are arranged using {@link Conference#getLayout() current layout} of the conference.
      * You can get and play the media stream of the conference at any time.
      *
-     * @return The media steam of the conference.
+     * @return The media stream of the conference.
      */
     public MediaStream getMediaStream() {
         return mediaStream;
+    }
+
+    /**
+     * Returns the translated {@link MediaStream media stream} of the conference. The returned media stream contains
+     * only one audio — the loudest audio among the audios which participants are streaming at the moment (excluding
+     * the audio of the local participant) — translated to the preferred language of the local participant. The
+     * translated media stream of the conference contains no video, so you can get and play it at any time with an
+     * instance of the {@link Audio} class.
+     *
+     * @return {MediaStream} The translated media stream of the conference.
+     */
+    public MediaStream getTranslatedMediaStream() {
+        return translatedMediaStream;
     }
 
     void addParticipant(Participant participant) {
@@ -250,6 +265,7 @@ public class Conference {
         }
         mediaStream.setAudioSupplier(null);
         mediaStream.setVideoSupplier(null);
+        translatedMediaStream.setAudioSupplier(null);
     }
 
 }
