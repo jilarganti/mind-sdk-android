@@ -146,6 +146,20 @@ public interface SessionListener {
     }
 
     /**
+     * This method is called when another word of a remote participant is transcribed.
+     *
+     * @param participant The remote participant whose word was transcribed.
+     * @param word The transcribed word.
+     * @param timestamp The starting timestamp of the word in milliseconds since epoch (i.e., since 00:00:00 UTC on 1
+     *                  January 1970).
+     * @param duration The duration of the word in milliseconds.
+     * @param language The language of the word or `null` value if the language is unknown.
+     */
+    default void onParticipantWordTranscribed(Participant participant, String word, long timestamp, long duration, ParticipantLanguage language) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " word transcribed: " + word + ", timestamp: " + timestamp + ", duration: " + duration + ", language: " + language);
+    }
+
+    /**
      * This method is called when another utterance of a remote participant is translated to the preferred language of
      * the local participant.
      *
