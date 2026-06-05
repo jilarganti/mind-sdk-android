@@ -2,6 +2,7 @@ package com.mind.api.sdk;
 
 import android.util.Log;
 import androidx.annotation.MainThread;
+import org.json.JSONObject;
 
 /**
  * SessionListener {@link Session#setListener(SessionListener)} can be used} for getting notifications of all events
@@ -245,6 +246,15 @@ public interface SessionListener {
      */
     default void onMeReceivedMessageFromParticipant(Me me, String message, Participant participant) {
         Log.i(LOGGER_TAG, "Me " + me.getId() + " received message from participant " + participant.getId() + ": " + message);
+    }
+
+    /**
+     * This method is called whenever the state of the translation changes.
+     *
+     * @param state The state of the translation.
+     */
+    default void onTranslationStateChanged(JSONObject state) {
+        Log.i(LOGGER_TAG, "Translation state changed: " + state.toString());
     }
 
 }

@@ -581,6 +581,13 @@ public class Session {
         }
     }
 
+    @MainThread
+    void fireOnTranslationStateChanged(JSONObject state) {
+        if (listener != null) {
+            listener.onTranslationStateChanged(state);
+        }
+    }
+
     void updateStatistics(List<RTCStats> report) {
         if (report != null) {
             RTCStats selectedCandidatePair = null;
@@ -682,6 +689,8 @@ public class Session {
             } else {
                 deleteModelItem(location);
             }
+        } else if (location.startsWith("/translation/state")) {
+            fireOnTranslationStateChanged(dto);
         }
     }
 
