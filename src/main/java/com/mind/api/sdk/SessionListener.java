@@ -146,6 +146,21 @@ public interface SessionListener {
     }
 
     /**
+     * This method is called when another utterance of a remote participant is translated to the preferred language of
+     * the local participant.
+     *
+     * @param participant The remote participant whose utterance was translated.
+     * @param utterance The translated utterance.
+     * @param timestamp The starting timestamp of the origin utterance in milliseconds since epoch (i.e., since
+     *                  00:00:00 UTC on 1 January 1970).
+     * @param duration The duration of the origin utterance in milliseconds.
+     * @param id The ID of the translated utterance.
+     */
+    default void onParticipantUtteranceTranslated(Participant participant, String utterance, long timestamp, long duration, String id) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " utterance " + id + " translated: " + utterance + ", timestamp: " + timestamp + ", duration: " + duration);
+    }
+
+    /**
      * This method is called when the local participant is expelled from the conference by the server part of your
      * application. By the time of calling the conference object itself and all other objects related to the conference
      * aren't functional (like after a call of {@link MindSDK#exit2(Session) exit} method of {@link MindSDK} class).

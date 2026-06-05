@@ -519,6 +519,13 @@ public class Session {
     }
 
     @MainThread
+    void fireOnParticipantUtteranceTranslated(Participant participant, String translation, long timestamp, long duration, String id) {
+        if (listener != null) {
+            listener.onParticipantUtteranceTranslated(participant, translation, timestamp, duration, id);
+        }
+    }
+
+    @MainThread
     void fireOnMeExpelled(Me me) {
         if (listener != null) {
             listener.onMeExpelled(me);
@@ -639,6 +646,11 @@ public class Session {
                 fireOnMeReceivedMessageFromApplication(conference.getMe(), dto.getString("text"));
             } else {
                 fireOnMeReceivedMessageFromParticipant(conference.getMe(), dto.getString("text"), conference.getParticipantById(sentBy));
+            }
+        } else if (location.startsWith("/translation/utterance")) {
+            Participant participant = conference.getParticipantById(dto.getString("participantId"));
+            if (participant != null) {
+                fireOnParticipantUtteranceTranslated(participant, dto.getString("text"), dto.getLong("timestamp"), dto.getLong("duration"), dto.getString("id"));
             }
         }
     }
