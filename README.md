@@ -88,10 +88,11 @@ should be created on behalf of server part of your application using application
 
 # Getting the SDK
 
-Mind Android SDK is an open-source library which is distributed as an
-[AAR](https://developer.android.com/studio/projects/android-library) through
-[MavenCentral](https://search.maven.org/artifact/com.mind.api/mind-android-sdk). To plug in the latest version of the
-SDK to your application, just add the following dependency to the `build.gradle`:
+## Android
+
+Mind Android SDK library is distributed as an [AAR](https://developer.android.com/studio/projects/android-library)
+through [Maven Central](https://central.sonatype.com/artifact/com.mind.api/mind-android-sdk). To plug in the latest
+stable version of the SDK to your application, add the following dependency to your `build.gradle` file:
 
 ```groovy
 dependencies {
@@ -99,8 +100,8 @@ dependencies {
 }
 ```
 
-Mind Android SDK includes pre-built binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
-the [script](webrtc/build.sh) which we used for building it, so yu can rebuild the library on your own, if you want.
+The library includes pre-built binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
+the [script](webrtc/build.sh) which was used for building it, so you can rebuild the library on your own, if you want.
 
 # API Reference
 
