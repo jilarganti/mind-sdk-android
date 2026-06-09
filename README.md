@@ -1,4 +1,4 @@
-Mind Android SDK is an Android library that includes everything you need to add
+Mind Android SDK is an open-source Android library written in Java that includes everything you need to add
 [Mind API-powered](https://api.mind.com) real-time voice, video and text communication to your Android-applications.
 
 * [Introduction](#introduction)
@@ -83,7 +83,7 @@ public class ConferenceActivity extends AppCompatActivity {
 ```
 
 The summary above is missing two mandatory identifiers: `<CONFERENCE_URI>` and `<PARTICIPANT_TOKEN>`. The former has to
-be replaced with an URI of an existent conference, the later with a token of an existent participant. Both of them
+be replaced with a URI of an existent conference, the latter with a token of an existent participant. Both of them
 should be created on behalf of server part of your application using application token.
 
 # Getting the SDK
