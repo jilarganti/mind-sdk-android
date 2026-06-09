@@ -28,22 +28,21 @@ in SFU or MCU mode. The SFU mode assumes that primary and secondary media stream
 — each media stream separately, while in MCU mode audio and video of all participants are mixed inside Mind API
 (according to the desired layout) and received as a single media stream.
 
-Mind Android SDK allows Android-applications to [join](../5.15.0/reference/MindSDK.md#static-join2uri-token-listener)
-conferences on behalf of participants only. A successful joining attempt results in getting an object of
-[Session](../5.15.0/reference/Session.md) class, which represents a participation session. The conference (which
-Android-application is participating in) is represented with an object of
-[Conference](../5.15.0/reference/Conference.md) class, whereas participants can be represented as objects of either
-[Participant](../5.15.0/reference/Participant.md) or [Me](../5.15.0/reference/Me.md) class. The latter is used for
-representing the participant on behalf of whom Android-application is participating in the conference (aka the local
-participant), the former — for all other participants (aka the remote participants). Messages are represented with
-standard [String](https://developer.android.com/reference/java/lang/String) objects, whereas media streams are
-represented with instances of [MediaStream](../5.15.0/reference/MediaStream.md) class.
+Mind Android SDK allows Android-applications to [join](reference/MindSDK.md#static-join2uri-token-listener) conferences
+on behalf of participants only. A successful joining attempt results in getting an object of
+[Session](reference/Session.md) class, which represents a participation session. The conference (which
+Android-application is participating in) is represented with an object of [Conference](reference/Conference.md) class,
+whereas participants can be represented as objects of either [Participant](reference/Participant.md) or
+[Me](reference/Me.md) class. The latter is used for representing the participant on behalf of whom Android-application
+is participating in the conference (aka the local participant), the former — for all other participants (aka the remote
+participants). Messages are represented with standard [String](https://developer.android.com/reference/java/lang/String)
+objects, whereas media streams are represented with instances of [MediaStream](reference/MediaStream.md) class.
 
 # Supported Devices
 
-Our SDK is always compatible with the latest stable version of Android, but older versions of Android — down to
-Android 5.0 (API level 21), inclusively — are supported as well. Mind Android SDK can run on devices with ARM, ARM64,
-x86, and x86-64 architectures and on the Android Emulator.
+Our SDK is always compatible with the latest stable version of Android, but older versions of Android — down to Android
+5.0 (API level 21), inclusively — are supported as well. Mind Android SDK can run on devices with ARM, ARM64, x86, and
+x86-64 architectures and on the Android Emulator.
 
 # Example
 
@@ -107,27 +106,27 @@ the [script](webrtc/build.sh) which was used for building it, so you can rebuild
 
 This is an index of all components (classes, interfaces and enumerations) of Mind Android SDK.
 
-  * [Camera](../5.15.0/reference/Camera.md)
-  * [CameraFacing](../5.15.0/reference/CameraFacing.md)
-  * [Conference](../5.15.0/reference/Conference.md)
-  * [ConferenceLayout](../5.15.0/reference/ConferenceLayout.md)
-  * [DeviceRegistry](../5.15.0/reference/DeviceRegistry.md)
-  * [Me](../5.15.0/reference/Me.md)
-  * [MediaStream](../5.15.0/reference/MediaStream.md)
-  * [MediaStreamAudioConsumer](../5.15.0/reference/MediaStreamAudioConsumer.md)
-  * [MediaStreamAudioStatistics](../5.15.0/reference/MediaStreamAudioStatistics.md)
-  * [MediaStreamAudioSupplier](../5.15.0/reference/MediaStreamAudioSupplier.md)
-  * [MediaStreamVideoConsumer](../5.15.0/reference/MediaStreamVideoConsumer.md)
-  * [MediaStreamVideoStatistics](../5.15.0/reference/MediaStreamVideoStatistics.md)
-  * [MediaStreamVideoSupplier](../5.15.0/reference/MediaStreamVideoSupplier.md)
-  * [Microphone](../5.15.0/reference/Microphone.md)
-  * [MindSDK](../5.15.0/reference/MindSDK.md)
-  * [MindSDKOptions](../5.15.0/reference/MindSDKOptions.md)
-  * [Participant](../5.15.0/reference/Participant.md)
-  * [ParticipantLanguage](../5.15.0/reference/ParticipantLanguage.md)
-  * [ParticipantRole](../5.15.0/reference/ParticipantRole.md)
-  * [Session](../5.15.0/reference/Session.md)
-  * [SessionListener](../5.15.0/reference/SessionListener.md)
-  * [SessionOptions](../5.15.0/reference/SessionOptions.md)
-  * [SessionState](../5.15.0/reference/SessionState.md)
-  * [SessionStatistics](../5.15.0/reference/SessionStatistics.md)
+  * [Camera](reference/Camera.md)
+  * [CameraFacing](reference/CameraFacing.md)
+  * [Conference](reference/Conference.md)
+  * [ConferenceLayout](reference/ConferenceLayout.md)
+  * [DeviceRegistry](reference/DeviceRegistry.md)
+  * [Me](reference/Me.md)
+  * [MediaStream](reference/MediaStream.md)
+  * [MediaStreamAudioConsumer](reference/MediaStreamAudioConsumer.md)
+  * [MediaStreamAudioStatistics](reference/MediaStreamAudioStatistics.md)
+  * [MediaStreamAudioSupplier](reference/MediaStreamAudioSupplier.md)
+  * [MediaStreamVideoConsumer](reference/MediaStreamVideoConsumer.md)
+  * [MediaStreamVideoStatistics](reference/MediaStreamVideoStatistics.md)
+  * [MediaStreamVideoSupplier](reference/MediaStreamVideoSupplier.md)
+  * [Microphone](reference/Microphone.md)
+  * [MindSDK](reference/MindSDK.md)
+  * [MindSDKOptions](reference/MindSDKOptions.md)
+  * [Participant](reference/Participant.md)
+  * [ParticipantLanguage](reference/ParticipantLanguage.md)
+  * [ParticipantRole](reference/ParticipantRole.md)
+  * [Session](reference/Session.md)
+  * [SessionListener](reference/SessionListener.md)
+  * [SessionOptions](reference/SessionOptions.md)
+  * [SessionState](reference/SessionState.md)
+  * [SessionStatistics](reference/SessionStatistics.md)
