@@ -99,8 +99,9 @@ dependencies {
 }
 ```
 
-The library includes pre-built binaries of [WebRTC library (milestone 111)](https://webrtc.googlesource.com/src/) and
-the [script](webrtc/build.sh) which was used for building it, so you can rebuild the library on your own, if you want.
+The library includes pre-built binaries of
+[WebRTC library M124](https://webrtc.googlesource.com/src/+/refs/branch-heads/6367) and the [script](webrtc/build.sh)
+which was used for building it, so you can rebuild the library on your own, if you want.
 
 # API Reference
 
