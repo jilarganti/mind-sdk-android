@@ -1,7 +1,7 @@
 # `class` Microphone
 
 Microphone class is used for representing the microphone of the Android device. The instance of Microphone class that
-represent the built-in microphone can be got with [getMicrophone](DeviceRegistry.md#static-getmicrophone) method of
+represent the built-in microphone can be got with [getMicrophone](DeviceRegistry.md#getmicrophone) method of
 [DeviceRegistry](DeviceRegistry.md) class. Microphone class implements
 [MediaStreamAudioSupplier](MediaStreamAudioSupplier.md) interface, so it can be used as a source of audio for local
 [MediaStream](MediaStream.md).
