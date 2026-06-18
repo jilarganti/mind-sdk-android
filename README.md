@@ -87,8 +87,6 @@ should be created on behalf of server part of your application using application
 
 # Getting the SDK
 
-## Android
-
 Mind Android SDK library is distributed as an [AAR](https://developer.android.com/studio/projects/android-library)
 through [Maven Central](https://central.sonatype.com/artifact/com.mind.api/mind-android-sdk). To plug in the latest
 stable version of the SDK to your application, add the following dependency to your `build.gradle` file:
