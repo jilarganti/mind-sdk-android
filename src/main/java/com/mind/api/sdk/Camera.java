@@ -60,7 +60,7 @@ public class Camera implements MediaStreamVideoSupplier {
     private VideoSource videoSource;
     private Camera2Capturer cameraCapturer;
     private VideoTrack videoTrack;
-    private CompletableFuture<Void> acquiringFeature;
+    private CompletableFuture<Void> acquiringFuture;
 
     private CameraFacing facing = CameraFacing.USER;
     private int width = 640;
@@ -219,7 +219,7 @@ public class Camera implements MediaStreamVideoSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (acquiringFeature == null) {
+        if (acquiringFuture == null) {
             if (application.checkPermission(Manifest.permission.CAMERA, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
                 return CompletableFuture.failedFuture(new SecurityException("Can't acquire camera: permission denied"));
             }
@@ -231,9 +231,9 @@ public class Camera implements MediaStreamVideoSupplier {
             cameraCapturer.startCapture(captureFormat.width, captureFormat.height, fps);
             videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
             fireVideoBuffer();
-            acquiringFeature = CompletableFuture.completedFuture(null);
+            acquiringFuture = CompletableFuture.completedFuture(null);
         }
-        return acquiringFeature;
+        return acquiringFuture;
     }
 
     /**
@@ -242,7 +242,7 @@ public class Camera implements MediaStreamVideoSupplier {
      * if the camera is not acquired, but it would fail if it was called in the middle of acquisition.
      */
     public void release() {
-        if (acquiringFeature != null && videoTrack == null) {
+        if (acquiringFuture != null && videoTrack == null) {
             throw new IllegalStateException("Can't release camera in the middle of acquisition");
         }
         if (videoTrack != null) {
@@ -259,7 +259,7 @@ public class Camera implements MediaStreamVideoSupplier {
             surfaceTextureHelper = null;
             scale = 1.0;
         }
-        acquiringFeature = null;
+        acquiringFuture = null;
     }
 
     @Override

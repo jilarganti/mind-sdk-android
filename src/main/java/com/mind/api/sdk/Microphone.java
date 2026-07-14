@@ -42,7 +42,7 @@ public class Microphone implements MediaStreamAudioSupplier {
 
     private AudioSource audioSource;
     private AudioTrack audioTrack;
-    private CompletableFuture<Void> acquiringFeature;
+    private CompletableFuture<Void> acquiringFuture;
 
     private boolean muted;
 
@@ -78,7 +78,7 @@ public class Microphone implements MediaStreamAudioSupplier {
      * @return The completable future that completes (on the main thread) with either no value or an exception.
      */
     public CompletableFuture<Void> acquire() {
-        if (acquiringFeature == null) {
+        if (acquiringFuture == null) {
             if (application.checkPermission(Manifest.permission.RECORD_AUDIO, android.os.Process.myPid(), Process.myUid()) != PackageManager.PERMISSION_GRANTED) {
                 return CompletableFuture.failedFuture(new SecurityException("Can't acquire microphone: permission denied"));
             }
@@ -86,9 +86,9 @@ public class Microphone implements MediaStreamAudioSupplier {
             audioTrack = peerConnectionFactory.createAudioTrack(UUID.randomUUID().toString(), audioSource);
             audioTrack.setEnabled(!muted);
             fireAudioBuffer();
-            acquiringFeature = CompletableFuture.completedFuture(null);
+            acquiringFuture = CompletableFuture.completedFuture(null);
         }
-        return acquiringFeature;
+        return acquiringFuture;
     }
 
     /**
@@ -97,7 +97,7 @@ public class Microphone implements MediaStreamAudioSupplier {
      * nothing if the microphone is not acquired, but it would fail if it was called in the middle of acquisition.
      */
     public void release() {
-        if (acquiringFeature != null && audioTrack == null) {
+        if (acquiringFuture != null && audioTrack == null) {
             throw new IllegalStateException("Can't release microphone in the middle of acquisition");
         }
         if (audioTrack != null) {
@@ -109,7 +109,7 @@ public class Microphone implements MediaStreamAudioSupplier {
             audioSource.dispose();
             audioSource = null;
         }
-        acquiringFeature = null;
+        acquiringFuture = null;
     }
 
     @Override
