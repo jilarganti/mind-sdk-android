@@ -23,6 +23,16 @@ CompletableFuture.allOf(microphone.acquire(), camera.acquire()).exceptionally((e
 
 ...
 
+Screen screen = deviceRegistry.getScreen();
+MediaStream mySecondaryStream = MindSDK.createMediaStream(null, screen);
+me.setSecondaryMediaStream(mySecondaryStream);
+screen.acquire().exceptionally((exception) -> {
+    Log.e("MyApplication", "Can't acquire screen", exception);
+    return null;
+});
+
+...
+
 me.sendMessageToAll("Hello, everybody!");
 me.sendMessageToApplication("Hello, the server part of the application!");
 Participant participant = conference.getParticipantById("<PARTICIPANT_ID>");

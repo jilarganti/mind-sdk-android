@@ -18,8 +18,8 @@ import java.util.Set;
  * <p>
  * Local media streams are created explicitly with a help of {@link MindSDK#createMediaStream(MediaStreamAudioSupplier,
  * MediaStreamVideoSupplier) createMediaStream} method of {@link MindSDK} class. They can contain audio/video from
- * local suppliers only (such as {@link Microphone} and {@link Camera}). Local media streams are intended to be {@link
- * Me#setMediaStream(MediaStream) streamed on behalf of the local participant} only.
+ * local suppliers only (such as {@link Microphone}, {@link Camera} and {@link Screen}). Local media streams are
+ * intended to be {@link Me#setMediaStream(MediaStream) streamed on behalf of the local participant} only.
  * <p>
  * Remote media streams contain audio/video of remote participants or the conference. The primary and the secondary
  * media streams of any remote participant can be got with help of {@link Participant#getMediaStream() getMediaStream}
@@ -35,6 +35,7 @@ import java.util.Set;
  *
  * <pre>
  * Video myVideo = findViewById(R.id.myVideo);
+ * Video mySecondaryVideo = findViewById(R.id.mySecondaryVideo);
  * Video participantVideo = findViewById(R.id.participantVideo);
  *
  * Me me = conference.getMe();
@@ -43,6 +44,11 @@ import java.util.Set;
  * MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
  * me.setMediaStream(myStream);
  * myVideo.setMediaStream(myStream);
+ *
+ * // We assume that screen has been already acquired or will be acquired later
+ * MediaStream mySecondaryStream = MindSDK.createMediaStream(null, camera);
+ * me.setSecondaryMediaStream(mySecondaryStream);
+ * mySecondaryVideo.setMediaStream(mySecondaryStream);
  *
  * Participant participant = conference.getParticipantById("&lt;PARTICIPANT_ID&gt;");
  * if (participant != null) {

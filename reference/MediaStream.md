@@ -6,8 +6,8 @@ still there is only one class to represent both of them.
 
 Local media streams are created explicitly with a help of
 [createMediaStream](MindSDK.md#static-createmediastreamaudiosupplier-videosupplier) method of [MindSDK](MindSDK.md)
-class. They can contain audio/video from local suppliers only (such as [Microphone](Microphone.md) and
-[Camera](Camera.md)). Local media streams are intended to be
+class. They can contain audio/video from local suppliers only (such as [Microphone](Microphone.md), [Camera](Camera.md)
+and [Screen](Screen.md)). Local media streams are intended to be
 [streamed on behalf of the local participant](Me.md#setmediastreamstream) only.
 
 Remote media streams contain audio/video of remote participants or the conference. The primary and the secondary media
@@ -24,6 +24,7 @@ decode both audio and video.
 
 ```java
 Video myVideo = findViewById(R.id.myVideo);
+Video mySecondaryVideo = findViewById(R.id.mySecondaryVideo);
 Video participantVideo = findViewById(R.id.participantVideo);
 
 Me me = conference.getMe();
@@ -32,6 +33,11 @@ Me me = conference.getMe();
 MediaStream myStream = MindSDK.createMediaStream(microphone, camera);
 me.setMediaStream(myStream);
 myVideo.setMediaStream(myStream);
+
+// We assume that screen has been already acquired or will be acquired later
+MediaStream mySecondaryStream = MindSDK.createMediaStream(null, camera);
+me.setSecondaryMediaStream(mySecondaryStream);
+mySecondaryVideo.setMediaStream(mySecondaryStream);
 
 Participant participant = conference.getParticipantById("<PARTICIPANT_ID>");
 if (participant != null) {
