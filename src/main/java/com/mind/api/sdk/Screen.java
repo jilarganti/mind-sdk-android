@@ -9,6 +9,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
@@ -18,6 +20,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.ResultReceiver;
 import android.util.DisplayMetrics;
+import android.view.Display;
+import android.view.Surface;
 import android.view.WindowManager;
 import androidx.annotation.MainThread;
 import java9.util.concurrent.CompletableFuture;
@@ -71,6 +75,8 @@ public class Screen implements MediaStreamVideoSupplier {
     private final PeerConnectionFactory peerConnectionFactory;
     private final EglBase.Context eglBaseContext;
 
+    private DisplayManager displayManager;
+    private DisplayManager.DisplayListener displayListener;
     private SurfaceTextureHelper surfaceTextureHelper;
     private VideoSource videoSource;
     private ScreenCapturerAndroid screenCapturer;
@@ -192,6 +198,32 @@ public class Screen implements MediaStreamVideoSupplier {
                                     }
 
                                 });
+                                displayListener = new DisplayManager.DisplayListener() {
+
+                                    @Override
+                                    public void onDisplayChanged(int displayId) {
+                                        if (displayId == Display.DEFAULT_DISPLAY && screenCapturer != null && displayManager != null) {
+                                            Display defaultDisplay = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+                                            if (defaultDisplay != null) {
+                                                int rotation = defaultDisplay.getRotation();
+                                                if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
+                                                    screenCapturer.changeCaptureFormat(maxWidth, maxHeight, 0);
+                                                } else {
+                                                    screenCapturer.changeCaptureFormat(maxHeight, maxWidth, 0);
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onDisplayAdded(int displayId) {}
+
+                                    @Override
+                                    public void onDisplayRemoved(int displayId) {}
+
+                                };
+                                displayManager = (DisplayManager) application.getSystemService(Context.DISPLAY_SERVICE);
+                                displayManager.registerDisplayListener(displayListener, new Handler(Looper.getMainLooper()));
                                 screenCapturer.initialize(surfaceTextureHelper, application, videoSource.getCapturerObserver());
                                 screenCapturer.startCapture(maxWidth, maxHeight, 0);
                                 videoTrack = peerConnectionFactory.createVideoTrack(UUID.randomUUID().toString(), videoSource);
@@ -229,6 +261,11 @@ public class Screen implements MediaStreamVideoSupplier {
     public void release() {
         if (acquiringFuture != null && videoTrack == null) {
             throw new IllegalStateException("Can't release screen in the middle of acquisition");
+        }
+        if (displayManager != null && displayListener != null) {
+            displayManager.unregisterDisplayListener(displayListener);
+            displayManager = null;
+            displayListener = null;
         }
         if (videoTrack != null) {
             for (MediaStream consumer : consumers) {
