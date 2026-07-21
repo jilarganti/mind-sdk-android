@@ -105,10 +105,10 @@ public class Screen implements MediaStreamVideoSupplier {
      * @param maxHeight The maximum height of the screen.
      */
     public void setMaxResolution(int maxWidth, int maxHeight) {
-        if (maxWidth <= 0 || maxWidth % 4 != 0) {
+        if (maxWidth <= 0) {
             throw new IllegalArgumentException("Invalid maxWidth value: " + maxWidth);
         }
-        if (maxHeight <= 0 || maxHeight % 4 != 0) {
+        if (maxHeight <= 0) {
             throw new IllegalArgumentException("Invalid maxHeight value: " + maxHeight);
         }
         if (this.maxWidth != maxWidth || this.maxHeight != maxHeight) {
