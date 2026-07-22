@@ -59,6 +59,21 @@ moment regardless whether the screen is acquired or not.
 
 &nbsp;&nbsp;&nbsp;&nbsp;listener – The listener which should be notified of all events related to the screen.
 
+## setForegroundServiceIntent(foregroundServiceIntent)
+
+Sets the foreground service intent. The foreground service intent is an `Intent` for launching a custom foreground
+service instead of the default one. A foreground service is required by the Android operating system to maintain the
+media projection session and display an ongoing notification to the user while the screen is being captured. The custom
+foreground service must be declared with the `android:foregroundServiceType="mediaProjection"` attribute in the
+`AndroidManifest.xml` file, and it must trigger the `ResultReceiver` (passed as an extra under the
+`Screen.FOREGROUND_SERVICE_STARTED_RECEIVER` name) immediately after calling
+[startForeground](https://developer.android.com/reference/android/app/Service#startForeground(int,%20android.app.Notification,%20int))
+method. The foreground service intent can be changed only if the screen is not acquired.
+
+**Parameters:**
+
+&nbsp;&nbsp;&nbsp;&nbsp;foregroundServiceIntent – The foreground service intent.
+
 ## acquire()
 
 Starts screen capturing. This is an asynchronous operation which assumes prompting the user to confirm screen capturing

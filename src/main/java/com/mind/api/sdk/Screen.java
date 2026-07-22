@@ -33,6 +33,7 @@ import org.webrtc.VideoSource;
 import org.webrtc.VideoTrack;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -68,6 +69,8 @@ import java.util.UUID;
  */
 @MainThread
 public class Screen implements MediaStreamVideoSupplier {
+
+    public final static String FOREGROUND_SERVICE_STARTED_RECEIVER = ForegroundService.class.getCanonicalName();
 
     private final Set<MediaStream> consumers = new HashSet<>();
 
@@ -157,6 +160,26 @@ public class Screen implements MediaStreamVideoSupplier {
     }
 
     /**
+     * Sets the foreground service intent. The foreground service intent is an {@link Intent} for launching a custom
+     * foreground service instead of the default one. A foreground service is required by the Android operating system
+     * to maintain the media projection session and display an ongoing notification to the user while the screen is
+     * being captured. The custom foreground service must be declared with the
+     * {@code android:foregroundServiceType="mediaProjection"} attribute in the {@code AndroidManifest.xml} file, and
+     * it must trigger the {@link ResultReceiver} (passed as an extra under the
+     * {@link Screen#FOREGROUND_SERVICE_STARTED_RECEIVER} name) immediately after calling
+     * {@link Service#startForeground(int, Notification, int) startForeground} method. The foreground service intent
+     * can be changed only if the screen is not acquired.
+     *
+     * @param foregroundServiceIntent The foreground service intent.
+     */
+    public void setForegroundServiceIntent(Intent foregroundServiceIntent) {
+        if (acquiringFuture != null) {
+            throw new IllegalStateException("Can't change foregroundServiceIntent on the fly");
+        }
+        this.foregroundServiceIntent = foregroundServiceIntent;
+    }
+
+    /**
      * Starts screen capturing. This is an asynchronous operation which assumes prompting the user to confirm screen
      * capturing and distributing the video with the content of the screen among all {@link MediaStream consumers}.
      * This method returns a {@link CompletableFuture} that completes (on the main thread) with either no value (if the
@@ -232,7 +255,7 @@ public class Screen implements MediaStreamVideoSupplier {
                             }
 
                         };
-                        foregroundServiceIntent.putExtra(ForegroundService.class.getCanonicalName(), receiver);
+                        foregroundServiceIntent.putExtra(FOREGROUND_SERVICE_STARTED_RECEIVER, receiver);
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             application.startForegroundService(foregroundServiceIntent);
                         } else {
@@ -281,7 +304,9 @@ public class Screen implements MediaStreamVideoSupplier {
             surfaceTextureHelper.dispose();
             surfaceTextureHelper = null;
             scale = 1.0;
-            application.stopService(foregroundServiceIntent);
+            if (Objects.equals(foregroundServiceIntent.getComponent().getClassName(), ForegroundService.class.getName())) {
+                application.stopService(foregroundServiceIntent);
+            }
         }
         acquiringFuture = null;
     }
@@ -366,7 +391,7 @@ public class Screen implements MediaStreamVideoSupplier {
             } else {
                 startForeground(NOTIFICATION_ID, notification);
             }
-            ResultReceiver receiver = intent.getParcelableExtra(ForegroundService.class.getCanonicalName());
+            ResultReceiver receiver = intent.getParcelableExtra(FOREGROUND_SERVICE_STARTED_RECEIVER);
             receiver.send(Activity.RESULT_OK, null);
             return START_NOT_STICKY;
         }
