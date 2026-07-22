@@ -93,7 +93,7 @@ stable version of the SDK to your application, add the following dependency to y
 
 ```groovy
 dependencies {
-    implementation 'com.mind.api:mind-android-sdk:5.15.0'
+    implementation 'com.mind.api:mind-android-sdk:5.16.0'
 }
 ```
 
