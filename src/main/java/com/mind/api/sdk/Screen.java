@@ -139,7 +139,7 @@ public class Screen implements MediaStreamVideoSupplier {
      */
     public void setMaxBitrate(int maxBitrate) {
         if (maxBitrate <= 100000) {
-            throw new Error("Invalid maxBitrate value: " + maxBitrate);
+            throw new IllegalArgumentException("Invalid maxBitrate value: " + maxBitrate);
         }
         if (this.maxBitrate != maxBitrate) {
             this.maxBitrate = maxBitrate;
