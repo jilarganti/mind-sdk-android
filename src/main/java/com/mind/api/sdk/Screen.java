@@ -9,7 +9,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
-import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -207,7 +206,11 @@ public class Screen implements MediaStreamVideoSupplier {
 
                                     @Override
                                     public void onCapturedContentResize(int width, int height) {
-                                        screenCapturer.changeCaptureFormat(width, height, 0);
+                                        new Handler(Looper.getMainLooper()).post(() -> {
+                                            if (screenCapturer != null) {
+                                                screenCapturer.changeCaptureFormat(width, height, 0);
+                                            }
+                                        });
                                     }
 
                                     @Override
