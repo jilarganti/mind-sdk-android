@@ -19,9 +19,44 @@ package com.mind.api.sdk;
 public enum ParticipantLanguage {
 
     /**
+     * Afrikaans language.
+     */
+    AF,
+
+    /**
+     * Amharic language.
+     */
+    AM,
+
+    /**
      * Arabic language.
      */
     AR,
+
+    /**
+     * Azerbaijani language.
+     */
+    AZ,
+
+    /**
+     * Belarusian language.
+     */
+    BE,
+
+    /**
+     * Bulgarian language.
+     */
+    BG,
+
+    /**
+     * Bengali language.
+     */
+    BN,
+
+    /**
+     * Catalan language.
+     */
+    CA,
 
     /**
      * Czech language.
@@ -39,6 +74,11 @@ public enum ParticipantLanguage {
     DE,
 
     /**
+     * Greek language.
+     */
+    EL,
+
+    /**
      * English language.
      */
     EN,
@@ -47,6 +87,16 @@ public enum ParticipantLanguage {
      * Spanish language.
      */
     ES,
+
+    /**
+     * Estonian language.
+     */
+    ET,
+
+    /**
+     * Persian language.
+     */
+    FA,
 
     /**
      * Finnish language.
@@ -59,14 +109,49 @@ public enum ParticipantLanguage {
     FR,
 
     /**
+     * Galician language.
+     */
+    GL,
+
+    /**
+     * Gujarati language.
+     */
+    GU,
+
+    /**
+     * Hausa language.
+     */
+    HA,
+
+    /**
+     * Hebrew language.
+     */
+    HE,
+
+    /**
      * Hindi language.
      */
     HI,
 
     /**
+     * Croatian language.
+     */
+    HR,
+
+    /**
      * Hungarian language.
      */
     HU,
+
+    /**
+     * Armenian language.
+     */
+    HY,
+
+    /**
+     * Indonesian language.
+     */
+    ID,
 
     /**
      * Icelandic language.
@@ -84,9 +169,79 @@ public enum ParticipantLanguage {
     JA,
 
     /**
+     * Javanese language.
+     */
+    JV,
+
+    /**
+     * Georgian language.
+     */
+    KA,
+
+    /**
+     * Kazakh language.
+     */
+    KK,
+
+    /**
+     * Khmer language.
+     */
+    KM,
+
+    /**
+     * Kannada language.
+     */
+    KN,
+
+    /**
      * Korean language.
      */
     KO,
+
+    /**
+     * Lithuanian language.
+     */
+    LT,
+
+    /**
+     * Latvian language.
+     */
+    LV,
+
+    /**
+     * Macedonian language.
+     */
+    MK,
+
+    /**
+     * Malayalam language.
+     */
+    ML,
+
+    /**
+     * Mongolian language.
+     */
+    MN,
+
+    /**
+     * Marathi language.
+     */
+    MR,
+
+    /**
+     * Malay language.
+     */
+    MS,
+
+    /**
+     * Burmese language.
+     */
+    MY,
+
+    /**
+     * Nepali language.
+     */
+    NE,
 
     /**
      * Dutch language.
@@ -97,6 +252,11 @@ public enum ParticipantLanguage {
      * Norwegian language.
      */
     NO,
+
+    /**
+     * Punjabi language.
+     */
+    PA,
 
     /**
      * Polish language.
@@ -119,9 +279,44 @@ public enum ParticipantLanguage {
     RU,
 
     /**
+     * Sindhi language.
+     */
+    SD,
+
+    /**
+     * Slovak language.
+     */
+    SK,
+
+    /**
+     * Slovenian language.
+     */
+    SL,
+
+    /**
+     * Serbian language.
+     */
+    SR,
+
+    /**
      * Swedish language.
      */
     SV,
+
+    /**
+     * Swahili language.
+     */
+    SW,
+
+    /**
+     * Telugu language.
+     */
+    TE,
+
+    /**
+     * Thai language.
+     */
+    TH,
 
     /**
      * Turkish language.
@@ -132,6 +327,16 @@ public enum ParticipantLanguage {
      * Ukrainian language.
      */
     UK,
+
+    /**
+     * Uzbek language.
+     */
+    UZ,
+
+    /**
+     * Vietnamese language.
+     */
+    VI,
 
     /**
      * Chinese language.
