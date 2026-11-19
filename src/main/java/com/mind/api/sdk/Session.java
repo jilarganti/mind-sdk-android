@@ -668,7 +668,7 @@ public class Session {
             } else {
                 fireOnMeReceivedMessageFromParticipant(conference.getMe(), dto.getString("text"), conference.getParticipantById(sentBy));
             }
-        } else if (location.startsWith("/transcription/word")) {
+        } else if (location.startsWith("/transcription/words")) {
             Participant participant = conference.getParticipantById(dto.getString("participantId"));
             if (participant != null) {
                 ParticipantLanguage language = dto.has("language") ? ParticipantLanguage.fromString(dto.getString("language")) : null;
