@@ -519,9 +519,9 @@ public class Session {
     }
 
     @MainThread
-    void fireOnParticipantWordTranscribed(Participant participant, String word, long timestamp, long duration, ParticipantLanguage language) {
+    void fireOnParticipantWordTranscribed(Participant participant, String word, long timestamp, long duration, ParticipantLanguage language, String utteranceId) {
         if (listener != null) {
-            listener.onParticipantWordTranscribed(participant, word, timestamp, duration, language);
+            listener.onParticipantWordTranscribed(participant, word, timestamp, duration, language, utteranceId);
         }
     }
 
@@ -672,7 +672,7 @@ public class Session {
             Participant participant = conference.getParticipantById(dto.getString("participantId"));
             if (participant != null) {
                 ParticipantLanguage language = dto.has("language") ? ParticipantLanguage.fromString(dto.getString("language")) : null;
-                fireOnParticipantWordTranscribed(participant, dto.getString("text"), dto.getLong("timestamp"), dto.getLong("duration"), language);
+                fireOnParticipantWordTranscribed(participant, dto.getString("text"), dto.getLong("timestamp"), dto.getLong("duration"), language, dto.getString("utteranceId"));
             }
         } else if (location.startsWith("/transcription/utterances")) {
             Participant participant = conference.getParticipantById(dto.getString("participantId"));

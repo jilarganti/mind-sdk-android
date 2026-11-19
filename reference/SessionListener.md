@@ -123,7 +123,7 @@ This method is called when a remote participant starts or stops streaming his se
 &nbsp;&nbsp;&nbsp;&nbsp;participant – The remote participant who started or stopped streaming his secondary audio
                                       or/and video.
 
-## onParticipantWordTranscribed(participant, word, timestamp, duration, language)
+## onParticipantWordTranscribed(participant, word, timestamp, duration, language, utteranceId)
 
 This method is called when another word of a remote participant is transcribed.
 
@@ -134,7 +134,8 @@ This method is called when another word of a remote participant is transcribed.
 &nbsp;&nbsp;&nbsp;&nbsp;timestamp – The starting timestamp of the word in milliseconds since epoch (i.e., since
                                     00:00:00 UTC on 1 January 1970).  
 &nbsp;&nbsp;&nbsp;&nbsp;duration – The duration of the word in milliseconds.  
-&nbsp;&nbsp;&nbsp;&nbsp;language – The language of the word or `null` value if the language is unknown.
+&nbsp;&nbsp;&nbsp;&nbsp;language – The language of the word or `null` value if the language is unknown.  
+&nbsp;&nbsp;&nbsp;&nbsp;utteranceId – The ID of the utterance which the word belongs to.
 
 ## onParticipantUtteranceTranscribed(participant, id, utterance, timestamp, duration, language)
 

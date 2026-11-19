@@ -155,9 +155,10 @@ public interface SessionListener {
      *                  January 1970).
      * @param duration The duration of the word in milliseconds.
      * @param language The language of the word or `null` value if the language is unknown.
+     * @param utteranceId The ID of the utterance which the word belongs to.
      */
-    default void onParticipantWordTranscribed(Participant participant, String word, long timestamp, long duration, ParticipantLanguage language) {
-        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " word transcribed: " + word + ", timestamp: " + timestamp + ", duration: " + duration + ", language: " + language);
+    default void onParticipantWordTranscribed(Participant participant, String word, long timestamp, long duration, ParticipantLanguage language, String utteranceId) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " word transcribed: " + word + ", timestamp: " + timestamp + ", duration: " + duration + ", language: " + language + ", utterance: " + utteranceId);
     }
 
     /**
