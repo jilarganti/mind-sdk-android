@@ -526,6 +526,13 @@ public class Session {
     }
 
     @MainThread
+    void fireOnParticipantUtteranceTranscribed(Participant participant, String id, String utterance, long timestamp, long duration, ParticipantLanguage language) {
+        if (listener != null) {
+            listener.onParticipantUtteranceTranscribed(participant, id, utterance, timestamp, duration, language);
+        }
+    }
+
+    @MainThread
     void fireOnParticipantUtteranceTranslated(Participant participant, String translation, long timestamp, long duration, String id) {
         if (listener != null) {
             listener.onParticipantUtteranceTranslated(participant, translation, timestamp, duration, id);
@@ -666,6 +673,12 @@ public class Session {
             if (participant != null) {
                 ParticipantLanguage language = dto.has("language") ? ParticipantLanguage.fromString(dto.getString("language")) : null;
                 fireOnParticipantWordTranscribed(participant, dto.getString("text"), dto.getLong("timestamp"), dto.getLong("duration"), language);
+            }
+        } else if (location.startsWith("/transcription/utterances")) {
+            Participant participant = conference.getParticipantById(dto.getString("participantId"));
+            if (participant != null) {
+                ParticipantLanguage language = dto.has("language") ? ParticipantLanguage.fromString(dto.getString("language")) : null;
+                fireOnParticipantUtteranceTranscribed(participant, dto.getString("id"), dto.getString("text"), dto.getLong("timestamp"), dto.getLong("duration"), language);
             }
         } else if (location.startsWith("/translation/utterance")) {
             Participant participant = conference.getParticipantById(dto.getString("participantId"));

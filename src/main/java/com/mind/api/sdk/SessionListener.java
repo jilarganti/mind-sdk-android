@@ -161,6 +161,21 @@ public interface SessionListener {
     }
 
     /**
+     * This method is called when another utterance of a remote participant is transcribed.
+     *
+     * @param participant The remote participant whose utterance was transcribed.
+     * @param id The ID of the transcribed utterance.
+     * @param utterance The transcribed utterance.
+     * @param timestamp The starting timestamp of the utterance in milliseconds since epoch (i.e., since 00:00:00 UTC
+     *                  on 1 January 1970).
+     * @param duration The duration of the utterance in milliseconds.
+     * @param language The language of the utterance or `null` value if the language is unknown.
+     */
+    default void onParticipantUtteranceTranscribed(Participant participant, String id, String utterance, long timestamp, long duration, ParticipantLanguage language) {
+        Log.i(LOGGER_TAG, "Participant " + participant.getId() + " utterance " + id + " transcribed: " + utterance + ", timestamp: " + timestamp + ", duration: " + duration + ", language: " + language);
+    }
+
+    /**
      * This method is called when another utterance of a remote participant is translated to the preferred language of
      * the local participant.
      *
