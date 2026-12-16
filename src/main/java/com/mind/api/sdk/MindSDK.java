@@ -238,8 +238,9 @@ public class MindSDK {
 
         private final org.webrtc.PeerConnection pc;
 
-        public PeerConnection(List<IceServer> iceServers) {
+        public PeerConnection(List<IceServer> iceServers, org.webrtc.PeerConnection.IceTransportsType iceTransportsType) {
             org.webrtc.PeerConnection.RTCConfiguration configuration = new org.webrtc.PeerConnection.RTCConfiguration(iceServers);
+            configuration.iceTransportsType = iceTransportsType;
             configuration.sdpSemantics = org.webrtc.PeerConnection.SdpSemantics.UNIFIED_PLAN;
             this.pc = peerConnectionFactory.createPeerConnection(configuration, this);
         }

@@ -1,5 +1,7 @@
 package com.mind.api.sdk;
 
+import android.util.Log;
+
 /**
  * SessionOptions class represents a set of configuration options for a {@link Session participation session}. The
  * default constructor creates an instance of SessionOptions class with the default values for all configuration
@@ -24,6 +26,7 @@ public class SessionOptions {
     private String turnServerURL;
     private String turnServerUsername;
     private String turnServerPassword;
+    private boolean forceTurn;
 
     public SessionOptions() {
         this.useVp9ForSendingVideo = false;
@@ -31,6 +34,7 @@ public class SessionOptions {
         this.turnServerURL = null;
         this.turnServerUsername = null;
         this.turnServerPassword = null;
+        this.forceTurn = false;
     }
 
     SessionOptions(SessionOptions options) {
@@ -39,6 +43,7 @@ public class SessionOptions {
         this.turnServerURL = options.getTurnServerURL();
         this.turnServerUsername = options.getTurnServerUsername();
         this.turnServerPassword = options.getTurnServerPassword();
+        this.forceTurn = options.isForceTurn();
     }
 
     /**
@@ -67,16 +72,30 @@ public class SessionOptions {
     /**
      * Sets a TURN server which should be used for establishing a participation session. If it is set and if it is not
      * `null`, then Mind Android SDK will try to gather and use a relay Ice candidates for establishing the participant
-     * session.
+     * session. If `forceTurn` is `true`, then Mind Android SDK will use relay Ice candidates only, i.e. the
+     * participation session will always be established through the TURN server, and if the TURN server is not
+     * reachable, the participation session won't be established at all. The `forceTurn` argument is ignored if the
+     * TURN server is `null`.
      *
      * @param turnServerURL The URL for connecting to the TURN server.
      * @param turnServerUsername The username for connecting to the TURN server.
      * @param turnServerPassword The password for connecting to the TURN server.
+     * @param forceTurn Whether relay Ice candidates only should be used or not.
      */
-    public void setTurnServer(String turnServerURL, String turnServerUsername, String turnServerPassword) {
+    public void setTurnServer(String turnServerURL, String turnServerUsername, String turnServerPassword, boolean forceTurn) {
         this.turnServerURL = turnServerURL;
         this.turnServerUsername = turnServerUsername;
         this.turnServerPassword = turnServerPassword;
+        this.forceTurn = forceTurn;
+    }
+
+    /**
+     * @deprecated Use {@link SessionOptions#setTurnServer(String, String, String, boolean)} instead.
+     */
+    @Deprecated
+    public void setTurnServer(String turnServerURL, String turnServerUsername, String turnServerPassword) {
+        Log.w("MindSDK", SessionOptions.class.getSimpleName() + ".setTurnServer(String, String, String) is deprecated and will be removed in the Mind Android SDK 6.0.0");
+        setTurnServer(turnServerURL, turnServerUsername, turnServerPassword, false);
     }
 
     Boolean isUseVp9ForSendingVideo() {
@@ -97,6 +116,10 @@ public class SessionOptions {
 
     String getTurnServerPassword() {
         return turnServerPassword;
+    }
+
+    boolean isForceTurn() {
+        return forceTurn;
     }
 
 }

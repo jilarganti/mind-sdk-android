@@ -14,6 +14,7 @@ import org.webrtc.MediaConstraints;
 import org.webrtc.MediaStreamTrack;
 import org.webrtc.PeerConnection.IceGatheringState;
 import org.webrtc.PeerConnection.IceServer;
+import org.webrtc.PeerConnection.IceTransportsType;
 import org.webrtc.PeerConnection.PeerConnectionState;
 import org.webrtc.RTCStats;
 import org.webrtc.RTCStatsReport;
@@ -105,6 +106,7 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
         try {
             if (pc == null) {
                 List<IceServer> iceServers = new ArrayList<>();
+                IceTransportsType iceTransportsType = IceTransportsType.ALL;
                 Set<String> desiredIceCandidateTypes = new HashSet<>();
                 if (session.getOptions().getStunServerURL() != null) {
                     desiredIceCandidateTypes.add("srflx");
@@ -115,9 +117,14 @@ class WebRtcConnection implements MediaStreamAudioConsumer, MediaStreamVideoCons
                     iceServers.add(IceServer.builder(session.getOptions().getTurnServerURL())
                                             .setUsername(Objects.toString(session.getOptions().getTurnServerUsername(), ""))
                                             .setPassword(Objects.toString(session.getOptions().getTurnServerPassword(), "")).createIceServer());
+                    if (session.getOptions().isForceTurn()) {
+                        // WebRTC gathers no reflexive Ice candidates if only relay ones are permitted
+                        desiredIceCandidateTypes.remove("srflx");
+                        iceTransportsType = IceTransportsType.RELAY;
+                    }
                 }
                 final AtomicReference<PeerConnection> PC = new AtomicReference<>();
-                pc = new PeerConnection(iceServers) {
+                pc = new PeerConnection(iceServers, iceTransportsType) {
 
                     @Override
                     public void onConnectionChange(PeerConnectionState connectionState) {
